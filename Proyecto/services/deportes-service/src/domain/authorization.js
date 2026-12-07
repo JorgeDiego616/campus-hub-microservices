@@ -59,8 +59,15 @@ export function assertCanReadSports(actor) {
   requireActor(actor);
 }
 
+// Antes esta también cubría registrarEquipo; ahora solo es para las prácticas.
 export function assertCanManageSports(actor) {
   assertAnyRole(actor, [Roles.ADMIN, Roles.ENTRENADOR]);
+}
+
+// Los equipos ahora solo los administra el ADMIN. Al ENTRENADOR se lo quitamos,
+// pero sigue pudiendo registrar prácticas con la función de arriba.
+export function assertCanManageTeams(actor) {
+  assertAnyRole(actor, [Roles.ADMIN]);
 }
 
 // ---------------- Eventos y QR ----------------

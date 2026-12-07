@@ -75,7 +75,7 @@ const GRAPHQL_OPERATIONS = [
 
 // Solo le doy el permiso al rol más bajo que lo necesita.
 // Los roles de arriba lo reciben solos por la herencia, por ejemplo
-// ADMIN -> ENTRENADOR, entonces ADMIN también puede registrarEquipo.
+// ADMIN -> ENTRENADOR, entonces ADMIN también puede registrarPractica.
 const GRAPHQL_ACCESS = [
   { role: 'ADMIN', path: 'gql:crearRol' },
   { role: 'ADMIN', path: 'gql:cambiarRolUsuario' },
@@ -89,7 +89,8 @@ const GRAPHQL_ACCESS = [
   { role: 'ADMIN', path: 'gql:crearSesionHorario' },
   { role: 'ADMIN', path: 'gql:actualizarSesionHorario' },
   { role: 'ADMIN', path: 'gql:eliminarSesionHorario' },
-  { role: 'ENTRENADOR', path: 'gql:registrarEquipo' },
+  // Antes era de ENTRENADOR; ahora los equipos solo los maneja el ADMIN.
+  { role: 'ADMIN', path: 'gql:registrarEquipo' },
   { role: 'ENTRENADOR', path: 'gql:registrarPractica' },
   { role: 'PROFESOR', path: 'gql:registrarCalificacion' },
   { role: 'PROFESOR', path: 'gql:registrarFalta' },
@@ -112,6 +113,13 @@ const GRAPHQL_ACCESS = [
   // porque depende de si el evento ya existe (Neo4j no lo sabe).
   { role: 'ESTUDIANTE', path: 'gql:registrarAsistente' },
   { role: 'ESTUDIANTE', path: 'gql:crearQR' }
+];
+
+// Permisos que ya quitamos. No basta con borrarlos de la lista de arriba:
+// el MERGE solo agrega, así que en un Neo4j que ya existía (mi PC o la VM)
+// la relación vieja seguiría ahí y el rol conservaría el permiso.
+const REVOKED_ACCESS = [
+  { role: 'ENTRENADOR', path: 'gql:registrarEquipo' }
 ];
 
 export async function seedRoutesAndAccess(driver) {
@@ -150,6 +158,15 @@ export async function seedRoutesAndAccess(driver) {
           `MATCH (r:Role {name: $role})
            MATCH (rt:Route {path: $path})
            MERGE (r)-[:CAN_ACCESS]->(rt)`,
+          { role, path }
+        );
+      }
+
+      // Borro solo la relación; el rol y la ruta se quedan.
+      for (const { role, path } of REVOKED_ACCESS) {
+        await tx.run(
+          `MATCH (:Role {name: $role})-[acceso:CAN_ACCESS]->(:Route {path: $path})
+           DELETE acceso`,
           { role, path }
         );
       }
