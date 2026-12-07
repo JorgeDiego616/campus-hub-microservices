@@ -48,6 +48,10 @@ const GRAPHQL_OPERATIONS = [
   { path: 'gql:crearRol', title: 'Crear rol', public: false },
   { path: 'gql:cambiarRolUsuario', title: 'Cambiar rol de usuario', public: false },
   { path: 'gql:registrarEquipo', title: 'Registrar equipo', public: false },
+  // Editar y borrar equipos desde la app. Si no están aquí, el Gateway las
+  // rechaza con 403 aunque el usuario sea ADMIN.
+  { path: 'gql:actualizarEquipo', title: 'Actualizar equipo', public: false },
+  { path: 'gql:eliminarEquipo', title: 'Eliminar equipo', public: false },
   { path: 'gql:registrarPractica', title: 'Registrar práctica', public: false },
   { path: 'gql:crearEspacio', title: 'Crear espacio', public: false },
   { path: 'gql:activarEspacio', title: 'Activar espacio', public: false },
@@ -91,6 +95,8 @@ const GRAPHQL_ACCESS = [
   { role: 'ADMIN', path: 'gql:eliminarSesionHorario' },
   // Antes era de ENTRENADOR; ahora los equipos solo los maneja el ADMIN.
   { role: 'ADMIN', path: 'gql:registrarEquipo' },
+  { role: 'ADMIN', path: 'gql:actualizarEquipo' },
+  { role: 'ADMIN', path: 'gql:eliminarEquipo' },
   { role: 'ENTRENADOR', path: 'gql:registrarPractica' },
   { role: 'PROFESOR', path: 'gql:registrarCalificacion' },
   { role: 'PROFESOR', path: 'gql:registrarFalta' },
