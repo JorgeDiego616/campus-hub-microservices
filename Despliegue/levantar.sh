@@ -22,6 +22,21 @@ set -a
 source Docker/.env
 set +a
 
+# Cuando la VM se prende, cron corre este script sin esperar a Docker, y si
+# Docker no estaba listo el script se moría y no prendía los servicios.
+# Por eso primero espero a que Docker conteste (máximo ~5 min).
+echo "==> 0) Esperando a Docker"
+for intento in $(seq 1 60); do
+  if docker info >/dev/null 2>&1; then
+    break
+  fi
+  if [[ "$intento" == "60" ]]; then
+    echo "Docker no respondió. Revisa: sudo systemctl status docker"
+    exit 1
+  fi
+  sleep 5
+done
+
 echo "==> 1) Bases de datos (Docker)"
 docker compose \
   --env-file Docker/.env \
