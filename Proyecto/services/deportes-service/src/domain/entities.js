@@ -20,7 +20,7 @@ export class Equipo {
     this.practicas = practicas;
   }
 
-  // Solo se llama al crear un equipo nuevo. No lo pongo en el constructor
+  // Se llama al crear y al editar un equipo. No lo pongo en el constructor
   // porque el constructor también se usa para reconstruir equipos que ya
   // existen (al registrar una práctica) y esos ya pasaron por aquí.
   validarDatos() {

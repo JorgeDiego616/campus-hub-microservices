@@ -5,6 +5,13 @@ extend type Query {
 
 extend type Mutation {
   registrarEquipo(nombre: String!, deporte: String!, categoria: String!): Equipo!
+
+  # Solo ADMIN. Pide todos los datos porque el formulario de editar los manda
+  # completos. Las prácticas del equipo no se tocan.
+  actualizarEquipo(id: ID!, nombre: String!, deporte: String!, categoria: String!): Equipo!
+
+  # Solo ADMIN. Regresa el equipo que se borró (sus prácticas se van con él).
+  eliminarEquipo(id: ID!): Equipo!
 }
 
 type Equipo @key(fields: "id") {

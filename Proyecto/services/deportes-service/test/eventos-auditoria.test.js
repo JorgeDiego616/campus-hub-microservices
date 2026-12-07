@@ -19,6 +19,7 @@ function crearCasosDeUso() {
   const useCases = createSportsUseCases({
     repositories: {
       equipoRepository: {
+        async existeRepetido() { return false; },
         async create(e) { return { ...e, id: 'eq-1' }; },
         async requireById() { return equipo; },
         async addPractica(_id, practica) {

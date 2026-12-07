@@ -143,6 +143,16 @@ async function main() {
         return useCases.registrarEquipo(actor, { nombre, deporte, categoria });
       },
 
+      actualizarEquipo: async (_, { id, nombre, deporte, categoria }, { actor }) => {
+        assertCanManageTeams(actor);
+        return useCases.actualizarEquipo(actor, { id, nombre, deporte, categoria });
+      },
+
+      eliminarEquipo: async (_, { id }, { actor }) => {
+        assertCanManageTeams(actor);
+        return useCases.eliminarEquipo(actor, id);
+      },
+
       registrarPractica: async (
         _,
         { equipoId, fecha, horaInicio, horaFin, ubicacionId },
