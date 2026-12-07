@@ -1,6 +1,6 @@
 // Qué hace este archivo: define las rutas /teams que usa la app Android para
 // ver, crear, editar y borrar equipos. Traduce el JSON de la app (name, sport,
-// category) a las operaciones GraphQL de deportes-service y, de regreso,
+// category...) a las operaciones GraphQL de deportes-service y, de regreso,
 // convierte la respuesta al JSON que lee la app.
 //
 // Por qué lo creé: la app habla REST y los equipos solo estaban en GraphQL. Lo
@@ -19,18 +19,26 @@
 
 import { ErrorHttp } from './servidor-http.js';
 
-const CAMPOS_EQUIPO = 'id nombre deporte categoria';
+const CAMPOS_EQUIPO = 'id nombre deporte categoria entrenador fotoUrl';
 
 export const OPERACIONES_EQUIPOS = Object.freeze({
   equipos: `query Equipos { allEquipos { ${CAMPOS_EQUIPO} } }`,
   equipo: `query Equipo($id: ID!) { verEquipo(id: $id) { ${CAMPOS_EQUIPO} } }`,
   crearEquipo: `
-    mutation CrearEquipo($nombre: String!, $deporte: String!, $categoria: String!) {
-      registrarEquipo(nombre: $nombre, deporte: $deporte, categoria: $categoria) { ${CAMPOS_EQUIPO} }
+    mutation CrearEquipo(
+      $nombre: String!, $deporte: String!, $categoria: String!, $entrenador: String, $fotoUrl: String
+    ) {
+      registrarEquipo(
+        nombre: $nombre, deporte: $deporte, categoria: $categoria, entrenador: $entrenador, fotoUrl: $fotoUrl
+      ) { ${CAMPOS_EQUIPO} }
     }`,
   actualizarEquipo: `
-    mutation ActualizarEquipo($id: ID!, $nombre: String!, $deporte: String!, $categoria: String!) {
-      actualizarEquipo(id: $id, nombre: $nombre, deporte: $deporte, categoria: $categoria) { ${CAMPOS_EQUIPO} }
+    mutation ActualizarEquipo(
+      $id: ID!, $nombre: String!, $deporte: String!, $categoria: String!, $entrenador: String, $fotoUrl: String
+    ) {
+      actualizarEquipo(
+        id: $id, nombre: $nombre, deporte: $deporte, categoria: $categoria, entrenador: $entrenador, fotoUrl: $fotoUrl
+      ) { ${CAMPOS_EQUIPO} }
     }`,
   eliminarEquipo: 'mutation EliminarEquipo($id: ID!) { eliminarEquipo(id: $id) { id } }'
 });
@@ -46,7 +54,15 @@ function exigirTexto(peticion, campo) {
   return peticion[campo];
 }
 
-// TeamRequest: { name, sport, category }. Que no vengan vacíos y que la
+// Igual, pero el campo puede faltar (o venir null): se manda null y
+// deportes-service decide qué hacer.
+function textoOpcional(peticion, campo) {
+  return peticion[campo] === undefined || peticion[campo] === null
+    ? null
+    : exigirTexto(peticion, campo);
+}
+
+// TeamRequest: { name, sport, category, coach_name?, photo_url? }. Que no vengan vacíos y que la
 // categoría exista lo revisa deportes-service (Equipo.validarDatos).
 export function equipoDesdeApp(cuerpo) {
   if (!cuerpo || Array.isArray(cuerpo) || typeof cuerpo !== 'object') {
@@ -56,7 +72,9 @@ export function equipoDesdeApp(cuerpo) {
   return {
     nombre: exigirTexto(cuerpo, 'name'),
     deporte: exigirTexto(cuerpo, 'sport'),
-    categoria: exigirTexto(cuerpo, 'category')
+    categoria: exigirTexto(cuerpo, 'category'),
+    entrenador: textoOpcional(cuerpo, 'coach_name'),
+    fotoUrl: textoOpcional(cuerpo, 'photo_url')
   };
 }
 
@@ -69,7 +87,9 @@ export function equipoParaApp(equipo) {
     team_id: equipo.id,
     name: equipo.nombre,
     sport: equipo.deporte,
-    category: equipo.categoria
+    category: equipo.categoria,
+    coach_name: equipo.entrenador,
+    photo_url: equipo.fotoUrl
   };
 }
 

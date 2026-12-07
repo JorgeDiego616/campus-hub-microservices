@@ -10,14 +10,22 @@ import { ErrorDeDominio } from './errors.js';
 // con un mensaje claro (igual que TIPOS_ESPACIO en mapa).
 export const CATEGORIAS_EQUIPO = Object.freeze(['VARONIL', 'FEMENIL', 'MIXTO']);
 
+// La foto es una liga, no un archivo. Pido https porque Android bloquea las
+// imágenes por http y la tarjeta del equipo saldría sin foto.
+function esLigaHttps(texto) {
+  return URL.canParse(texto) && new URL(texto).protocol === 'https:';
+}
+
 // Entidad de Dominio (Modelo de Negocio Puro - DDD)
 export class Equipo {
-  constructor(id, nombre, deporte, categoria, practicas = []) {
+  constructor(id, nombre, deporte, categoria, practicas = [], entrenador = '', fotoUrl = '') {
     this.id = id;
     this.nombre = nombre;
     this.deporte = deporte;
     this.categoria = categoria;
     this.practicas = practicas;
+    this.entrenador = entrenador;
+    this.fotoUrl = fotoUrl;
   }
 
   // Se llama al crear y al editar un equipo. No lo pongo en el constructor
@@ -34,6 +42,10 @@ export class Equipo {
       throw new ErrorDeDominio(
         `La categoría debe ser una de: ${CATEGORIAS_EQUIPO.join(', ')}.`
       );
+    }
+    // La foto es opcional; solo la reviso si mandaron algo.
+    if (this.fotoUrl && !esLigaHttps(this.fotoUrl)) {
+      throw new ErrorDeDominio('La foto debe ser una liga que empiece con https://.');
     }
   }
 

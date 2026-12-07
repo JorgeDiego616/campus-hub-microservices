@@ -12,9 +12,11 @@ import test from 'node:test';
 import { crearManejadorRest } from '../src/rest-eventos.js';
 import { crearServidorHttp, crearManejadorHttp } from '../src/servidor-http.js';
 
-const equipoGraphQL = { id: 'eq-1', nombre: 'Halcones', deporte: 'Fútbol', categoria: 'VARONIL' };
-const equipoApp = { team_id: 'eq-1', name: 'Halcones', sport: 'Fútbol', category: 'VARONIL' };
-const formularioApp = { name: 'Halcones', sport: 'Fútbol', category: 'VARONIL' };
+const foto = 'https://fotos.com/h.jpg';
+const datosGraphQL = { nombre: 'Halcones', deporte: 'Fútbol', categoria: 'VARONIL', entrenador: 'Ana Ruiz', fotoUrl: foto };
+const formularioApp = { name: 'Halcones', sport: 'Fútbol', category: 'VARONIL', coach_name: 'Ana Ruiz', photo_url: foto };
+const equipoGraphQL = { id: 'eq-1', ...datosGraphQL };
+const equipoApp = { team_id: 'eq-1', ...formularioApp };
 
 // Prende un Gateway de mentiras, corre la prueba y lo apaga aunque falle.
 // pedir(metodo, ruta, cuerpo) -> { status, json }; llamadas = lo que se mandó a GraphQL.
@@ -84,7 +86,24 @@ test('POST /teams crea el equipo y responde 201', async () => {
   await conGateway({ data: { registrarEquipo: equipoGraphQL } }, async ({ pedir, llamadas }) => {
     assert.deepEqual(await pedir('POST', '/teams', formularioApp), { status: 201, json: equipoApp });
     assert.match(llamadas[0].query, /registrarEquipo\(/);
-    assert.deepEqual(llamadas[0].variables, { nombre: 'Halcones', deporte: 'Fútbol', categoria: 'VARONIL' });
+    assert.deepEqual(llamadas[0].variables, datosGraphQL);
+  });
+});
+
+test('coach_name y photo_url pueden faltar, pero si vienen deben ser texto', async () => {
+  await conGateway({ data: { registrarEquipo: equipoGraphQL } }, async ({ pedir, llamadas }) => {
+    const basico = { name: 'Halcones', sport: 'Fútbol', category: 'VARONIL' };
+    assert.equal((await pedir('POST', '/teams', basico)).status, 201);
+    assert.equal(llamadas[0].variables.entrenador, null);
+    assert.equal(llamadas[0].variables.fotoUrl, null);
+
+    // "" sí se manda tal cual: así es como la app borra el dato.
+    await pedir('POST', '/teams', { ...basico, coach_name: '' });
+    assert.equal(llamadas[1].variables.entrenador, '');
+
+    const malo = await pedir('POST', '/teams', { ...basico, photo_url: 5 });
+    assert.equal(malo.status, 400);
+    assert.match(malo.json.error.message, /"photo_url"/);
   });
 });
 
@@ -93,7 +112,7 @@ test('PUT /teams/{id} edita y usa el id de la URL, no el del JSON', async () => 
     const respuesta = await pedir('PUT', '/teams/eq-1', { ...formularioApp, team_id: 'otro', id: 'otro' });
     assert.deepEqual(respuesta, { status: 200, json: equipoApp });
     assert.match(llamadas[0].query, /actualizarEquipo\(/);
-    assert.deepEqual(llamadas[0].variables, { id: 'eq-1', nombre: 'Halcones', deporte: 'Fútbol', categoria: 'VARONIL' });
+    assert.deepEqual(llamadas[0].variables, { id: 'eq-1', ...datosGraphQL });
   });
 });
 

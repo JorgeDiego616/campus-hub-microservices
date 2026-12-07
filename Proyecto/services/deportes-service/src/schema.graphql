@@ -4,11 +4,26 @@ extend type Query {
 }
 
 extend type Mutation {
-  registrarEquipo(nombre: String!, deporte: String!, categoria: String!): Equipo!
+  # entrenador y fotoUrl son opcionales para no romper a quien ya la usaba.
+  registrarEquipo(
+    nombre: String!
+    deporte: String!
+    categoria: String!
+    entrenador: String
+    fotoUrl: String
+  ): Equipo!
 
   # Solo ADMIN. Pide todos los datos porque el formulario de editar los manda
   # completos. Las prácticas del equipo no se tocan.
-  actualizarEquipo(id: ID!, nombre: String!, deporte: String!, categoria: String!): Equipo!
+  # Si no mando entrenador o fotoUrl se quedan como estaban; con "" se borran.
+  actualizarEquipo(
+    id: ID!
+    nombre: String!
+    deporte: String!
+    categoria: String!
+    entrenador: String
+    fotoUrl: String
+  ): Equipo!
 
   # Solo ADMIN. Regresa el equipo que se borró (sus prácticas se van con él).
   eliminarEquipo(id: ID!): Equipo!
@@ -19,6 +34,9 @@ type Equipo @key(fields: "id") {
   nombre: String!
   deporte: String!
   categoria: String!
+  # Los muestra la pestaña Equipos de la app. "" = el equipo no lo tiene.
+  entrenador: String!
+  fotoUrl: String!
 }
 
 type Practica {

@@ -18,8 +18,8 @@ const practica = { id: 'pr-1', fecha: '2026-12-01', horaInicio: '10:00', horaFin
 function preparar() {
   const eventos = [];
   const equipos = new Map([
-    ['eq-1', { id: 'eq-1', nombre: 'Halcones', deporte: 'Fútbol', categoria: 'VARONIL', practicas: [practica] }],
-    ['eq-2', { id: 'eq-2', nombre: 'Águilas', deporte: 'Voleibol', categoria: 'FEMENIL', practicas: [] }]
+    ['eq-1', { id: 'eq-1', nombre: 'Halcones', deporte: 'Fútbol', categoria: 'VARONIL', entrenador: 'Ana Ruiz', fotoUrl: 'https://fotos.com/h.jpg', practicas: [practica] }],
+    ['eq-2', { id: 'eq-2', nombre: 'Águilas', deporte: 'Voleibol', categoria: 'FEMENIL', entrenador: '', fotoUrl: '', practicas: [] }]
   ]);
 
   const equipoRepository = {
@@ -33,9 +33,9 @@ function preparar() {
       return [...equipos.values()].some((e) => e.id !== id
         && e.nombre === nombre && e.deporte === deporte && e.categoria === categoria);
     },
-    async update({ id, nombre, deporte, categoria }) {
+    async update({ id, nombre, deporte, categoria, entrenador, fotoUrl }) {
       if (!equipos.has(id)) return null;
-      const editado = { ...equipos.get(id), nombre, deporte, categoria };
+      const editado = { ...equipos.get(id), nombre, deporte, categoria, entrenador, fotoUrl };
       equipos.set(id, editado);
       return editado;
     },
@@ -99,6 +99,43 @@ test('editar con datos inválidos da BAD_USER_INPUT y no guarda', async () => {
   await assert.rejects(() => useCases.actualizarEquipo(admin, { ...base, nombre: '  ' }), conCodigo('BAD_USER_INPUT'));
   await assert.rejects(() => useCases.actualizarEquipo(admin, { ...base, categoria: 'OTRA' }), conCodigo('BAD_USER_INPUT'));
   assert.equal(equipos.get('eq-1').nombre, 'Halcones');
+});
+
+test('entrenador y foto son opcionales al crear', async () => {
+  const { useCases } = preparar();
+
+  const sinDatos = await useCases.registrarEquipo(admin, { nombre: 'Lobos', deporte: 'Béisbol', categoria: 'MIXTO' });
+  assert.equal(sinDatos.entrenador, ''); // "" y no null, para que la app no truene
+  assert.equal(sinDatos.fotoUrl, '');
+
+  const conDatos = await useCases.registrarEquipo(admin, {
+    nombre: 'Tigres', deporte: 'Fútbol', categoria: 'MIXTO', entrenador: ' Carlos ', fotoUrl: 'https://fotos.com/t.jpg'
+  });
+  assert.equal(conDatos.entrenador, 'Carlos');
+  assert.equal(conDatos.fotoUrl, 'https://fotos.com/t.jpg');
+});
+
+test('al editar, entrenador y foto se conservan si no los mando y se borran con ""', async () => {
+  const { useCases } = preparar();
+  const base = { id: 'eq-1', nombre: 'Halcones', deporte: 'Fútbol', categoria: 'VARONIL' };
+
+  const igual = await useCases.actualizarEquipo(admin, base);
+  assert.equal(igual.entrenador, 'Ana Ruiz');
+  assert.equal(igual.fotoUrl, 'https://fotos.com/h.jpg');
+
+  const borrados = await useCases.actualizarEquipo(admin, { ...base, entrenador: '', fotoUrl: '' });
+  assert.equal(borrados.entrenador, '');
+  assert.equal(borrados.fotoUrl, '');
+});
+
+test('la foto tiene que ser una liga https', async () => {
+  const { useCases } = preparar();
+  for (const fotoUrl of ['hola', 'http://fotos.com/a.jpg', 'content://media/1', 'https://']) {
+    await assert.rejects(
+      () => useCases.registrarEquipo(admin, { nombre: 'X', deporte: 'Y', categoria: 'MIXTO', fotoUrl }),
+      conCodigo('BAD_USER_INPUT')
+    );
+  }
 });
 
 test('borrar quita el equipo con sus prácticas y queda en auditoría como WARNING', async () => {

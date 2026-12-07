@@ -18,18 +18,26 @@ export function datosAuditoria(actor) {
 
 // Crear y editar reciben los mismos datos del formulario, así que los limpio y
 // valido en un solo lugar (antes esto estaba dentro de registrarEquipo).
-function equipoDesdeFormulario(id, { nombre, deporte, categoria }) {
+function equipoDesdeFormulario(id, { nombre, deporte, categoria, entrenador, fotoUrl }) {
   const equipo = new Equipo(
     id,
     nombre?.trim(),
     deporte?.trim(),
     // En la BD todas están en mayúsculas ("MIXTO"); así "mixto" también vale.
     typeof categoria === 'string' ? categoria.trim().toUpperCase() : categoria,
-    []
+    [],
+    entrenador?.trim() ?? '',
+    fotoUrl?.trim() ?? ''
   );
 
   equipo.validarDatos();
   return equipo;
+}
+
+// Los datos del equipo que guardo en la auditoría. Antes los escribía en cada
+// evento; con 5 campos ya se repetía mucho.
+function resumenEquipo({ nombre, deporte, categoria, entrenador, fotoUrl }) {
+  return { nombre, deporte, categoria, entrenador, fotoUrl };
 }
 
 export function createSportsUseCases({ repositories, eventPublisher }) {
@@ -50,8 +58,8 @@ export function createSportsUseCases({ repositories, eventPublisher }) {
 
   // Ahora recibo el actor primero (igual que los casos de uso de académico)
   // para poder decir en el evento quién hizo el registro.
-  async function registrarEquipo(actor, { nombre, deporte, categoria }) {
-    const equipo = equipoDesdeFormulario(null, { nombre, deporte, categoria });
+  async function registrarEquipo(actor, datos) {
+    const equipo = equipoDesdeFormulario(null, datos);
     await rechazarRepetido(equipo);
 
     const creado = await equipoRepository.create(equipo);
@@ -60,20 +68,23 @@ export function createSportsUseCases({ repositories, eventPublisher }) {
       ...datosAuditoria(actor),
       operacion: 'registrarEquipo',
       id: creado.id,
-      nombre: creado.nombre,
-      deporte: creado.deporte,
-      categoria: creado.categoria
+      ...resumenEquipo(creado)
     });
 
     return creado;
   }
 
-  async function actualizarEquipo(actor, { id, nombre, deporte, categoria }) {
-    const equipo = equipoDesdeFormulario(id, { nombre, deporte, categoria });
-
-    // Leo cómo estaba antes para que la auditoría diga qué se cambió.
+  async function actualizarEquipo(actor, { id, ...datos }) {
+    // Leo cómo estaba antes para que la auditoría diga qué se cambió y para
+    // conservar el entrenador y la foto si no me los mandan.
     const anterior = await equipoRepository.findById(id);
     if (!anterior) throw new RecursoNoEncontrado('El equipo no existe.');
+
+    const equipo = equipoDesdeFormulario(id, {
+      ...datos,
+      entrenador: datos.entrenador ?? anterior.entrenador,
+      fotoUrl: datos.fotoUrl ?? anterior.fotoUrl
+    });
 
     await rechazarRepetido(equipo);
 
@@ -85,16 +96,8 @@ export function createSportsUseCases({ repositories, eventPublisher }) {
       ...datosAuditoria(actor),
       operacion: 'actualizarEquipo',
       id: actualizado.id,
-      antes: {
-        nombre: anterior.nombre,
-        deporte: anterior.deporte,
-        categoria: anterior.categoria
-      },
-      despues: {
-        nombre: actualizado.nombre,
-        deporte: actualizado.deporte,
-        categoria: actualizado.categoria
-      }
+      antes: resumenEquipo(anterior),
+      despues: resumenEquipo(actualizado)
     });
 
     return actualizado;
@@ -112,9 +115,7 @@ export function createSportsUseCases({ repositories, eventPublisher }) {
       severidad: 'WARNING',
       operacion: 'eliminarEquipo',
       id: eliminado.id,
-      nombre: eliminado.nombre,
-      deporte: eliminado.deporte,
-      categoria: eliminado.categoria,
+      ...resumenEquipo(eliminado),
       practicasEliminadas: eliminado.practicas.length
     });
 

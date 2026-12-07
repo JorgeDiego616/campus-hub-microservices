@@ -27,10 +27,12 @@ Listar y ver: cualquiera con sesión. Crear, editar y borrar: solo ADMIN.
 
 ```jsonc
 // Lo que manda la app al crear o editar (TeamRequest)
-{ "name": "Halcones", "sport": "Fútbol", "category": "VARONIL" }
+{ "name": "Halcones", "sport": "Fútbol", "category": "VARONIL",
+  "coach_name": "Ana Ruiz", "photo_url": "https://fotos.com/halcones.jpg" }
 
 // Lo que regresa el backend (TeamResponse)
-{ "team_id": "665f1c2ab7e4d3a1c8f01234", "name": "Halcones", "sport": "Fútbol", "category": "VARONIL" }
+{ "team_id": "665f1c2ab7e4d3a1c8f01234", "name": "Halcones", "sport": "Fútbol", "category": "VARONIL",
+  "coach_name": "Ana Ruiz", "photo_url": "https://fotos.com/halcones.jpg" }
 
 // Al borrar
 { "team_id": "665f1c2ab7e4d3a1c8f01234", "deleted": true }
@@ -39,7 +41,10 @@ Listar y ver: cualquiera con sesión. Crear, editar y borrar: solo ADMIN.
 { "error": { "code": "CONFLICT", "message": "Ya existe un equipo con ese nombre, deporte y categoría." } }
 ```
 
-`category` solo puede ser `VARONIL`, `FEMENIL` o `MIXTO`.
+- `category` solo puede ser `VARONIL`, `FEMENIL` o `MIXTO`.
+- `coach_name` y `photo_url` son opcionales. Si el equipo no los tiene, el backend regresa `""` (nunca `null`).
+- Al editar, si no se mandan se quedan como estaban; si se mandan como `""` se borran.
+- `photo_url` es una liga `https://`, no un archivo: el backend no guarda imágenes.
 
 | Código | Qué pasó | Qué hace la app |
 |---|---|---|
@@ -91,14 +96,18 @@ enum class TeamCategory { VARONIL, FEMENIL, MIXTO }
 data class TeamRequest(
     val name: String,
     val sport: String,
-    val category: TeamCategory
+    val category: TeamCategory,
+    @SerializedName("coach_name") val coachName: String = "",
+    @SerializedName("photo_url") val photoUrl: String = ""
 )
 
 data class TeamResponse(
     @SerializedName("team_id") val teamId: String,
     val name: String,
     val sport: String,
-    val category: TeamCategory
+    val category: TeamCategory,
+    @SerializedName("coach_name") val coachName: String,
+    @SerializedName("photo_url") val photoUrl: String
 )
 
 data class DeleteTeamResponse(
@@ -266,7 +275,9 @@ Una sola pantalla, con la firma `TeamsAdminView(onBack: () -> Unit, onSessionExp
 
 - **Lista:** nombre, deporte y categoría de cada equipo, con botones Editar y Borrar.
 - **Botón +:** abre el formulario vacío. Editar abre el mismo formulario con los datos.
-- **Formulario:** nombre, deporte y una lista con las 3 categorías (no texto libre).
+- **Formulario:** nombre, deporte, una lista con las 3 categorías (no texto libre) y, opcionales,
+  entrenador y liga de la foto. Al editar hay que llenarlos con lo que ya tenía el equipo: si se
+  mandan vacíos, se borran.
   Guardar se desactiva si falta un dato o mientras `isLoading` sea `true`.
 - **Borrar:** siempre preguntar antes: "¿Borrar Halcones? También se borran sus prácticas y
   no se puede deshacer."
@@ -304,18 +315,57 @@ composable("teams_admin") {
 **`teamsHomeview.kt`:** si `isAdmin()`, mostrar el botón "Administrar equipos" que navega a
 `teams_admin`. Los demás roles no lo ven.
 
-## 5. Pendiente por decidir: la pestaña Equipos
+## 5. Que la pestaña Equipos muestre los equipos del backend
 
-Hoy esa pestaña **no usa nuestro backend**: lee un JSON fijo de GitHub (`GistService.kt`). Un
-equipo creado por el ADMIN no aparecería ahí, solo en la pantalla de administrar.
+Hoy esa pestaña lee un JSON fijo de GitHub (`GistService.kt`), así que no vería los equipos que
+cree el ADMIN. Hay que cambiarla a `GET /teams`. Las tarjetas (`TeamCard`) no cambian porque
+sigo usando la misma clase `Team`.
 
-Para que todos lo vean hay que cambiarla a `GET /teams`. El detalle es que sus tarjetas muestran
-**entrenador y foto**, y el backend no guarda esos datos.
+**`APIRequestViewModel.kt`:** pasa a `AndroidViewModel` porque necesita el contexto para leer el
+token, y `fetchStudents` deja de ser privada:
+
+```kotlin
+// Antes: class APIRequestViewModel : ViewModel() y leía los equipos del Gist.
+class APIRequestViewModel(application: Application) : AndroidViewModel(application) {
+    private val api = TeamsApiClient.create(application)
+
+    // ... _students, _isLoading y _error se quedan igual; se quita el bloque init ...
+
+    fun fetchStudents() {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _error.value = null
+            try {
+                _students.value = api.getTeams().map {
+                    Team(teamName = it.name, sport = it.sport, coachName = it.coachName, photoUrl = it.photoUrl)
+                }
+            } catch (e: Exception) {
+                _error.value = e.message ?: "Error" // si queda null, la pantalla no muestra el error
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+}
+```
+
+**`APIRequestView.kt`:** en `TeamsListContent`, pedir la lista cada vez que se abre la pestaña. Si
+se quedara en `init`, un equipo nuevo no saldría hasta reiniciar la app:
+
+```kotlin
+LaunchedEffect(Unit) { viewModel.fetchStudents() }
+```
+
+Detalles:
+- Si no hay foto, `TeamCard` muestra el círculo vacío; si no hay entrenador, conviene ocultar ese renglón.
+- Los 4 equipos del Gist no se pasan solos: el ADMIN los da de alta en la app.
+- El coach se guarda sin el "Coach:" que traía el Gist.
 
 ## 6. Cómo sé que quedó bien
 
 - [ ] Con ADMIN aparece "Administrar equipos"; con ESTUDIANTE no.
 - [ ] Crear un equipo y verlo en la lista.
+- [ ] Entrar con un ESTUDIANTE y ver ese equipo en la pestaña Equipos, con su foto y entrenador.
 - [ ] Crear el mismo otra vez: sale el mensaje de repetido y no se duplica.
 - [ ] Editarlo y ver el cambio.
 - [ ] Borrarlo: pide confirmación y desaparece.

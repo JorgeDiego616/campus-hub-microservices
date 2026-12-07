@@ -10,6 +10,10 @@ function toDto(doc) {
     nombre: doc.nombre,
     deporte: doc.deporte,
     categoria: doc.categoria,
+    // Los equipos viejos no traen estos campos: regreso "" y no null, porque
+    // en la app no aceptan null y tronaría al leerlos.
+    entrenador: doc.entrenador ?? '',
+    fotoUrl: doc.fotoUrl ?? '',
     practicas: (doc.practicas ?? []).map((practica) => ({
       id: String(practica._id),
       fecha: practica.fecha,
@@ -27,6 +31,8 @@ export function createEquipoRepository() {
         nombre: equipo.nombre,
         deporte: equipo.deporte,
         categoria: equipo.categoria,
+        entrenador: equipo.entrenador,
+        fotoUrl: equipo.fotoUrl,
         practicas: equipo.practicas ?? []
       });
 
@@ -72,7 +78,7 @@ export function createEquipoRepository() {
       return doc !== null;
     },
 
-    // Con $set solo cambio estos 3 campos; las prácticas se quedan como están.
+    // Con $set solo cambio estos campos; las prácticas se quedan como están.
     // Regresa null si el equipo no existe.
     async update(equipo) {
       if (!mongoose.isValidObjectId(equipo.id)) return null;
@@ -83,7 +89,9 @@ export function createEquipoRepository() {
           $set: {
             nombre: equipo.nombre,
             deporte: equipo.deporte,
-            categoria: equipo.categoria
+            categoria: equipo.categoria,
+            entrenador: equipo.entrenador,
+            fotoUrl: equipo.fotoUrl
           }
         },
         // 'after' = regresarme el equipo ya editado, no como estaba antes.

@@ -299,7 +299,7 @@ extend type Mutation { crearEspacio(input: CrearEspacioInput!): Espacio!, desact
 ### 5.4 Deportes (`deportes-service/schema.graphql`)
 Equipos, prácticas, reporte por deporte.
 - **Queries:** `verEquipo(id)`, `allEquipos`
-- **Mutations:** `registrarEquipo(nombre, deporte, categoria)` (`categoria`: `VARONIL | FEMENIL | MIXTO`), `registrarPractica(equipoId, fecha, horaInicio, horaFin, ubicacionId)`
+- **Mutations:** `registrarEquipo(nombre, deporte, categoria, entrenador?, fotoUrl?)` (`categoria`: `VARONIL | FEMENIL | MIXTO`), `actualizarEquipo(id, ...)`, `eliminarEquipo(id)`, `registrarPractica(equipoId, fecha, horaInicio, horaFin, ubicacionId)`
 
 ### 5.5 Auditoría (`auditoria-service/schema.graphql`)
 ```graphql
