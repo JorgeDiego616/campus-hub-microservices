@@ -25,6 +25,7 @@ import { actorFromGatewayRequest } from './infrastructure/gateway-identity.js';
 import {
   assertCanReadSports,
   assertCanManageSports,
+  assertCanManageTeams,
   assertCanReadEvents
 } from './domain/authorization.js';
 
@@ -137,7 +138,7 @@ async function main() {
 
     Mutation: {
       registrarEquipo: async (_, { nombre, deporte, categoria }, { actor }) => {
-        assertCanManageSports(actor);
+        assertCanManageTeams(actor); // antes assertCanManageSports (dejaba al ENTRENADOR)
         // Le paso el actor para que el evento de auditoría diga quién fue y su IP.
         return useCases.registrarEquipo(actor, { nombre, deporte, categoria });
       },

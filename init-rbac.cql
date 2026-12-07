@@ -129,7 +129,7 @@ UNWIND [
   {role: 'ADMIN', path: 'gql:crearSesionHorario'},
   {role: 'ADMIN', path: 'gql:actualizarSesionHorario'},
   {role: 'ADMIN', path: 'gql:eliminarSesionHorario'},
-  {role: 'ENTRENADOR', path: 'gql:registrarEquipo'},
+  {role: 'ADMIN', path: 'gql:registrarEquipo'},
   {role: 'ENTRENADOR', path: 'gql:registrarPractica'},
   {role: 'PROFESOR', path: 'gql:registrarCalificacion'},
   {role: 'PROFESOR', path: 'gql:registrarFalta'},
@@ -142,6 +142,11 @@ UNWIND [
 MATCH (r:Role {name: access.role})
 MATCH (rt:Route {path: access.path})
 MERGE (r)-[:CAN_ACCESS]->(rt);
+
+// 3.4) Los equipos ahora solo los maneja el ADMIN: borro el permiso viejo del
+// ENTRENADOR, porque el MERGE de arriba solo agrega y no quita.
+MATCH (:Role {name: 'ENTRENADOR'})-[acceso:CAN_ACCESS]->(:Route {path: 'gql:registrarEquipo'})
+DELETE acceso;
 
 // 4) Nodos de menu (se limpian para no arrastrar nodos viejos como 'root')
 MATCH (m:MenuNode) DETACH DELETE m;

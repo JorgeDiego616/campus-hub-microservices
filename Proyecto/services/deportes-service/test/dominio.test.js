@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { Equipo } from '../src/domain/entities.js';
-import { assertCanReadSports, assertCanManageSports } from '../src/domain/authorization.js';
+import { assertCanReadSports, assertCanManageSports, assertCanManageTeams } from '../src/domain/authorization.js';
 
 // Antes deportes no tenía pruebas ("test": "echo Error..."). Estas revisan las
 // reglas del dominio sin tocar MongoDB.
@@ -29,7 +29,7 @@ test('acepta una práctica pegada (termina 12:00, empieza 12:00) o en otro día'
   assert.doesNotThrow(() => equipo().validarHorarioPractica({ fecha: '2026-12-02', horaInicio: '10:00', horaFin: '12:00' }));
 });
 
-test('leer deportes requiere sesión; administrarlos requiere ADMIN o ENTRENADOR', () => {
+test('leer deportes requiere sesión; registrar prácticas requiere ADMIN o ENTRENADOR', () => {
   assert.throws(() => assertCanReadSports(null), (e) => e.extensions.code === 'UNAUTHENTICATED');
   assert.doesNotThrow(() => assertCanReadSports({ id: 'a', rol: 'ESTUDIANTE' }));
 
@@ -37,6 +37,17 @@ test('leer deportes requiere sesión; administrarlos requiere ADMIN o ENTRENADOR
   assert.doesNotThrow(() => assertCanManageSports({ id: 'e', rol: 'ENTRENADOR' }));
   // ADMIN hereda lo de ENTRENADOR.
   assert.doesNotThrow(() => assertCanManageSports({ id: 'x', rol: 'ADMIN' }));
+});
+
+// El ENTRENADOR ya no administra equipos, solo prácticas.
+test('administrar equipos es solo de ADMIN', () => {
+  assert.throws(() => assertCanManageTeams(null), (e) => e.extensions.code === 'UNAUTHENTICATED');
+
+  for (const rol of ['ENTRENADOR', 'PROFESOR', 'COORDINADOR', 'BECARIO', 'ESTUDIANTE']) {
+    assert.throws(() => assertCanManageTeams({ id: 'a', rol }), (e) => e.extensions.code === 'FORBIDDEN');
+  }
+
+  assert.doesNotThrow(() => assertCanManageTeams({ id: 'x', rol: 'ADMIN' }));
 });
 
 // Antes estas validaciones solo las hacía Mongoose al guardar y salían como

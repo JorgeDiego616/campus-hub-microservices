@@ -91,7 +91,7 @@ rabbitmq:     5673/15673  (guest/guest)
 |------------|------------|
 | Públicas (`public: true`) | `login`, `registrarUsuario`, `logout` |
 | ADMIN | `crearRol`, `cambiarRolUsuario`, `crearEspacio`, `activarEspacio`, `desactivarEspacio`, `crearCarrera`, `crearMateria`, `crearPeriodo`, `crearAsignacionMateria`, `crearSesionHorario`, `actualizarSesionHorario`, `eliminarSesionHorario` |
-| ENTRENADOR | `registrarEquipo`, `registrarPractica` |
+| ENTRENADOR | `registrarPractica` (`registrarEquipo` ahora es solo de ADMIN) |
 | PROFESOR | `registrarCalificacion`, `registrarFalta`, `registrarExamen` |
 | ESTUDIANTE | `inscribirAlumno`, `guardarPerfilAcademico`, `registrarHorasComplementarias` |
 | BECARIO (coordinador de becas) | `registrarHorasBecarias` (para cualquier estudiante; ADMIN lo hereda) |
