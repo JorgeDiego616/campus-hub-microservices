@@ -585,7 +585,7 @@ Todo esto está en `feature/correcciones-nube`, **sin commit**. Salió de revisa
 - **`registrarUsuario`**
   - `rol` es opcional. Sin `rol` (o vacío) → `ESTUDIANTE`. La app manda `rol:"ESTUDIANTE"`.
   - `apellido` es obligatorio (se agregó después): la app tiene que mandarlo o el registro falla.
-  - Pedir otro rol sin token de ADMIN → `FORBIDDEN` "Solo un ADMIN puede registrar usuarios con un rol distinto de ESTUDIANTE." y evento `ASIGNACION_ROL_PERMISO` con `resultado: 'denegado'`, `operacion: 'registrarUsuario'`.
+  - Pedir otro rol sin token de ADMIN → `FORBIDDEN` "Only an ADMIN can register users with a role other than ESTUDIANTE." y evento `ASIGNACION_ROL_PERMISO` con `resultado: 'denegado'`, `operacion: 'registrarUsuario'`.
   - El email se guarda en minúsculas y sin espacios (el login también lo normaliza). Nombre obligatorio. Contraseña ≥ 6 caracteres (igual que `RegisterViewModel` de la app). Matrícula: 6 a 10 dígitos (regla que ya existía).
 - **El primer ADMIN** ya no se crea por GraphQL: registro normal → `rol:'ADMIN'` en Mongo → **reiniciar seguridad** (sincroniza Mongo → Neo4j al arrancar). Pasos exactos en `GUIA_CLONADO_Y_CONFIGURACION.md`, paso 8. Si se sube en Mongo y no se reinicia, el Gateway le sigue dando `FORBIDDEN` porque Neo4j tiene el rol viejo.
 - **Consultas de seguridad:** `allUsuarios` solo ADMIN; `verUsuario` el propio usuario o ADMIN (id mal formado → `null`); `roles` cualquier usuario con sesión. Antes las tres eran públicas.
@@ -643,7 +643,7 @@ Con los 6 servicios prendidos (Git Bash):
 G=http://localhost:4000/
 q(){ curl -s -X POST $G -H 'content-type: application/json' "$@"; echo; }
 
-# 8) Un anónimo no puede pedir ADMIN -> FORBIDDEN "Solo un ADMIN puede registrar..."
+# 8) Un anónimo no puede pedir ADMIN -> FORBIDDEN "Only an ADMIN can register..."
 q -d '{"query":"mutation{registrarUsuario(matricula:\"99000001\",nombre:\"Ana\",apellido:\"Prueba\",email:\"x@prueba.local\",password:\"123456\",rol:\"ADMIN\"){id}}"}'
 
 # 9) allUsuarios sin token -> UNAUTHENTICATED (antes devolvía los 18 usuarios)
