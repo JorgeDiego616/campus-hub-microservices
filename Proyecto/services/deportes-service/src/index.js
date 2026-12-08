@@ -130,6 +130,12 @@ async function main() {
         return CARRERAS;
       },
 
+      // Aquí solo pido sesión; si puede ver este equipo lo revisa el caso de uso.
+      inscritosDeEquipo: async (_, { equipoId }, { actor }) => {
+        assertCanReadSports(actor);
+        return inscripcionesUseCases.inscritosDeEquipo(actor, equipoId);
+      },
+
       reportePracticasPorDeporte: async (_, __, { actor }) => {
         assertCanReadSports(actor);
         return useCases.reportePracticasPorDeporte();
@@ -199,6 +205,13 @@ async function main() {
         return inscripcionesUseCases.inscribirse(actor, { ...input, equipoId }, authorization);
       },
 
+      // No pido que sea ESTUDIANTE: si a alguien le cambian el rol, debe poder
+      // salirse de los equipos en los que ya estaba.
+      darseDeBajaDeEquipo: async (_, { equipoId }, { actor }) => {
+        assertCanReadSports(actor);
+        return inscripcionesUseCases.darseDeBaja(actor, equipoId);
+      },
+
       registrarPractica: async (
         _,
         { equipoId, fecha, horaInicio, horaFin, ubicacionId },
@@ -241,7 +254,15 @@ async function main() {
       // Estos dos no están en Mongo: se calculan cada vez que se piden, así
       // nunca se quedan atrasados.
       lugaresDisponibles: (equipo) => lugaresDelEquipo(equipo),
-      estadoCupo: (equipo) => estadoDelCupo(equipo)
+      estadoCupo: (equipo) => estadoDelCupo(equipo),
+
+      // Guardo la consulta en el contexto (que dura una sola petición) para que la
+      // lista de equipos le pregunte a Mongo una vez y no una por cada equipo.
+      estoyInscrito: async (equipo, _, context) => {
+        if (!context.actor) return false;
+        context.misEquipos ??= inscripcionesUseCases.equiposDelUsuario(context.actor);
+        return (await context.misEquipos).has(equipo.id);
+      }
     },
 
     InscripcionEquipo: {

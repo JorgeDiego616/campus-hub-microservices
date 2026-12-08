@@ -275,6 +275,25 @@ export function createInscripcionRepository() {
       }
     },
 
+    // Por apellido, como en una lista de asistencia. Con collation los acentos no
+    // se van al final ("Ávila" queda antes que "Baez").
+    async findByEquipo(equipoId) {
+      const docs = await InscripcionModel.find({ equipoId })
+        .sort({ apellido: 1, nombre: 1 })
+        .collation({ locale: 'es' });
+
+      return docs.map(inscripcionToDto);
+    },
+
+    async findEquiposDeUsuario(usuarioId) {
+      return InscripcionModel.distinct('equipoId', { usuarioId });
+    },
+
+    // Regresa la inscripción borrada, o null si no estaba inscrito.
+    async deleteByEquipoYUsuario(equipoId, usuarioId) {
+      return inscripcionToDto(await InscripcionModel.findOneAndDelete({ equipoId, usuarioId }));
+    },
+
     // Regresa cuántas se borraron.
     async deleteByEquipo(equipoId) {
       const { deletedCount } = await InscripcionModel.deleteMany({ equipoId });

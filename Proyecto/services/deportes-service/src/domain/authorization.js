@@ -70,18 +70,32 @@ export function assertCanManageTeams(actor) {
   assertAnyRole(actor, [Roles.ADMIN, Roles.COORDINADOR]);
 }
 
-// Editar el cupo: ADMIN y COORDINADOR en cualquier equipo; el ENTRENADOR solo en
-// los que le asignaron. Esto Neo4j no lo puede revisar, porque él sabe el rol
-// pero no de quién es cada equipo.
+// ¿Está a cargo de este equipo? ADMIN y COORDINADOR de cualquiera; el ENTRENADOR
+// solo de los que le asignaron. Esto Neo4j no lo puede revisar, porque él sabe el
+// rol pero no de quién es cada equipo.
+function estaACargo(actor, equipo) {
+  const roles = effectiveRoles(actor);
+  if (roles.has(Roles.ADMIN) || roles.has(Roles.COORDINADOR)) return true;
+
+  return roles.has(Roles.ENTRENADOR) && equipo.entrenadorId === actor.id;
+}
+
 export function assertCanEditCapacity(actor, equipo) {
   requireActor(actor);
 
-  const roles = effectiveRoles(actor);
-  if (roles.has(Roles.ADMIN) || roles.has(Roles.COORDINADOR)) return;
-
-  const esSuEquipo = roles.has(Roles.ENTRENADOR) && equipo.entrenadorId === actor.id;
-  if (!esSuEquipo) {
+  if (!estaACargo(actor, equipo)) {
     throw new GraphQLError('You can only edit the capacity of the teams assigned to you.', {
+      extensions: { code: 'FORBIDDEN', http: { status: 403 } }
+    });
+  }
+}
+
+// La lista trae nombres y matrículas, por eso no la ven los demás estudiantes.
+export function assertCanSeeEnrolled(actor, equipo) {
+  requireActor(actor);
+
+  if (!estaACargo(actor, equipo)) {
+    throw new GraphQLError('You can only see the students of the teams assigned to you.', {
       extensions: { code: 'FORBIDDEN', http: { status: 403 } }
     });
   }

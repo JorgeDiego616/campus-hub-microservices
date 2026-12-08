@@ -63,6 +63,8 @@ const InscripcionSchema = new mongoose.Schema({
 // Un estudiante solo se inscribe una vez por equipo, pero puede estar en varios.
 // Si toca el botón dos veces rápido, Mongo rechaza la segunda (error 11000).
 InscripcionSchema.index({ equipoId: 1, usuarioId: 1 }, { unique: true });
+// Para buscar rápido los equipos de un estudiante (el de arriba empieza por equipo).
+InscripcionSchema.index({ usuarioId: 1 });
 
 export const InscripcionModel = mongoose.model('Inscripcion', InscripcionSchema);
 

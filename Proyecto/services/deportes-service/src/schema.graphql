@@ -3,6 +3,8 @@ extend type Query {
   allEquipos: [Equipo!]!
   # Las opciones de carrera del formulario de inscripción.
   carrerasDeInscripcion: [String!]!
+  # ADMIN y COORDINADOR en cualquier equipo; ENTRENADOR solo en los suyos.
+  inscritosDeEquipo(equipoId: ID!): [InscripcionEquipo!]!
 }
 
 extend type Mutation {
@@ -40,6 +42,9 @@ extend type Mutation {
 
   # Solo ESTUDIANTE. Inscribe al que tiene la sesión, no se puede inscribir a otro.
   inscribirseEnEquipo(equipoId: ID!, input: InscripcionEquipoInput!): InscripcionEquipo!
+
+  # Da de baja al que tiene la sesión. Regresa el equipo con el lugar ya libre.
+  darseDeBajaDeEquipo(equipoId: ID!): Equipo!
 }
 
 # No se llaman Inscripcion porque ese nombre ya lo usa academico-service (para las
@@ -80,6 +85,8 @@ type Equipo @key(fields: "id") {
   inscritos: Int!
   lugaresDisponibles: Int!
   estadoCupo: EstadoCupo!
+  # ¿El que pregunta está inscrito? Cambia según la sesión.
+  estoyInscrito: Boolean!
 }
 
 # En la app: DISPONIBLE = "Lugares disponibles" (verde), LLENO = "Cupo lleno" (rojo).

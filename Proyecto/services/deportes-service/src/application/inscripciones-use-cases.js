@@ -1,14 +1,17 @@
 // Qué hace este archivo: inscribe a un estudiante en un equipo, cuidando que sus
-// datos sean reales, que no se inscriba dos veces y que no se pase el cupo.
+// datos sean reales, que no se inscriba dos veces y que no se pase el cupo. También
+// lo da de baja y saca la lista de inscritos.
 //
 // Por qué lo creé: para no revolver las inscripciones con los equipos y prácticas
 // de sports-use-cases.js, igual que los eventos tienen su propio archivo.
 
+import { assertCanSeeEnrolled } from '../domain/authorization.js';
 import { equipoLleno } from '../domain/cupo.js';
 import { RecursoNoEncontrado } from '../domain/errors.js';
 import { datosAuditoria } from './sports-use-cases.js';
 import {
   inscripcionDesdeFormulario,
+  noInscrito,
   validarMatriculaPropia,
   yaInscrito
 } from '../domain/inscripcion.js';
@@ -78,5 +81,52 @@ export function createInscripcionesUseCases({ repositories, eventPublisher, busc
     return inscripcion;
   }
 
-  return { inscribirse };
+  // Igual que al inscribirse, el estudiante sale de la sesión: cada quien solo se
+  // puede dar de baja a sí mismo. Regresa el equipo con el lugar ya libre.
+  async function darseDeBaja(actor, equipoId) {
+    const equipo = await requerirEquipo(equipoId);
+
+    // Primero borro y solo si de verdad borré algo regreso el lugar. Así, si toca
+    // el botón dos veces, no se liberan dos lugares.
+    const inscripcion = await inscripcionRepository.deleteByEquipoYUsuario(equipo.id, actor.id);
+    if (!inscripcion) throw noInscrito();
+
+    await equipoRepository.liberarLugar(equipo.id);
+
+    await eventPublisher.publish('INSCRIPCION_EQUIPO_CANCELADA', {
+      ...datosAuditoria(actor),
+      operacion: 'darseDeBajaDeEquipo',
+      id: inscripcion.id,
+      equipoId: equipo.id,
+      equipo: equipo.nombre
+    });
+
+    return requerirEquipo(equipo.id);
+  }
+
+  async function inscritosDeEquipo(actor, equipoId) {
+    const equipo = await requerirEquipo(equipoId);
+    assertCanSeeEnrolled(actor, equipo);
+
+    const inscritos = await inscripcionRepository.findByEquipo(equipo.id);
+
+    // Son datos personales de otros, así que dejo registro de quién los vio (igual
+    // que con los asistentes de un evento).
+    await eventPublisher.publish('CONSULTA_DATOS_SENSIBLES', {
+      ...datosAuditoria(actor),
+      operacion: 'inscritosDeEquipo',
+      equipoId: equipo.id,
+      total: inscritos.length
+    });
+
+    return inscritos;
+  }
+
+  // Los ids de los equipos del usuario, para que la app sepa si mostrar el botón de
+  // inscribirse o el de darse de baja.
+  async function equiposDelUsuario(actor) {
+    return new Set(await inscripcionRepository.findEquiposDeUsuario(actor.id));
+  }
+
+  return { inscribirse, darseDeBaja, inscritosDeEquipo, equiposDelUsuario };
 }

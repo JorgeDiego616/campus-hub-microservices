@@ -8,7 +8,7 @@
 //
 // Los mensajes van en inglés porque son los que ve el usuario en la app.
 
-import { ConflictoDeNegocio, ErrorDeDominio } from './errors.js';
+import { ConflictoDeNegocio, ErrorDeDominio, RecursoNoEncontrado } from './errors.js';
 
 // Las únicas carreras que salen en la lista del formulario. No uso las de
 // academico-service porque hay horarios ligados a ellas y no se pueden cambiar sin
@@ -90,6 +90,10 @@ function validarSemestre(semestre) {
 
 export function yaInscrito() {
   return new ConflictoDeNegocio('You are already enrolled in this team.');
+}
+
+export function noInscrito() {
+  return new RecursoNoEncontrado('You are not enrolled in this team.');
 }
 
 // La matrícula del formulario debe ser la de la cuenta con la que inició sesión.
