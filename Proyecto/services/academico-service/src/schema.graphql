@@ -3,6 +3,8 @@ type Query {
   carreras: [Carrera!]!
   # Solo las que se pueden elegir en la app (por ejemplo al inscribirse a un equipo).
   catalogoCarreras: [Carrera!]!
+  # Solo los alumnos que ya tienen carrera. ADMIN y COORDINADOR.
+  carrerasDeAlumnos: [CarreraDeAlumno!]!
   materias: [Materia!]!
   periodos: [Periodo!]!
   perfilAcademico(usuarioId: ID!): PerfilAcademico
@@ -22,7 +24,7 @@ type Mutation {
   crearMateria(input: MateriaInput!): Materia!
   crearPeriodo(input: PeriodoInput!): Periodo!
   # ADMIN y COORDINADOR. Sirve para asignarla por primera vez y para cambiarla.
-  asignarCarrera(alumnoId: ID!, carreraId: ID!): PerfilAcademico!
+  asignarCarrera(alumnoId: ID!, carreraId: ID!): CarreraDeAlumno!
   guardarPerfilAcademico(input: PerfilAcademicoInput!): PerfilAcademico!
   crearAsignacionMateria(input: AsignacionMateriaInput!): AsignacionMateria!
   inscribirAlumno(input: InscripcionInput!): Inscripcion!
@@ -37,6 +39,7 @@ type Mutation {
 }
 
 type Carrera { id: ID!, nombre: String! }
+type CarreraDeAlumno { alumnoId: ID!, carrera: Carrera! }
 type Materia { id: ID!, nombre: String!, creditos: Float! }
 type Periodo { id: ID!, nombre: String!, fechaInicio: String!, fechaFin: String! }
 type PerfilAcademico { id: ID!, usuarioId: ID!, carreraId: ID!, semestre: Int!, creditosAcumulados: Float! }

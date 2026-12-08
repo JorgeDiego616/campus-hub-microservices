@@ -22,6 +22,7 @@ const resolvers = {
   Query: {
     carreras: (_, __, { useCases }) => useCases.listarCarreras(),
     catalogoCarreras: (_, __, { useCases }) => useCases.catalogoCarreras(),
+    carrerasDeAlumnos: (_, __, { actor, useCases }) => useCases.carrerasDeAlumnos(actor),
     materias: (_, __, { useCases }) => useCases.listarMaterias(),
     periodos: (_, __, { useCases }) => useCases.listarPeriodos(),
     perfilAcademico: (_, { usuarioId }, { actor, useCases }) => useCases.perfilAcademico(actor, usuarioId),

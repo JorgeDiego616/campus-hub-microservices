@@ -195,6 +195,11 @@ function enmascararCorreo(correo) {
   return `${enmascarada}@${dominio}`;
 }
 
+// Sin email: ver el tipo Estudiante en schema.graphql.
+function aEstudiante(doc) {
+  return { id: doc._id.toString(), matricula: doc.matricula, nombre: nombreCompleto(doc) };
+}
+
 function aDTO(doc) {
   return {
     id: doc._id,
@@ -262,9 +267,18 @@ const resolvers = {
       if (!mongoose.isValidObjectId(id)) return null;
 
       const doc = await UsuarioModel.findOne({ _id: id, rol: 'ESTUDIANTE', activo: true });
-      if (!doc) return null;
+      return doc ? aEstudiante(doc) : null;
+    },
 
-      return { id: doc._id.toString(), matricula: doc.matricula, nombre: nombreCompleto(doc) };
+    // Para la lista de la app. collation ordena bien los acentos ("Álvaro" con la A).
+    estudiantes: async (_, __, context) => {
+      assertPuedeVerEstudiantes(context.currentUser);
+
+      const docs = await UsuarioModel.find({ rol: 'ESTUDIANTE', activo: true })
+        .sort({ nombre: 1, apellido: 1 })
+        .collation({ locale: 'es' });
+
+      return docs.map(aEstudiante);
     },
 
     // Lista de roles con caché en Redis (5 minutos).

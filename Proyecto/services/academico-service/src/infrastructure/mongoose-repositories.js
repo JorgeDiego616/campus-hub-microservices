@@ -68,6 +68,7 @@ export function createMongooseRepositories() {
     materias,
     periodos,
     perfiles: {
+      async findAll() { return (await PerfilAcademicoModel.find({})).map(dto); },
       async upsertByUser(data) { return dto(await PerfilAcademicoModel.findOneAndUpdate({ usuarioId: data.usuarioId }, data, { returnDocument: 'after', upsert: true, runValidators: true })); },
       // Si el alumno ya tenía perfil solo le cambia la carrera: su semestre y sus
       // créditos se quedan. Si no tenía, empieza en el semestre 1.

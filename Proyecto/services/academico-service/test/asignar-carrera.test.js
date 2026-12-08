@@ -18,8 +18,12 @@ function preparar(perfiles = {}) {
   const tokens = [];
   const useCases = new AcademicUseCases({
     repositories: {
-      carreras: { async findCatalogo() { return [{ id: 'car-1', nombre: 'Law' }, { id: 'car-2', nombre: 'Nursing' }]; } },
+      carreras: {
+        async findCatalogo() { return [{ id: 'car-1', nombre: 'Law' }, { id: 'car-2', nombre: 'Nursing' }]; },
+        async findAll() { return [...await this.findCatalogo(), { id: 'vieja', nombre: 'Old career' }]; }
+      },
       perfiles: {
+        async findAll() { return Object.values(perfiles); },
         async findByUser(id) { return perfiles[id] ? { ...perfiles[id] } : null; },
         async asignarCarrera(id, carreraId) {
           perfiles[id] = { semestre: 1, ...perfiles[id], usuarioId: id, carreraId };
@@ -40,8 +44,8 @@ test('ADMIN y COORDINADOR asignan carrera con su propio token', async () => {
   for (const actor of [coordinador, { id: 'a', rol: 'ADMIN' }]) {
     const { useCases, perfiles, eventos, tokens } = preparar();
 
-    const perfil = await useCases.asignarCarrera(actor, { alumnoId: 'alumno-1', carreraId: 'car-1' }, 'Bearer x');
-    assert.equal(perfil.carreraId, 'car-1');
+    const resultado = await useCases.asignarCarrera(actor, { alumnoId: 'alumno-1', carreraId: 'car-1' }, 'Bearer x');
+    assert.deepEqual(resultado, { alumnoId: 'alumno-1', carrera: { id: 'car-1', nombre: 'Law' } });
     assert.equal(perfiles['alumno-1'].carreraId, 'car-1');
     assert.deepEqual(tokens, ['Bearer x']);
     assert.equal(eventos[0].event, 'CARRERA_ASIGNADA');
@@ -80,6 +84,22 @@ test('si la carrera o el alumno no existen, no guarda nada', async () => {
   }
   assert.deepEqual(perfiles, {});
   assert.equal(eventos.length, 0);
+});
+
+test('carrerasDeAlumnos trae la carrera de cada alumno, aunque sea una vieja', async () => {
+  const { useCases } = preparar({
+    a: { usuarioId: 'a', carreraId: 'car-1' },
+    b: { usuarioId: 'b', carreraId: 'vieja' },
+    c: { usuarioId: 'c', carreraId: 'borrada' }
+  });
+
+  const lista = await useCases.carrerasDeAlumnos(coordinador);
+  assert.deepEqual(lista.map(({ alumnoId, carrera }) => [alumnoId, carrera.nombre]), [['a', 'Law'], ['b', 'Old career']]);
+
+  for (const rol of ['ENTRENADOR', 'PROFESOR', 'BECARIO', 'ESTUDIANTE']) {
+    await assert.rejects(() => useCases.carrerasDeAlumnos({ id: 'a', rol }), conCodigo('FORBIDDEN'), rol);
+  }
+  await assert.rejects(() => useCases.carrerasDeAlumnos(null), conCodigo('UNAUTHENTICATED'));
 });
 
 test('el cliente manda el token a seguridad y avisa si no contesta', async () => {

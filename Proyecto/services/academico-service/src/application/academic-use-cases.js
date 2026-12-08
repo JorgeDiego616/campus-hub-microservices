@@ -114,7 +114,7 @@ export class AcademicUseCases {
     if (!estudiante) throw new RecursoNoEncontrado('That student does not exist.');
 
     const anterior = await this.repositories.perfiles.findByUser(estudiante.id);
-    const perfil = await this.repositories.perfiles.asignarCarrera(estudiante.id, carrera.id);
+    await this.repositories.perfiles.asignarCarrera(estudiante.id, carrera.id);
 
     await this.publish('CARRERA_ASIGNADA', {
       usuario_id: actor.id,
@@ -129,7 +129,19 @@ export class AcademicUseCases {
         carrera_nueva: carrera.id
       }
     });
-    return perfil;
+    return { alumnoId: estudiante.id, carrera };
+  }
+
+  // Busco todas las carreras de una vez, en vez de hacer una consulta por alumno.
+  async carrerasDeAlumnos(actor) {
+    assertCanAssignCareer(actor);
+    const perfiles = await this.repositories.perfiles.findAll();
+    const carreras = await this.listarCarreras();
+    const porId = new Map(carreras.map((carrera) => [carrera.id, carrera]));
+
+    return perfiles
+      .map((perfil) => ({ alumnoId: String(perfil.usuarioId), carrera: porId.get(String(perfil.carreraId)) }))
+      .filter(({ carrera }) => carrera);
   }
 
   async perfilAcademico(actor, usuarioId) {

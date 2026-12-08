@@ -32,6 +32,8 @@ extend type Query {
   entrenadores: [Entrenador!]!
   # null si no existe, si está dado de baja o si no es ESTUDIANTE.
   estudiante(id: ID!): Estudiante
+  # Los activos, por orden alfabético.
+  estudiantes: [Estudiante!]!
   validarAccesoRuta(path: String!): Boolean!
   menuUsuario: [MenuNode!]!
 }
