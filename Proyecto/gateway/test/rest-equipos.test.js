@@ -17,11 +17,11 @@ const datosGraphQL = { nombre: 'Halcones', deporte: 'Fútbol', categoria: 'VARON
 const formularioApp = { name: 'Halcones', sport: 'Fútbol', category: 'MEN', coach_name: 'Ana Ruiz', photo_url: foto };
 const equipoGraphQL = {
   id: 'eq-1', ...datosGraphQL, entrenadorId: 'coach-1',
-  cupo: 20, inscritos: 12, lugaresDisponibles: 8, estadoCupo: 'DISPONIBLE'
+  cupo: 20, inscritos: 12, lugaresDisponibles: 8, estadoCupo: 'DISPONIBLE', estoyInscrito: true
 };
 const equipoApp = {
   team_id: 'eq-1', ...formularioApp, coach_id: 'coach-1',
-  capacity: 20, enrolled: 12, spots_left: 8, status: 'AVAILABLE'
+  capacity: 20, enrolled: 12, spots_left: 8, status: 'AVAILABLE', already_enrolled: true
 };
 
 // Prende un Gateway de mentiras, corre la prueba y lo apaga aunque falle.

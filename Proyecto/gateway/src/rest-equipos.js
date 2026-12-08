@@ -25,9 +25,10 @@
 
 import { ErrorHttp } from './servidor-http.js';
 
-const CAMPOS_EQUIPO = `
+// Lo que está con export y no es de equipos también lo usa rest-inscripciones.js.
+export const CAMPOS_EQUIPO = `
   id nombre deporte categoria entrenador entrenadorId fotoUrl
-  cupo inscritos lugaresDisponibles estadoCupo`;
+  cupo inscritos lugaresDisponibles estadoCupo estoyInscrito`;
 
 // ---------------- Catálogos app <-> GraphQL ----------------
 
@@ -79,7 +80,7 @@ export const OPERACIONES_EQUIPOS = Object.freeze({
 
 // ---------------- De la app a GraphQL ----------------
 
-function exigirObjeto(cuerpo) {
+export function exigirObjeto(cuerpo) {
   if (!cuerpo || Array.isArray(cuerpo) || typeof cuerpo !== 'object') {
     throw new ErrorHttp(400, 'BAD_REQUEST', 'The body must be a JSON object.');
   }
@@ -87,7 +88,7 @@ function exigirObjeto(cuerpo) {
 
 // Si falta un campo, GraphQL contesta en inglés algo como 'Variable "$nombre"
 // of required type...'. Lo reviso antes para que la app pueda mostrar el mensaje.
-function exigirTexto(peticion, campo) {
+export function exigirTexto(peticion, campo) {
   if (typeof peticion[campo] !== 'string') {
     throw new ErrorHttp(400, 'BAD_REQUEST', `The "${campo}" field is required and must be text.`);
   }
@@ -148,7 +149,8 @@ export function equipoDesdeApp(cuerpo) {
 
 // TeamResponse. category (MEN, WOMEN, MIXED) y status (AVAILABLE, FULL) van en
 // mayúsculas para que en Kotlin sean enums con los mismos nombres. coach_id es
-// null si el equipo no tiene entrenador asignado.
+// null si el equipo no tiene entrenador asignado. already_enrolled depende de quién
+// pregunta: con eso la app sabe si poner el botón de inscribirse o el de darse de baja.
 export function equipoParaApp(equipo) {
   return {
     team_id: equipo.id,
@@ -161,7 +163,8 @@ export function equipoParaApp(equipo) {
     capacity: equipo.cupo,
     enrolled: equipo.inscritos,
     spots_left: equipo.lugaresDisponibles,
-    status: ESTADO_CUPO_A_APP[equipo.estadoCupo]
+    status: ESTADO_CUPO_A_APP[equipo.estadoCupo],
+    already_enrolled: equipo.estoyInscrito
   };
 }
 
