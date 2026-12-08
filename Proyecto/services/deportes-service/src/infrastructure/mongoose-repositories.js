@@ -117,6 +117,22 @@ export function createEquipoRepository() {
       return toDto(doc);
     },
 
+    // Cambia el cupo solo si caben los que ya están inscritos. Lo reviso dentro de
+    // la misma operación: si leyera primero y guardara después, alguien se podría
+    // inscribir justo en medio. Regresa null si no caben o si el equipo no existe.
+    async updateCupo(id, cupo) {
+      if (!mongoose.isValidObjectId(id)) return null;
+
+      const doc = await EquipoModel.findOneAndUpdate(
+        // Los equipos viejos no tienen "inscritos" guardado: cuentan como 0.
+        { _id: id, $or: [{ inscritos: { $lte: cupo } }, { inscritos: { $exists: false } }] },
+        { $set: { cupo } },
+        { returnDocument: 'after', runValidators: true }
+      );
+
+      return toDto(doc);
+    },
+
     // Regresa el equipo borrado, o null si no existía.
     async deleteById(id) {
       if (!mongoose.isValidObjectId(id)) return null;

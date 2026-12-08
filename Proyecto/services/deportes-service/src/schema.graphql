@@ -32,6 +32,9 @@ extend type Mutation {
   # ENTRENADOR. Si el equipo ya tenía uno, lo reemplaza.
   asignarEntrenador(equipoId: ID!, entrenadorId: ID!): Equipo!
   quitarEntrenador(equipoId: ID!): Equipo!
+
+  # ADMIN y COORDINADOR en cualquier equipo; ENTRENADOR solo en los suyos.
+  actualizarCupo(equipoId: ID!, cupo: Int!): Equipo!
 }
 
 type Equipo @key(fields: "id") {

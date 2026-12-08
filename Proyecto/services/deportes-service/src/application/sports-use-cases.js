@@ -1,3 +1,5 @@
+import { assertCanEditCapacity } from '../domain/authorization.js';
+import { cupoMenorQueInscritos, validarCupo } from '../domain/cupo.js';
 import { Equipo } from '../domain/entities.js';
 import { ConflictoDeNegocio, ErrorDeDominio, RecursoNoEncontrado } from '../domain/errors.js';
 
@@ -179,6 +181,37 @@ export function createSportsUseCases({ repositories, eventPublisher, buscarEntre
     return actualizado;
   }
 
+  // El permiso se revisa aquí y no en index.js porque primero tengo que leer el
+  // equipo para saber quién es su entrenador.
+  async function actualizarCupo(actor, { equipoId, cupo }) {
+    const anterior = await equipoRepository.findById(equipoId);
+    if (!anterior) throw new RecursoNoEncontrado('The team does not exist.');
+
+    assertCanEditCapacity(actor, anterior);
+    validarCupo(cupo);
+
+    const actualizado = await equipoRepository.updateCupo(equipoId, cupo);
+
+    if (!actualizado) {
+      // O ya hay más inscritos que ese cupo, o lo acaban de borrar. Vuelvo a
+      // leer para dar el mensaje correcto.
+      const actual = await equipoRepository.findById(equipoId);
+      if (!actual) throw new RecursoNoEncontrado('The team does not exist.');
+      throw cupoMenorQueInscritos(actual.inscritos);
+    }
+
+    await eventPublisher.publish('CUPO_ACTUALIZADO', {
+      ...datosAuditoria(actor),
+      operacion: 'actualizarCupo',
+      id: actualizado.id,
+      nombre: actualizado.nombre,
+      antes: anterior.cupo,
+      despues: actualizado.cupo
+    });
+
+    return actualizado;
+  }
+
   async function registrarPractica(actor, {
     equipoId,
     fecha,
@@ -250,6 +283,7 @@ export function createSportsUseCases({ repositories, eventPublisher, buscarEntre
     eliminarEquipo,
     asignarEntrenador,
     quitarEntrenador,
+    actualizarCupo,
     registrarPractica,
     reportePracticasPorDeporte,
     verEquipo,

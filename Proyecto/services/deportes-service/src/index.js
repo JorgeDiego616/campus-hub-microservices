@@ -168,6 +168,12 @@ async function main() {
         return useCases.quitarEntrenador(actor, equipoId);
       },
 
+      // Aquí solo pido sesión; si puede editar este equipo lo revisa el caso de uso.
+      actualizarCupo: async (_, { equipoId, cupo }, { actor }) => {
+        assertCanReadSports(actor);
+        return useCases.actualizarCupo(actor, { equipoId, cupo });
+      },
+
       registrarPractica: async (
         _,
         { equipoId, fecha, horaInicio, horaFin, ubicacionId },
