@@ -47,6 +47,25 @@ const EquipoSchema = new mongoose.Schema({
 // Forjado del Modelo de Datos
 export const EquipoModel = mongoose.model('Equipo', EquipoSchema);
 
+// Va en su propia colección y no dentro del equipo (como las prácticas) porque
+// tiene datos personales: así no se leen cada vez que alguien abre los equipos.
+const InscripcionSchema = new mongoose.Schema({
+  equipoId: { type: String, required: true },
+  usuarioId: { type: String, required: true }, // id del usuario (seguridad)
+  nombre: { type: String, required: true },
+  apellido: { type: String, required: true },
+  matricula: { type: String, required: true },
+  carrera: { type: String, required: true },
+  semestre: { type: Number, required: true }
+  // Le pongo el nombre de la colección porque Mongoose la llamaría "inscripcions".
+}, { timestamps: true, collection: 'inscripciones' });
+
+// Un estudiante solo se inscribe una vez por equipo, pero puede estar en varios.
+// Si toca el botón dos veces rápido, Mongo rechaza la segunda (error 11000).
+InscripcionSchema.index({ equipoId: 1, usuarioId: 1 }, { unique: true });
+
+export const InscripcionModel = mongoose.model('Inscripcion', InscripcionSchema);
+
 // ==================================================
 // Eventos y códigos QR (lo que la app tenía en mock)
 // ==================================================

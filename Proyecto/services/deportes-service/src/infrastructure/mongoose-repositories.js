@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
-import { EquipoModel, EventoModel, RegistroEventoModel } from './mongoose-models.js';
+import { EquipoModel, EventoModel, InscripcionModel, RegistroEventoModel } from './mongoose-models.js';
+import { CUPO_POR_DEFECTO } from '../domain/cupo.js';
 import { RecursoNoEncontrado, ErrorDeDominio, ConflictoDeNegocio } from '../domain/errors.js'; // antes: new Error -> salía como 500
 
 function toDto(doc) {
@@ -133,6 +134,38 @@ export function createEquipoRepository() {
       return toDto(doc);
     },
 
+    // Revisa que haya lugar y lo ocupa en una sola operación, igual que en los
+    // eventos: así dos estudiantes no pueden quedarse con el último lugar.
+    // Regresa null si está lleno o si el equipo no existe.
+    async reservarLugar(id) {
+      if (!mongoose.isValidObjectId(id)) return null;
+
+      const doc = await EquipoModel.findOneAndUpdate(
+        {
+          _id: id,
+          // $ifNull es para los equipos viejos, que no tienen estos campos
+          // guardados (los default de Mongoose no cuentan dentro de Mongo).
+          $expr: {
+            $lt: [{ $ifNull: ['$inscritos', 0] }, { $ifNull: ['$cupo', CUPO_POR_DEFECTO] }]
+          }
+        },
+        { $inc: { inscritos: 1 } },
+        { returnDocument: 'after' }
+      );
+
+      return toDto(doc);
+    },
+
+    // Deshace reservarLugar si al final la inscripción no se guardó.
+    async liberarLugar(id) {
+      if (!mongoose.isValidObjectId(id)) return;
+
+      await EquipoModel.updateOne(
+        { _id: id, inscritos: { $gt: 0 } },
+        { $inc: { inscritos: -1 } }
+      );
+    },
+
     // Regresa el equipo borrado, o null si no existía.
     async deleteById(id) {
       if (!mongoose.isValidObjectId(id)) return null;
@@ -202,6 +235,44 @@ export function createEquipoRepository() {
         totalPracticas: item.totalPracticas,
         equiposAsociados: item.equiposAsociados
       }));
+    }
+  };
+}
+
+// ==================================================
+// Inscripciones a equipos
+// ==================================================
+
+function inscripcionToDto(doc) {
+  if (!doc) return null;
+
+  return {
+    id: String(doc._id),
+    equipoId: doc.equipoId,
+    usuarioId: doc.usuarioId,
+    nombre: doc.nombre,
+    apellido: doc.apellido,
+    matricula: doc.matricula,
+    carrera: doc.carrera,
+    semestre: doc.semestre,
+    inscritoEn: doc.createdAt
+  };
+}
+
+export function createInscripcionRepository() {
+  return {
+    async findByEquipoYUsuario(equipoId, usuarioId) {
+      return inscripcionToDto(await InscripcionModel.findOne({ equipoId, usuarioId }));
+    },
+
+    // Regresa null si ya estaba inscrito (lo rechazó el índice único).
+    async create(inscripcion) {
+      try {
+        return inscripcionToDto(await InscripcionModel.create(inscripcion));
+      } catch (error) {
+        if (esDuplicado(error, 'usuarioId')) return null;
+        throw error;
+      }
     }
   };
 }

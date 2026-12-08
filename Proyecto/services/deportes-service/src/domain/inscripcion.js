@@ -8,7 +8,7 @@
 //
 // Los mensajes van en inglés porque son los que ve el usuario en la app.
 
-import { ErrorDeDominio } from './errors.js';
+import { ConflictoDeNegocio, ErrorDeDominio } from './errors.js';
 
 export const SEMESTRE_MINIMO = 1;
 export const SEMESTRE_MAXIMO = 10;
@@ -65,6 +65,10 @@ function validarSemestre(semestre) {
     );
   }
   return semestre;
+}
+
+export function yaInscrito() {
+  return new ConflictoDeNegocio('You are already enrolled in this team.');
 }
 
 // Regresa los datos ya limpios, o lanza el error del primer campo que esté mal.

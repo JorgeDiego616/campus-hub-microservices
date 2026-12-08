@@ -35,6 +35,10 @@ export function validarCupo(cupo) {
   }
 }
 
+export function equipoLleno() {
+  return new ConflictoDeNegocio('This team is full.');
+}
+
 // No se puede bajar el cupo a menos de los que ya están inscritos: habría que
 // sacar a alguien y el sistema no puede decidir a quién.
 export function cupoMenorQueInscritos(inscritos) {

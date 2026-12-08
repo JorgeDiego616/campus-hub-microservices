@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "start": "node src/index.js",
-    "test": "node --test test/dominio.test.js test/eventos-auditoria.test.js test/eventos-qr.test.js test/equipos-admin.test.js test/cupo.test.js test/entrenadores.test.js test/inscripcion.test.js"
+    "test": "node --test test/dominio.test.js test/eventos-auditoria.test.js test/eventos-qr.test.js test/equipos-admin.test.js test/cupo.test.js test/entrenadores.test.js test/inscripcion.test.js test/inscribirse.test.js"
   },
   "keywords": [],
   "author": "",
