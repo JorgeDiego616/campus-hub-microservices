@@ -1,15 +1,18 @@
 <!--
 Qué hace este archivo: me dice cómo conectar la app Android (Deportes_ULSA) con las
-rutas /teams del backend para que el ADMIN cree, edite y borre equipos.
+rutas /teams del backend para que ADMIN y COORDINADOR creen, editen y borren equipos.
 
 Por qué lo creé: hicimos primero el backend y la app va después. Dejo aquí el JSON,
 los errores y el código base para no tener que volver a leer todo el gateway.
 -->
 
-# Equipos desde Android (solo ADMIN)
+# Equipos desde Android (ADMIN y COORDINADOR)
 
 El backend ya está hecho. Falta la app: proyecto `Deportes_ULSA`, rama `main`.
 El código Kotlin de aquí es la base; todavía no lo he compilado.
+
+Esta guía va primero. Inscribirse, el cupo, los entrenadores y las carreras están en
+`GUIA_ANDROID_INSCRIPCIONES.md`.
 
 ## 1. Qué manda y qué recibe la app
 
@@ -23,26 +26,30 @@ Todas las rutas llevan el header `Authorization: Bearer <token del login>`.
 | Editar | `PUT /teams/{id}` | equipo completo, sin id | 200, el equipo editado |
 | Borrar | `DELETE /teams/{id}` | - | 200, confirmación |
 
-Listar y ver: cualquiera con sesión. Crear, editar y borrar: solo ADMIN.
+Listar y ver: cualquiera con sesión. Crear, editar y borrar: ADMIN y COORDINADOR.
 
 ```jsonc
 // Lo que manda la app al crear o editar (TeamRequest)
-{ "name": "Halcones", "sport": "Fútbol", "category": "VARONIL",
+{ "name": "Halcones", "sport": "Fútbol", "category": "MEN",
   "coach_name": "Ana Ruiz", "photo_url": "https://fotos.com/halcones.jpg" }
 
 // Lo que regresa el backend (TeamResponse)
-{ "team_id": "665f1c2ab7e4d3a1c8f01234", "name": "Halcones", "sport": "Fútbol", "category": "VARONIL",
-  "coach_name": "Ana Ruiz", "photo_url": "https://fotos.com/halcones.jpg" }
+{ "team_id": "665f1c2ab7e4d3a1c8f01234", "name": "Halcones", "sport": "Fútbol", "category": "MEN",
+  "coach_name": "Ana Ruiz", "coach_id": null, "photo_url": "https://fotos.com/halcones.jpg",
+  "capacity": 20, "enrolled": 12, "spots_left": 8, "status": "AVAILABLE", "already_enrolled": false }
 
 // Al borrar
 { "team_id": "665f1c2ab7e4d3a1c8f01234", "deleted": true }
 
 // Cuando algo falla
-{ "error": { "code": "CONFLICT", "message": "Ya existe un equipo con ese nombre, deporte y categoría." } }
+{ "error": { "code": "CONFLICT", "message": "A team with that name, sport and category already exists." } }
 ```
 
-- `category` solo puede ser `VARONIL`, `FEMENIL` o `MIXTO`.
-- `coach_name` y `photo_url` son opcionales. Si el equipo no los tiene, el backend regresa `""` (nunca `null`).
+- `category` solo puede ser `MEN`, `WOMEN` o `MIXED`. `status` solo puede ser `AVAILABLE` o `FULL`.
+- `coach_id` es el usuario ENTRENADOR que tiene el equipo, o `null` si no tiene. Si tiene uno, su
+  `coach_name` ya no se cambia al editar: se cambia asignando otro entrenador.
+- Los mensajes de error llegan en inglés, listos para mostrarse.
+- `coach_name` y `photo_url` son opcionales. Si el equipo no los tiene, el backend regresa `""`.
 - Al editar, si no se mandan se quedan como estaban; si se mandan como `""` se borran.
 - `photo_url` es una liga `https://`, no un archivo: el backend no guarda imágenes.
 
@@ -50,7 +57,7 @@ Listar y ver: cualquiera con sesión. Crear, editar y borrar: solo ADMIN.
 |---|---|---|
 | 400 | Falta un dato o la categoría no existe | Mostrar el mensaje en el formulario |
 | 401 | No hay sesión o ya venció | Mandar al login |
-| 403 | No es ADMIN | Mostrar que no tiene permiso |
+| 403 | No es ADMIN ni COORDINADOR | Mostrar que no tiene permiso |
 | 404 | El equipo ya no existe | Avisar y recargar la lista |
 | 409 | Ya hay un equipo igual | Mostrar el mensaje en el formulario |
 | 500 / 503 | Falla del servidor | Pedir que intente más tarde |
@@ -91,7 +98,8 @@ package com.ulsa.deportes.ui.teamsSection.teamsAdmin.model
 import com.google.gson.annotations.SerializedName
 
 // Los nombres van igual que en el backend para que Gson los convierta solo.
-enum class TeamCategory { VARONIL, FEMENIL, MIXTO }
+enum class TeamCategory { MEN, WOMEN, MIXED }
+enum class TeamStatus { AVAILABLE, FULL }
 
 data class TeamRequest(
     val name: String,
@@ -107,7 +115,13 @@ data class TeamResponse(
     val sport: String,
     val category: TeamCategory,
     @SerializedName("coach_name") val coachName: String,
-    @SerializedName("photo_url") val photoUrl: String
+    @SerializedName("coach_id") val coachId: String?, // null = sin entrenador asignado
+    @SerializedName("photo_url") val photoUrl: String,
+    val capacity: Int,
+    val enrolled: Int,
+    @SerializedName("spots_left") val spotsLeft: Int,
+    val status: TeamStatus,
+    @SerializedName("already_enrolled") val alreadyEnrolled: Boolean
 )
 
 data class DeleteTeamResponse(
@@ -245,20 +259,20 @@ class TeamsAdminViewModel(private val api: TeamsApi) : ViewModel() {
                     sessionExpired = e.code() == 401
                 )
             } catch (e: IOException) {
-                _state.value = _state.value.copy(error = "No hay conexión con el servidor.")
+                _state.value = _state.value.copy(error = "No connection to the server.")
             } finally {
                 _state.value = _state.value.copy(isLoading = false)
             }
         }
     }
 
-    // El backend ya manda el mensaje en español listo para mostrarse.
+    // El backend ya manda el mensaje listo para mostrarse.
     private fun mensajeDelServidor(e: HttpException): String = try {
         Gson().fromJson(e.response()?.errorBody()?.string(), ApiErrorResponse::class.java)
             ?.error?.message
     } catch (_: Exception) {
         null
-    } ?: "Error del servidor (${e.code()})."
+    } ?: "Server error (${e.code()})."
 
     class Factory(private val api: TeamsApi) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
@@ -279,22 +293,26 @@ Una sola pantalla, con la firma `TeamsAdminView(onBack: () -> Unit, onSessionExp
   entrenador y liga de la foto. Al editar hay que llenarlos con lo que ya tenía el equipo: si se
   mandan vacíos, se borran.
   Guardar se desactiva si falta un dato o mientras `isLoading` sea `true`.
-- **Borrar:** siempre preguntar antes: "¿Borrar Halcones? También se borran sus prácticas y
-  no se puede deshacer."
+- **Borrar:** siempre preguntar antes: "Delete Halcones? Its practices and enrollments will also be
+  deleted. This can't be undone."
 - **`sessionExpired`:** llamar a `onSessionExpired` para volver al login.
 
 ## 4. Cambios en archivos que ya existen
 
-**`SessionPreferences.kt`:** saber si es ADMIN. El rol ya viene dentro del token:
+**`SessionPreferences.kt`:** saber quién es y qué rol tiene. Los dos ya vienen dentro del token:
 
 ```kotlin
-/** Solo para mostrar u ocultar botones; quien de verdad da el permiso es el backend. */
-fun isAdmin(): Boolean {
-    val token = accessToken() ?: return false
+// Solo para mostrar u ocultar botones; quien de verdad da el permiso es el backend.
+fun rol(): String = datoDelToken("rol")
+fun userId(): String = datoDelToken("id")
+fun canManageTeams(): Boolean = rol() == "ADMIN" || rol() == "COORDINADOR"
+
+private fun datoDelToken(campo: String): String {
+    val token = accessToken() ?: return ""
     return try {
-        decodeJwtPayload(token).optString("rol") == "ADMIN"
+        decodeJwtPayload(token).optString(campo)
     } catch (_: Exception) {
-        false
+        ""
     }
 }
 ```
@@ -312,13 +330,13 @@ composable("teams_admin") {
 }
 ```
 
-**`teamsHomeview.kt`:** si `isAdmin()`, mostrar el botón "Administrar equipos" que navega a
+**`teamsHomeview.kt`:** si `canManageTeams()`, mostrar el botón "Manage teams" que navega a
 `teams_admin`. Los demás roles no lo ven.
 
 ## 5. Que la pestaña Equipos muestre los equipos del backend
 
 Hoy esa pestaña lee un JSON fijo de GitHub (`GistService.kt`), así que no vería los equipos que
-cree el ADMIN. Hay que cambiarla a `GET /teams`. Las tarjetas (`TeamCard`) no cambian porque
+se creen en la app. Hay que cambiarla a `GET /teams`. Las tarjetas (`TeamCard`) no cambian porque
 sigo usando la misma clase `Team`.
 
 **`APIRequestViewModel.kt`:** pasa a `AndroidViewModel` porque necesita el contexto para leer el
@@ -358,12 +376,12 @@ LaunchedEffect(Unit) { viewModel.fetchStudents() }
 
 Detalles:
 - Si no hay foto, `TeamCard` muestra el círculo vacío; si no hay entrenador, conviene ocultar ese renglón.
-- Los 4 equipos del Gist no se pasan solos: el ADMIN los da de alta en la app.
+- Los 4 equipos del Gist no se pasan solos: hay que darlos de alta en la app.
 - El coach se guarda sin el "Coach:" que traía el Gist.
 
 ## 6. Cómo sé que quedó bien
 
-- [ ] Con ADMIN aparece "Administrar equipos"; con ESTUDIANTE no.
+- [ ] Con ADMIN y COORDINADOR aparece "Manage teams"; con ESTUDIANTE y ENTRENADOR no.
 - [ ] Crear un equipo y verlo en la lista.
 - [ ] Entrar con un ESTUDIANTE y ver ese equipo en la pestaña Equipos, con su foto y entrenador.
 - [ ] Crear el mismo otra vez: sale el mensaje de repetido y no se duplica.

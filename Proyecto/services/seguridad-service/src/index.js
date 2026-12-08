@@ -43,7 +43,8 @@ import {
   prohibido,
   requireActor,
   assertPuedeVerUsuario,
-  assertPuedeListarUsuarios
+  assertPuedeListarUsuarios,
+  assertPuedeVerEntrenadores
 } from './domain/authorization.js';
 
 import { ensureRbacConstraints } from './infrastructure/neo4j-constraints.js';
@@ -237,6 +238,16 @@ const resolvers = {
       const docs = await UsuarioModel.find({});
 
       return docs.map(aDTO);
+    },
+
+    // Solo los activos: no tiene caso asignarle un equipo a alguien dado de baja.
+    entrenadores: async (_, __, context) => {
+      assertPuedeVerEntrenadores(context.currentUser);
+
+      const docs = await UsuarioModel.find({ rol: 'ENTRENADOR', activo: true })
+        .sort({ nombre: 1 });
+
+      return docs.map((doc) => ({ id: doc._id.toString(), nombre: doc.nombre }));
     },
 
     // Lista de roles con caché en Redis (5 minutos).

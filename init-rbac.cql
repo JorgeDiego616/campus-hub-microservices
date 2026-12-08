@@ -95,6 +95,11 @@ UNWIND [
   {path: 'gql:registrarEquipo', title: 'Registrar equipo', public: false},
   {path: 'gql:actualizarEquipo', title: 'Actualizar equipo', public: false},
   {path: 'gql:eliminarEquipo', title: 'Eliminar equipo', public: false},
+  {path: 'gql:asignarEntrenador', title: 'Asignar entrenador a equipo', public: false},
+  {path: 'gql:quitarEntrenador', title: 'Quitar entrenador de equipo', public: false},
+  {path: 'gql:actualizarCupo', title: 'Actualizar cupo de equipo', public: false},
+  {path: 'gql:inscribirseEnEquipo', title: 'Inscribirse en equipo', public: false},
+  {path: 'gql:darseDeBajaDeEquipo', title: 'Darse de baja de equipo', public: false},
   {path: 'gql:registrarPractica', title: 'Registrar práctica', public: false},
   {path: 'gql:crearEspacio', title: 'Crear espacio', public: false},
   {path: 'gql:activarEspacio', title: 'Activar espacio', public: false},
@@ -124,16 +129,22 @@ UNWIND [
   {role: 'ADMIN', path: 'gql:crearEspacio'},
   {role: 'ADMIN', path: 'gql:activarEspacio'},
   {role: 'ADMIN', path: 'gql:desactivarEspacio'},
-  {role: 'ADMIN', path: 'gql:crearCarrera'},
   {role: 'ADMIN', path: 'gql:crearMateria'},
   {role: 'ADMIN', path: 'gql:crearPeriodo'},
   {role: 'ADMIN', path: 'gql:crearAsignacionMateria'},
   {role: 'ADMIN', path: 'gql:crearSesionHorario'},
   {role: 'ADMIN', path: 'gql:actualizarSesionHorario'},
   {role: 'ADMIN', path: 'gql:eliminarSesionHorario'},
-  {role: 'ADMIN', path: 'gql:registrarEquipo'},
-  {role: 'ADMIN', path: 'gql:actualizarEquipo'},
-  {role: 'ADMIN', path: 'gql:eliminarEquipo'},
+  {role: 'COORDINADOR', path: 'gql:registrarEquipo'},
+  {role: 'COORDINADOR', path: 'gql:actualizarEquipo'},
+  {role: 'COORDINADOR', path: 'gql:eliminarEquipo'},
+  {role: 'COORDINADOR', path: 'gql:asignarEntrenador'},
+  {role: 'COORDINADOR', path: 'gql:quitarEntrenador'},
+  {role: 'COORDINADOR', path: 'gql:crearCarrera'},
+  {role: 'COORDINADOR', path: 'gql:actualizarCupo'},
+  {role: 'ENTRENADOR', path: 'gql:actualizarCupo'},
+  {role: 'ESTUDIANTE', path: 'gql:inscribirseEnEquipo'},
+  {role: 'ESTUDIANTE', path: 'gql:darseDeBajaDeEquipo'},
   {role: 'ENTRENADOR', path: 'gql:registrarPractica'},
   {role: 'PROFESOR', path: 'gql:registrarCalificacion'},
   {role: 'PROFESOR', path: 'gql:registrarFalta'},
@@ -147,7 +158,7 @@ MATCH (r:Role {name: access.role})
 MATCH (rt:Route {path: access.path})
 MERGE (r)-[:CAN_ACCESS]->(rt);
 
-// 3.4) Los equipos ahora solo los maneja el ADMIN: borro el permiso viejo del
+// 3.4) Los equipos ahora los manejan COORDINADOR y ADMIN: borro el permiso viejo del
 // ENTRENADOR, porque el MERGE de arriba solo agrega y no quita.
 MATCH (:Role {name: 'ENTRENADOR'})-[acceso:CAN_ACCESS]->(:Route {path: 'gql:registrarEquipo'})
 DELETE acceso;

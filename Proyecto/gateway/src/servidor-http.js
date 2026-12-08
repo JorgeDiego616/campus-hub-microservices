@@ -41,7 +41,7 @@ export async function leerCuerpoJson(req, { limite = LIMITE_CUERPO_BYTES, exigir
 
   if (!esJson(req.headers['content-type'])) {
     if (exigirJson) {
-      throw new ErrorHttp(415, 'UNSUPPORTED_MEDIA_TYPE', 'El cuerpo debe ser JSON (Content-Type: application/json).');
+      throw new ErrorHttp(415, 'UNSUPPORTED_MEDIA_TYPE', 'The body must be JSON (Content-Type: application/json).');
     }
     return undefined;
   }
@@ -52,7 +52,7 @@ export async function leerCuerpoJson(req, { limite = LIMITE_CUERPO_BYTES, exigir
   for await (const parte of req) {
     total += parte.length;
     if (total > limite) {
-      throw new ErrorHttp(413, 'PAYLOAD_TOO_LARGE', 'El cuerpo de la petición es demasiado grande.');
+      throw new ErrorHttp(413, 'PAYLOAD_TOO_LARGE', 'The request body is too large.');
     }
     partes.push(parte);
   }
@@ -64,11 +64,11 @@ export async function leerCuerpoJson(req, { limite = LIMITE_CUERPO_BYTES, exigir
   try {
     cuerpo = JSON.parse(texto);
   } catch {
-    throw new ErrorHttp(400, 'BAD_REQUEST', 'El cuerpo no es JSON válido.');
+    throw new ErrorHttp(400, 'BAD_REQUEST', 'The body is not valid JSON.');
   }
 
   if (cuerpo === null || typeof cuerpo !== 'object') {
-    throw new ErrorHttp(400, 'BAD_REQUEST', 'El cuerpo JSON debe ser un objeto.');
+    throw new ErrorHttp(400, 'BAD_REQUEST', 'The JSON body must be an object.');
   }
 
   return cuerpo;
@@ -169,7 +169,7 @@ export function crearManejadorHttp({ apollo, construirContexto, manejadorRest = 
     })().catch((error) => {
       console.error('[gateway] Error no controlado en HTTP:', error);
       if (!res.headersSent) {
-        responderJson(res, 500, { errors: [{ message: 'Error interno del servidor.', extensions: { code: 'INTERNAL_SERVER_ERROR' } }] });
+        responderJson(res, 500, { errors: [{ message: 'Internal server error.', extensions: { code: 'INTERNAL_SERVER_ERROR' } }] });
       } else {
         res.end();
       }

@@ -12,10 +12,29 @@ export class PerfilAcademico {
   }
 }
 
+// Las carreras con las que empieza el catálogo. Se guardan solo la primera vez.
+export const CARRERAS_INICIALES = Object.freeze([
+  'Architecture',
+  'Psychology',
+  'Accounting',
+  'Civil Engineering',
+  'Mechatronics Engineering',
+  'Software Engineering'
+]);
+
+// Letras (con acentos), espacios y los signos que sí lleva una carrera, como en
+// "Business & Finance" o "Design (Graphic)". Sin números ni otros símbolos.
+const PATRON_CARRERA = /^\p{L}[\p{L} .,&()'’-]*$/u;
+
+// Los mensajes van en inglés porque los ve el usuario en la app.
 export class Carrera {
   constructor({ nombre }) {
-    if (!nombre?.trim()) throw new ErrorDeDominio('El nombre de la carrera es obligatorio.');
-    this.nombre = nombre.trim();
+    const limpio = typeof nombre === 'string' ? nombre.normalize('NFC').trim().replace(/\s+/g, ' ') : '';
+
+    if (!limpio) throw new ErrorDeDominio('Career name is required.');
+    if (limpio.length < 3 || limpio.length > 60) throw new ErrorDeDominio('Career name must be between 3 and 60 characters.');
+    if (!PATRON_CARRERA.test(limpio)) throw new ErrorDeDominio('Career name can only contain letters.');
+    this.nombre = limpio;
   }
 }
 

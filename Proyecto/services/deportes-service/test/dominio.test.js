@@ -13,14 +13,14 @@ const equipo = () => new Equipo('eq-1', 'Halcones', 'Fútbol', 'Varonil', [pract
 test('rechaza una práctica cuya hora de fin no es posterior al inicio', () => {
   assert.throws(
     () => equipo().validarHorarioPractica({ fecha: '2026-12-02', horaInicio: '11:00', horaFin: '10:00' }),
-    (e) => e.extensions.code === 'BAD_USER_INPUT' && /posterior/.test(e.message)
+    (e) => e.extensions.code === 'BAD_USER_INPUT' && /end after/.test(e.message)
   );
 });
 
 test('rechaza una práctica que se traslapa el mismo día', () => {
   assert.throws(
     () => equipo().validarHorarioPractica({ fecha: '2026-12-01', horaInicio: '11:00', horaFin: '13:00' }),
-    (e) => e.extensions.code === 'BAD_USER_INPUT' && /traslapa/.test(e.message)
+    (e) => e.extensions.code === 'BAD_USER_INPUT' && /overlaps/.test(e.message)
   );
 });
 
@@ -40,14 +40,15 @@ test('leer deportes requiere sesión; registrar prácticas requiere ADMIN o ENTR
 });
 
 // El ENTRENADOR ya no administra equipos, solo prácticas.
-test('administrar equipos es solo de ADMIN', () => {
+test('administrar equipos es solo de ADMIN y COORDINADOR', () => {
   assert.throws(() => assertCanManageTeams(null), (e) => e.extensions.code === 'UNAUTHENTICATED');
 
-  for (const rol of ['ENTRENADOR', 'PROFESOR', 'COORDINADOR', 'BECARIO', 'ESTUDIANTE']) {
+  for (const rol of ['ENTRENADOR', 'PROFESOR', 'BECARIO', 'ESTUDIANTE']) {
     assert.throws(() => assertCanManageTeams({ id: 'a', rol }), (e) => e.extensions.code === 'FORBIDDEN');
   }
 
   assert.doesNotThrow(() => assertCanManageTeams({ id: 'x', rol: 'ADMIN' }));
+  assert.doesNotThrow(() => assertCanManageTeams({ id: 'c', rol: 'COORDINADOR' }));
 });
 
 // Antes estas validaciones solo las hacía Mongoose al guardar y salían como
@@ -57,7 +58,7 @@ test('validarDatos: categoría fuera del catálogo, nombre o deporte vacíos -> 
     () => new Equipo(null, 'A', 'Fútbol', 'PRUEBA').validarDatos(),
     (e) => e.extensions.code === 'BAD_USER_INPUT' && /VARONIL, FEMENIL, MIXTO/.test(e.message)
   );
-  assert.throws(() => new Equipo(null, '  ', 'Fútbol', 'MIXTO').validarDatos(), /nombre/);
-  assert.throws(() => new Equipo(null, 'A', '', 'MIXTO').validarDatos(), /deporte/);
+  assert.throws(() => new Equipo(null, '  ', 'Fútbol', 'MIXTO').validarDatos(), /name/);
+  assert.throws(() => new Equipo(null, 'A', '', 'MIXTO').validarDatos(), /sport/);
   assert.doesNotThrow(() => new Equipo(null, 'A', 'Fútbol', 'MIXTO').validarDatos());
 });

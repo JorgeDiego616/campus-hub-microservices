@@ -37,7 +37,7 @@ export function effectiveRoles(actor) {
 
 export function requireActor(actor) {
   if (!actor?.id || !actor?.rol) {
-    throw new GraphQLError('Se requiere una identidad autenticada.', {
+    throw new GraphQLError('You need to log in first.', {
       extensions: { code: 'UNAUTHENTICATED', http: { status: 401 } }
     });
   }
@@ -47,7 +47,7 @@ export function assertAnyRole(actor, permitidos) {
   requireActor(actor);
   const roles = effectiveRoles(actor);
   if (!permitidos.some((rol) => roles.has(rol))) {
-    throw new GraphQLError('No tienes permiso para realizar esta operación.', {
+    throw new GraphQLError("You don't have permission to do this.", {
       extensions: { code: 'FORBIDDEN', http: { status: 403 } }
     });
   }

@@ -20,6 +20,7 @@ const typeDefs = parse(fs.readFileSync(path.join(__dirname, 'schema.graphql'), '
 const resolvers = {
   Query: {
     carreras: (_, __, { useCases }) => useCases.listarCarreras(),
+    catalogoCarreras: (_, __, { useCases }) => useCases.catalogoCarreras(),
     materias: (_, __, { useCases }) => useCases.listarMaterias(),
     periodos: (_, __, { useCases }) => useCases.listarPeriodos(),
     perfilAcademico: (_, { usuarioId }, { actor, useCases }) => useCases.perfilAcademico(actor, usuarioId),
@@ -60,6 +61,7 @@ async function main() {
   try { await eventPublisher.connect(); } catch (error) { console.warn(`RabbitMQ no disponible; los eventos de auditoría no se publicarán: ${error.message}`); }
   const cache = createCache(runtimeConfig.redisUrl);
   const useCases = new AcademicUseCases({ repositories: createMongooseRepositories(), eventPublisher, cache, horarioTtlSeconds: runtimeConfig.horarioTtlSeconds });
+  await useCases.sembrarCarreras();
   const server = new ApolloServer({ schema: buildSubgraphSchema([{ typeDefs, resolvers }]) });
   const { url } = await startStandaloneServer(server, { listen: { port: runtimeConfig.port }, context: async ({ req }) => ({ actor: actorFromGatewayRequest(req, runtimeConfig.jwtSecret), useCases }) });
   console.log(`Subgrafo Académico levantado en ${url}`);

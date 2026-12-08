@@ -15,17 +15,23 @@ import { runtimeConfig } from './infrastructure/runtime-config.js';
 import {
   createEquipoRepository,
   createEventoRepository,
+  createInscripcionRepository,
   createRegistroEventoRepository
 } from './infrastructure/mongoose-repositories.js';
 import { createRabbitPublisher } from './infrastructure/rabbitmq-event-publisher.js';
 import { createSportsUseCases } from './application/sports-use-cases.js';
 import { createEventosUseCases } from './application/eventos-use-cases.js';
+import { createInscripcionesUseCases } from './application/inscripciones-use-cases.js';
 import { actorFromGatewayRequest } from './infrastructure/gateway-identity.js';
+import { createSeguridadClient } from './infrastructure/seguridad-client.js';
+import { createAcademicoClient } from './infrastructure/academico-client.js';
+import { estadoDelCupo, lugaresDelEquipo } from './domain/cupo.js';
 
 import {
   assertCanReadSports,
   assertCanManageSports,
   assertCanManageTeams,
+  assertCanEnroll,
   assertCanReadEvents
 } from './domain/authorization.js';
 
@@ -67,16 +73,32 @@ async function main() {
   await conectarBaseDatos();
 
   const equipoRepository = createEquipoRepository();
+  const inscripcionRepository = createInscripcionRepository();
 
   const eventPublisher = await createRabbitPublisher(
     runtimeConfig.rabbitMqUrl
   );
 
+  const seguridadClient = createSeguridadClient({ url: runtimeConfig.seguridadUrl });
+  const academicoClient = createAcademicoClient({ url: runtimeConfig.academicoUrl });
+
   const useCases = createSportsUseCases({
     repositories: {
-      equipoRepository
+      equipoRepository,
+      inscripcionRepository
     },
-    eventPublisher
+    eventPublisher,
+    buscarEntrenador: seguridadClient.buscarEntrenador
+  });
+
+  const inscripcionesUseCases = createInscripcionesUseCases({
+    repositories: {
+      equipoRepository,
+      inscripcionRepository
+    },
+    eventPublisher,
+    buscarMatricula: seguridadClient.buscarMatricula,
+    listarCarreras: academicoClient.listarCarreras
   });
 
   // Eventos y QR van en sus propios casos de uso (eventos-use-cases.js)
@@ -103,6 +125,12 @@ async function main() {
       allEquipos: async (_, __, { actor }) => {
         assertCanReadSports(actor);
         return useCases.allEquipos();
+      },
+
+      // Aquí solo pido sesión; si puede ver este equipo lo revisa el caso de uso.
+      inscritosDeEquipo: async (_, { equipoId }, { actor }) => {
+        assertCanReadSports(actor);
+        return inscripcionesUseCases.inscritosDeEquipo(actor, equipoId);
       },
 
       reportePracticasPorDeporte: async (_, __, { actor }) => {
@@ -153,6 +181,34 @@ async function main() {
         return useCases.eliminarEquipo(actor, id);
       },
 
+      asignarEntrenador: async (_, { equipoId, entrenadorId }, { actor, authorization }) => {
+        assertCanManageTeams(actor);
+        return useCases.asignarEntrenador(actor, { equipoId, entrenadorId }, authorization);
+      },
+
+      quitarEntrenador: async (_, { equipoId }, { actor }) => {
+        assertCanManageTeams(actor);
+        return useCases.quitarEntrenador(actor, equipoId);
+      },
+
+      // Aquí solo pido sesión; si puede editar este equipo lo revisa el caso de uso.
+      actualizarCupo: async (_, { equipoId, cupo }, { actor }) => {
+        assertCanReadSports(actor);
+        return useCases.actualizarCupo(actor, { equipoId, cupo });
+      },
+
+      inscribirseEnEquipo: async (_, { equipoId, input }, { actor, authorization }) => {
+        assertCanEnroll(actor);
+        return inscripcionesUseCases.inscribirse(actor, { ...input, equipoId }, authorization);
+      },
+
+      // No pido que sea ESTUDIANTE: si a alguien le cambian el rol, debe poder
+      // salirse de los equipos en los que ya estaba.
+      darseDeBajaDeEquipo: async (_, { equipoId }, { actor }) => {
+        assertCanReadSports(actor);
+        return inscripcionesUseCases.darseDeBaja(actor, equipoId);
+      },
+
       registrarPractica: async (
         _,
         { equipoId, fecha, horaInicio, horaFin, ubicacionId },
@@ -190,7 +246,25 @@ async function main() {
     Equipo: {
       __resolveReference: async (reference) => {
         return useCases.verEquipo(reference.id);
+      },
+
+      // Estos dos no están en Mongo: se calculan cada vez que se piden, así
+      // nunca se quedan atrasados.
+      lugaresDisponibles: (equipo) => lugaresDelEquipo(equipo),
+      estadoCupo: (equipo) => estadoDelCupo(equipo),
+
+      // Guardo la consulta en el contexto (que dura una sola petición) para que la
+      // lista de equipos le pregunte a Mongo una vez y no una por cada equipo.
+      estoyInscrito: async (equipo, _, context) => {
+        if (!context.actor) return false;
+        context.misEquipos ??= inscripcionesUseCases.equiposDelUsuario(context.actor);
+        return (await context.misEquipos).has(equipo.id);
       }
+    },
+
+    InscripcionEquipo: {
+      inscritoEn: ({ inscritoEn }) => inscritoEn.toISOString(),
+      equipo: ({ equipoId }) => useCases.verEquipo(equipoId)
     }
   };
 
@@ -214,7 +288,9 @@ async function main() {
       port
     },
     context: async ({ req }) => ({
-      actor: actorFromGatewayRequest(req, runtimeConfig.jwtSecret)
+      actor: actorFromGatewayRequest(req, runtimeConfig.jwtSecret),
+      // El token tal cual, para preguntarle a seguridad en nombre del usuario.
+      authorization: req.headers.authorization
     })
   });
 

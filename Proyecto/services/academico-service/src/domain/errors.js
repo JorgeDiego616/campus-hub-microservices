@@ -28,3 +28,12 @@ export class RecursoNoEncontrado extends GraphQLError {
     this.name = 'RecursoNoEncontrado';
   }
 }
+
+// El dato está bien escrito pero choca con algo que ya existe (ej. una carrera
+// repetida). Es el mismo código que ya usa deportes-service.
+export class ConflictoDeNegocio extends GraphQLError {
+  constructor(mensaje) {
+    super(mensaje, { extensions: { code: 'CONFLICT' } });
+    this.name = 'ConflictoDeNegocio';
+  }
+}

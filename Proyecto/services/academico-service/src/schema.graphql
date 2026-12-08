@@ -1,5 +1,8 @@
 type Query {
+  # Todas, también las viejas que ya no se ofrecen.
   carreras: [Carrera!]!
+  # Solo las que se pueden elegir en la app (por ejemplo al inscribirse a un equipo).
+  catalogoCarreras: [Carrera!]!
   materias: [Materia!]!
   periodos: [Periodo!]!
   perfilAcademico(usuarioId: ID!): PerfilAcademico
@@ -14,6 +17,7 @@ type Query {
 }
 
 type Mutation {
+  # ADMIN y COORDINADOR. La agrega al catálogo.
   crearCarrera(input: CarreraInput!): Carrera!
   crearMateria(input: MateriaInput!): Materia!
   crearPeriodo(input: PeriodoInput!): Periodo!

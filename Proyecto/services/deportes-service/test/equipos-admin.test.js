@@ -1,5 +1,5 @@
 // Qué hace este archivo: prueba crear, editar y borrar equipos (lo que va a
-// usar el ADMIN desde la app) sin prender Mongo ni RabbitMQ.
+// usar ADMIN y COORDINADOR desde la app) sin prender Mongo ni RabbitMQ.
 //
 // Por qué lo creé: borrar un equipo no se puede deshacer y se lleva sus
 // prácticas, así que quiero estar seguro de que funciona antes de subirlo a la
@@ -17,6 +17,7 @@ const practica = { id: 'pr-1', fecha: '2026-12-01', horaInicio: '10:00', horaFin
 // Repositorio falso: guarda los equipos en un Map en vez de en Mongo.
 function preparar() {
   const eventos = [];
+  const borradas = [];
   const equipos = new Map([
     ['eq-1', { id: 'eq-1', nombre: 'Halcones', deporte: 'Fútbol', categoria: 'VARONIL', entrenador: 'Ana Ruiz', fotoUrl: 'https://fotos.com/h.jpg', practicas: [practica] }],
     ['eq-2', { id: 'eq-2', nombre: 'Águilas', deporte: 'Voleibol', categoria: 'FEMENIL', entrenador: '', fotoUrl: '', practicas: [] }]
@@ -47,11 +48,15 @@ function preparar() {
   };
 
   const useCases = createSportsUseCases({
-    repositories: { equipoRepository },
+    repositories: {
+      equipoRepository,
+      // Hace como si cada equipo tuviera 3 inscritos y apunta de cuál se borraron.
+      inscripcionRepository: { async deleteByEquipo(id) { borradas.push(id); return 3; } }
+    },
     eventPublisher: { async publish(event, payload) { eventos.push({ event, payload }); } }
   });
 
-  return { useCases, equipos, eventos };
+  return { useCases, equipos, eventos, borradas };
 }
 
 const conCodigo = (codigo) => (error) => error.extensions.code === codigo;
@@ -162,4 +167,14 @@ test('editar o borrar un equipo que no existe da NOT_FOUND', async () => {
   );
   await assert.rejects(() => useCases.eliminarEquipo(admin, 'nada'), conCodigo('NOT_FOUND'));
   assert.equal(eventos.length, 0);
+});
+
+test('borrar un equipo borra también sus inscripciones, y solo las suyas', async () => {
+  const { useCases, eventos, borradas } = preparar();
+  await useCases.eliminarEquipo(admin, 'eq-1');
+  assert.deepEqual(borradas, ['eq-1']);
+  assert.equal(eventos[0].payload.inscripcionesEliminadas, 3);
+
+  await assert.rejects(() => useCases.eliminarEquipo(admin, 'nada'), conCodigo('NOT_FOUND'));
+  assert.equal(borradas.length, 1);
 });

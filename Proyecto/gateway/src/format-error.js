@@ -10,7 +10,7 @@
 // Usuario") le enseñaban al cliente detalles de la BD. En producción esos
 // mensajes se cambian por uno genérico y el original solo queda en el log.
 
-export const MENSAJE_ERROR_INTERNO = 'Error interno del servidor.';
+export const MENSAJE_ERROR_INTERNO = 'Internal server error.';
 
 // Si el error viene envuelto por el Gateway, saco el error real del subgrafo.
 function desenvolver(formattedError) {

@@ -1,6 +1,8 @@
 extend type Query {
   verEquipo(id: ID!): Equipo
   allEquipos: [Equipo!]!
+  # ADMIN y COORDINADOR en cualquier equipo; ENTRENADOR solo en los suyos.
+  inscritosDeEquipo(equipoId: ID!): [InscripcionEquipo!]!
 }
 
 extend type Mutation {
@@ -13,7 +15,7 @@ extend type Mutation {
     fotoUrl: String
   ): Equipo!
 
-  # Solo ADMIN. Pide todos los datos porque el formulario de editar los manda
+  # Solo ADMIN y COORDINADOR. Pide todos los datos porque el formulario de editar los manda
   # completos. Las prácticas del equipo no se tocan.
   # Si no mando entrenador o fotoUrl se quedan como estaban; con "" se borran.
   actualizarEquipo(
@@ -25,8 +27,44 @@ extend type Mutation {
     fotoUrl: String
   ): Equipo!
 
-  # Solo ADMIN. Regresa el equipo que se borró (sus prácticas se van con él).
+  # Solo ADMIN y COORDINADOR. Regresa el equipo que se borró (sus prácticas se van con él).
   eliminarEquipo(id: ID!): Equipo!
+
+  # Solo ADMIN y COORDINADOR. El entrenador debe ser un usuario con rol
+  # ENTRENADOR. Si el equipo ya tenía uno, lo reemplaza.
+  asignarEntrenador(equipoId: ID!, entrenadorId: ID!): Equipo!
+  quitarEntrenador(equipoId: ID!): Equipo!
+
+  # ADMIN y COORDINADOR en cualquier equipo; ENTRENADOR solo en los suyos.
+  actualizarCupo(equipoId: ID!, cupo: Int!): Equipo!
+
+  # Solo ESTUDIANTE. Inscribe al que tiene la sesión, no se puede inscribir a otro.
+  inscribirseEnEquipo(equipoId: ID!, input: InscripcionEquipoInput!): InscripcionEquipo!
+
+  # Da de baja al que tiene la sesión. Regresa el equipo con el lugar ya libre.
+  darseDeBajaDeEquipo(equipoId: ID!): Equipo!
+}
+
+# No se llaman Inscripcion porque ese nombre ya lo usa academico-service (para las
+# materias) y en la federación no se puede repetir.
+input InscripcionEquipoInput {
+  nombre: String!
+  apellido: String!
+  matricula: String!
+  carrera: String!
+  semestre: Int!
+}
+
+type InscripcionEquipo {
+  id: ID!
+  nombre: String!
+  apellido: String!
+  matricula: String!
+  carrera: String!
+  semestre: Int!
+  inscritoEn: String!
+  # El equipo con sus lugares ya actualizados, para refrescar la pantalla.
+  equipo: Equipo
 }
 
 type Equipo @key(fields: "id") {
@@ -36,7 +74,23 @@ type Equipo @key(fields: "id") {
   categoria: String!
   # Los muestra la pestaña Equipos de la app. "" = el equipo no lo tiene.
   entrenador: String!
+  # Usuario ENTRENADOR que tiene el equipo; null si no tiene a nadie asignado.
+  entrenadorId: ID
   fotoUrl: String!
+  # Cupo de inscripciones. lugaresDisponibles y estadoCupo no se guardan, se
+  # calculan con cupo e inscritos (domain/cupo.js).
+  cupo: Int!
+  inscritos: Int!
+  lugaresDisponibles: Int!
+  estadoCupo: EstadoCupo!
+  # ¿El que pregunta está inscrito? Cambia según la sesión.
+  estoyInscrito: Boolean!
+}
+
+# En la app: DISPONIBLE = "Lugares disponibles" (verde), LLENO = "Cupo lleno" (rojo).
+enum EstadoCupo {
+  DISPONIBLE
+  LLENO
 }
 
 type Practica {

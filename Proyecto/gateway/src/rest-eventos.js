@@ -1,5 +1,6 @@
 import { ErrorHttp, leerCuerpoJson, responderJson } from './servidor-http.js';
 import { OPERACIONES_EQUIPOS, RUTAS_EQUIPOS } from './rest-equipos.js';
+import { OPERACIONES_INSCRIPCIONES, RUTAS_INSCRIPCIONES } from './rest-inscripciones.js';
 
 // Adaptador REST para el módulo de eventos/QR de la app Android.
 //
@@ -20,8 +21,9 @@ import { OPERACIONES_EQUIPOS, RUTAS_EQUIPOS } from './rest-equipos.js';
 //   GET  /events/{id}/registrations   -                 -> [RegistrationResponse]
 //   POST /registrations               RegistrationRequest -> RegistrationResponse
 //
-// Las rutas de equipos (/teams) están en rest-equipos.js; aquí solo las sumo a
-// la lista para que las atienda el mismo manejador.
+// Las rutas de equipos (/teams y /coaches) están en rest-equipos.js, y las de
+// inscripciones y carreras en rest-inscripciones.js; aquí solo las sumo a la lista para
+// que las atienda el mismo manejador.
 
 // ---------------- Catálogos app <-> GraphQL ----------------
 
@@ -66,6 +68,7 @@ const CAMPOS_REGISTRO = 'id eventoId nombreAsistente emailAsistente qrToken esta
 
 const OPERACIONES = Object.freeze({
   ...OPERACIONES_EQUIPOS,
+  ...OPERACIONES_INSCRIPCIONES,
   crearQR: `
     mutation CrearQR($input: CrearQRInput!) {
       crearQR(input: $input) {
@@ -309,7 +312,8 @@ const RUTAS = [
     respuesta: (data) => registroParaApp(data.registrarAsistente),
     status: 201
   },
-  ...RUTAS_EQUIPOS
+  ...RUTAS_EQUIPOS,
+  ...RUTAS_INSCRIPCIONES
 ];
 
 // Métodos que traen JSON en el cuerpo. Antes solo era POST; agregué PUT para
@@ -341,7 +345,7 @@ export function buscarRuta(metodo, url) {
   try {
     params = exacta.match.slice(1).map((valor) => decodeURIComponent(valor));
   } catch {
-    throw new ErrorHttp(400, 'BAD_REQUEST', 'El id de la ruta no es válido.');
+    throw new ErrorHttp(400, 'BAD_REQUEST', 'The id in the URL is not valid.');
   }
 
   return { definicion: exacta.definicion, params };
@@ -371,7 +375,7 @@ export function crearManejadorRest({ ejecutarOperacion, construirContexto }) {
 
     if (!encontrada.definicion) {
       res.setHeader('allow', encontrada.permitidos.join(', '));
-      responderError(res, 405, 'METHOD_NOT_ALLOWED', 'Método no permitido en esta ruta.');
+      responderError(res, 405, 'METHOD_NOT_ALLOWED', 'Method not allowed on this route.');
       return true;
     }
 

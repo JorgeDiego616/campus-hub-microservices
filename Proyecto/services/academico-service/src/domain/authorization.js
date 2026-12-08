@@ -4,6 +4,7 @@ export const Roles = Object.freeze({
   ESTUDIANTE: 'ESTUDIANTE',
   BECARIO: 'BECARIO',
   PROFESOR: 'PROFESOR',
+  COORDINADOR: 'COORDINADOR',
   ADMIN: 'ADMIN'
 });
 
@@ -25,7 +26,7 @@ export function forbidden(message) {
 }
 
 export function requireActor(actor) {
-  if (!actor?.id || !actor?.rol) throw unauthenticated('Se requiere una identidad autenticada.');
+  if (!actor?.id || !actor?.rol) throw unauthenticated('You need to log in first.');
 }
 
 // Solo el propio ESTUDIANTE (o ADMIN) ve/modifica sus datos académicos.
@@ -42,6 +43,15 @@ export function assertCanAccessStudent(actor, alumnoId) {
 export function assertCanManageCatalog(actor) {
   requireActor(actor);
   if (actor.rol !== Roles.ADMIN) throw forbidden('Solo ADMIN puede administrar catálogos académicos.');
+}
+
+// Las carreras también las puede crear el COORDINADOR; los demás catálogos
+// (materias, periodos...) siguen siendo solo de ADMIN.
+export function assertCanManageCareers(actor) {
+  requireActor(actor);
+  if (actor.rol !== Roles.ADMIN && actor.rol !== Roles.COORDINADOR) {
+    throw forbidden('Only an ADMIN or COORDINADOR can create careers.');
+  }
 }
 
 export function assertProfessorOwnsAssignment(actor, asignacion) {

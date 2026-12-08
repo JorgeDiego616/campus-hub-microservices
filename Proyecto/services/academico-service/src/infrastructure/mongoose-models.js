@@ -3,7 +3,9 @@ import mongoose from 'mongoose';
 const { Schema } = mongoose;
 const requiredReference = { type: Schema.Types.ObjectId, required: true };
 
-const CarreraSchema = new Schema({ nombre: { type: String, required: true, trim: true, unique: true } }, { timestamps: true });
+// enCatalogo = se puede elegir en la app. Las carreras viejas no lo tienen guardado y
+// cuentan como false: ya no se ofrecen, pero sus horarios siguen funcionando.
+const CarreraSchema = new Schema({ nombre: { type: String, required: true, trim: true, unique: true }, enCatalogo: { type: Boolean, default: false } }, { timestamps: true });
 const MateriaSchema = new Schema({ nombre: { type: String, required: true, trim: true }, creditos: { type: Number, required: true, min: 0 } }, { timestamps: true });
 const PeriodoSchema = new Schema({ nombre: { type: String, required: true, trim: true, unique: true }, fechaInicio: { type: Date, required: true }, fechaFin: { type: Date, required: true } }, { timestamps: true });
 PeriodoSchema.path('fechaFin').validate(function validateEndDate(value) { return value >= this.fechaInicio; }, 'La fecha final debe ser posterior a la inicial.');

@@ -39,7 +39,7 @@ export function effectiveRoles(actor) {
 
 export function requireActor(actor) {
   if (!actor?.id || !actor?.rol) {
-    throw new GraphQLError('Se requiere una identidad autenticada.', {
+    throw new GraphQLError('You need to log in first.', {
       extensions: { code: 'UNAUTHENTICATED', http: { status: 401 } }
     });
   }
@@ -49,7 +49,7 @@ export function assertAnyRole(actor, permitidos) {
   requireActor(actor);
   const roles = effectiveRoles(actor);
   if (!permitidos.some((rol) => roles.has(rol))) {
-    throw new GraphQLError('No tienes permiso para realizar esta operación.', {
+    throw new GraphQLError("You don't have permission to do this.", {
       extensions: { code: 'FORBIDDEN', http: { status: 403 } }
     });
   }
@@ -64,10 +64,53 @@ export function assertCanManageSports(actor) {
   assertAnyRole(actor, [Roles.ADMIN, Roles.ENTRENADOR]);
 }
 
-// Los equipos ahora solo los administra el ADMIN. Al ENTRENADOR se lo quitamos,
-// pero sigue pudiendo registrar prácticas con la función de arriba.
+// Crear, editar y borrar equipos: ADMIN y COORDINADOR. Al ENTRENADOR se lo
+// quitamos, pero sigue pudiendo registrar prácticas con la función de arriba.
 export function assertCanManageTeams(actor) {
-  assertAnyRole(actor, [Roles.ADMIN]);
+  assertAnyRole(actor, [Roles.ADMIN, Roles.COORDINADOR]);
+}
+
+// ¿Está a cargo de este equipo? ADMIN y COORDINADOR de cualquiera; el ENTRENADOR
+// solo de los que le asignaron. Esto Neo4j no lo puede revisar, porque él sabe el
+// rol pero no de quién es cada equipo.
+function estaACargo(actor, equipo) {
+  const roles = effectiveRoles(actor);
+  if (roles.has(Roles.ADMIN) || roles.has(Roles.COORDINADOR)) return true;
+
+  return roles.has(Roles.ENTRENADOR) && equipo.entrenadorId === actor.id;
+}
+
+export function assertCanEditCapacity(actor, equipo) {
+  requireActor(actor);
+
+  if (!estaACargo(actor, equipo)) {
+    throw new GraphQLError('You can only edit the capacity of the teams assigned to you.', {
+      extensions: { code: 'FORBIDDEN', http: { status: 403 } }
+    });
+  }
+}
+
+// La lista trae nombres y matrículas, por eso no la ven los demás estudiantes.
+export function assertCanSeeEnrolled(actor, equipo) {
+  requireActor(actor);
+
+  if (!estaACargo(actor, equipo)) {
+    throw new GraphQLError('You can only see the students of the teams assigned to you.', {
+      extensions: { code: 'FORBIDDEN', http: { status: 403 } }
+    });
+  }
+}
+
+// Inscribirse es solo para ESTUDIANTE. No uso assertAnyRole porque los demás roles
+// heredan de ESTUDIANTE y también pasarían (hasta el ADMIN).
+export function assertCanEnroll(actor) {
+  requireActor(actor);
+
+  if (actor.rol !== Roles.ESTUDIANTE) {
+    throw new GraphQLError('Only students can enroll in teams.', {
+      extensions: { code: 'FORBIDDEN', http: { status: 403 } }
+    });
+  }
 }
 
 // ---------------- Eventos y QR ----------------

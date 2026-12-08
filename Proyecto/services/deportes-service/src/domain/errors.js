@@ -29,6 +29,15 @@ export class RecursoNoEncontrado extends GraphQLError {
   }
 }
 
+// Otro servicio que necesito no contestó. El adaptador REST del Gateway lo
+// convierte en un 503. Es el mismo código que usa el Gateway si Neo4j se cae.
+export class ServicioNoDisponible extends GraphQLError {
+  constructor(mensaje) {
+    super(mensaje, { extensions: { code: 'SERVICE_UNAVAILABLE' } });
+    this.name = 'ServicioNoDisponible';
+  }
+}
+
 // Los datos están bien escritos pero chocan con lo que ya hay guardado:
 // el evento ya no tiene lugares o ya existe otro evento con ese id.
 // Lo separo de BAD_USER_INPUT porque la app no lo arregla corrigiendo el

@@ -1,5 +1,11 @@
 import mongoose from 'mongoose';
-import { EquipoModel, EventoModel, RegistroEventoModel } from './mongoose-models.js';
+import {
+  EquipoModel,
+  EventoModel,
+  InscripcionModel,
+  RegistroEventoModel
+} from './mongoose-models.js';
+import { CUPO_POR_DEFECTO } from '../domain/cupo.js';
 import { RecursoNoEncontrado, ErrorDeDominio, ConflictoDeNegocio } from '../domain/errors.js'; // antes: new Error -> salía como 500
 
 function toDto(doc) {
@@ -13,7 +19,10 @@ function toDto(doc) {
     // Los equipos viejos no traen estos campos: regreso "" y no null, porque
     // en la app no aceptan null y tronaría al leerlos.
     entrenador: doc.entrenador ?? '',
+    entrenadorId: doc.entrenadorId || null,
     fotoUrl: doc.fotoUrl ?? '',
+    cupo: doc.cupo,
+    inscritos: doc.inscritos,
     practicas: (doc.practicas ?? []).map((practica) => ({
       id: String(practica._id),
       fecha: practica.fecha,
@@ -53,7 +62,7 @@ export function createEquipoRepository() {
       const equipo = await this.findById(id);
 
       if (!equipo) {
-        throw new RecursoNoEncontrado('El equipo de destino no existe.');
+        throw new RecursoNoEncontrado('The team does not exist.');
       }
 
       return equipo;
@@ -101,6 +110,67 @@ export function createEquipoRepository() {
       return toDto(doc);
     },
 
+    // Va aparte de update para que editar el equipo no cambie al entrenador.
+    async updateEntrenador(id, { entrenadorId, entrenador }) {
+      if (!mongoose.isValidObjectId(id)) return null;
+
+      const doc = await EquipoModel.findByIdAndUpdate(
+        id,
+        { $set: { entrenadorId, entrenador } },
+        { returnDocument: 'after' }
+      );
+
+      return toDto(doc);
+    },
+
+    // Cambia el cupo solo si caben los que ya están inscritos. Lo reviso dentro de
+    // la misma operación: si leyera primero y guardara después, alguien se podría
+    // inscribir justo en medio. Regresa null si no caben o si el equipo no existe.
+    async updateCupo(id, cupo) {
+      if (!mongoose.isValidObjectId(id)) return null;
+
+      const doc = await EquipoModel.findOneAndUpdate(
+        // Los equipos viejos no tienen "inscritos" guardado: cuentan como 0.
+        { _id: id, $or: [{ inscritos: { $lte: cupo } }, { inscritos: { $exists: false } }] },
+        { $set: { cupo } },
+        { returnDocument: 'after', runValidators: true }
+      );
+
+      return toDto(doc);
+    },
+
+    // Revisa que haya lugar y lo ocupa en una sola operación, igual que en los
+    // eventos: así dos estudiantes no pueden quedarse con el último lugar.
+    // Regresa null si está lleno o si el equipo no existe.
+    async reservarLugar(id) {
+      if (!mongoose.isValidObjectId(id)) return null;
+
+      const doc = await EquipoModel.findOneAndUpdate(
+        {
+          _id: id,
+          // $ifNull es para los equipos viejos, que no tienen estos campos
+          // guardados (los default de Mongoose no cuentan dentro de Mongo).
+          $expr: {
+            $lt: [{ $ifNull: ['$inscritos', 0] }, { $ifNull: ['$cupo', CUPO_POR_DEFECTO] }]
+          }
+        },
+        { $inc: { inscritos: 1 } },
+        { returnDocument: 'after' }
+      );
+
+      return toDto(doc);
+    },
+
+    // Deshace reservarLugar si al final la inscripción no se guardó.
+    async liberarLugar(id) {
+      if (!mongoose.isValidObjectId(id)) return;
+
+      await EquipoModel.updateOne(
+        { _id: id, inscritos: { $gt: 0 } },
+        { $inc: { inscritos: -1 } }
+      );
+    },
+
     // Regresa el equipo borrado, o null si no existía.
     async deleteById(id) {
       if (!mongoose.isValidObjectId(id)) return null;
@@ -113,7 +183,7 @@ export function createEquipoRepository() {
       const doc = await EquipoModel.findById(equipoId);
 
       if (!doc) {
-        throw new RecursoNoEncontrado('El equipo de destino no existe.');
+        throw new RecursoNoEncontrado('The team does not exist.');
       }
 
       // ubicacionId es un ObjectId que apunta a un Espacio de mapa-service.
@@ -122,7 +192,7 @@ export function createEquipoRepository() {
       // mensaje claro. Va aquí y no en el dominio porque "ser ObjectId" es
       // cosa de MongoDB, no una regla del negocio.
       if (!mongoose.isValidObjectId(practica.ubicacionId)) {
-        throw new ErrorDeDominio('La ubicación de la práctica no es válida.');
+        throw new ErrorDeDominio('The practice location is not valid.');
       }
 
       doc.practicas.push(practica);
@@ -170,6 +240,69 @@ export function createEquipoRepository() {
         totalPracticas: item.totalPracticas,
         equiposAsociados: item.equiposAsociados
       }));
+    }
+  };
+}
+
+// ==================================================
+// Inscripciones a equipos
+// ==================================================
+
+function inscripcionToDto(doc) {
+  if (!doc) return null;
+
+  return {
+    id: String(doc._id),
+    equipoId: doc.equipoId,
+    usuarioId: doc.usuarioId,
+    nombre: doc.nombre,
+    apellido: doc.apellido,
+    matricula: doc.matricula,
+    carrera: doc.carrera,
+    semestre: doc.semestre,
+    inscritoEn: doc.createdAt
+  };
+}
+
+export function createInscripcionRepository() {
+  return {
+    async findByEquipoYUsuario(equipoId, usuarioId) {
+      return inscripcionToDto(await InscripcionModel.findOne({ equipoId, usuarioId }));
+    },
+
+    // Regresa null si ya estaba inscrito (lo rechazó el índice único).
+    async create(inscripcion) {
+      try {
+        return inscripcionToDto(await InscripcionModel.create(inscripcion));
+      } catch (error) {
+        if (esDuplicado(error, 'usuarioId')) return null;
+        throw error;
+      }
+    },
+
+    // Por apellido, como en una lista de asistencia. Con collation los acentos no
+    // se van al final ("Ávila" queda antes que "Baez").
+    async findByEquipo(equipoId) {
+      const docs = await InscripcionModel.find({ equipoId })
+        .sort({ apellido: 1, nombre: 1 })
+        .collation({ locale: 'es' });
+
+      return docs.map(inscripcionToDto);
+    },
+
+    async findEquiposDeUsuario(usuarioId) {
+      return InscripcionModel.distinct('equipoId', { usuarioId });
+    },
+
+    // Regresa la inscripción borrada, o null si no estaba inscrito.
+    async deleteByEquipoYUsuario(equipoId, usuarioId) {
+      return inscripcionToDto(await InscripcionModel.findOneAndDelete({ equipoId, usuarioId }));
+    },
+
+    // Regresa cuántas se borraron.
+    async deleteByEquipo(equipoId) {
+      const { deletedCount } = await InscripcionModel.deleteMany({ equipoId });
+      return deletedCount;
     }
   };
 }
