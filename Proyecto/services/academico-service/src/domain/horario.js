@@ -13,7 +13,7 @@ export const DIAS_SEMANA = {
   7: 'DOMINGO'
 };
 
-const FORMATO_HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+export const FORMATO_HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 // Regla de negocio: una sesión de horario es un bloque semanal de una asignación.
 export class SesionHorario {
