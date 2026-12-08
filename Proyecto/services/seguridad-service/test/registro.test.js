@@ -8,7 +8,7 @@ import {
   assertPuedeVerEntrenadores,
   assertPuedeVerUsuario
 } from '../src/domain/authorization.js';
-import { Usuario, normalizarEmail } from '../src/domain/entities.js';
+import { Usuario, nombreCompleto, normalizarEmail } from '../src/domain/entities.js';
 import { UsuarioModel } from '../src/infrastructure/mongoose-models.js';
 
 // Estas pruebas no necesitan Mongo ni Redis: solo revisan las reglas del dominio.
@@ -90,6 +90,12 @@ test('nombre y apellido vacíos, muy cortos, muy largos o con símbolos se recha
     assert.throws(() => persona(malo, 'Núñez').validarNombre(), esperado('First name'), String(malo));
     assert.throws(() => persona('Ana', malo).validarApellido(), esperado('Last name'), String(malo));
   }
+});
+
+test('nombreCompleto junta nombre y apellido, y no deja espacios si falta', () => {
+  assert.equal(nombreCompleto({ nombre: 'Ana', apellido: 'Núñez' }), 'Ana Núñez');
+  assert.equal(nombreCompleto({ nombre: 'Ana', apellido: '' }), 'Ana');
+  assert.equal(nombreCompleto({ nombre: 'Ana' }), 'Ana');
 });
 
 test('los usuarios viejos, sin apellido, se siguen pudiendo leer y guardar', async () => {

@@ -49,6 +49,12 @@ function limpiarNombre(valor, campo) {
   return limpio;
 }
 
+// Para mostrarlo en una lista. Los usuarios viejos no tienen apellido y sin el
+// trim les quedaría un espacio al final.
+export function nombreCompleto({ nombre, apellido }) {
+  return `${nombre} ${apellido ?? ''}`.trim();
+}
+
 export class Usuario {
   // apellido va al final para no mover los demás datos de lugar.
   constructor(id, matricula, nombre, email, rol, apellido = '') {

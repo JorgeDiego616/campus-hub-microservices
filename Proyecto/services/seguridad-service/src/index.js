@@ -34,6 +34,7 @@ import { getDriver } from './infrastructure/database.js';
 import {
   Usuario,
   ROLES_POR_DEFECTO,
+  nombreCompleto,
   normalizarEmail
 } from './domain/entities.js';
 
@@ -197,6 +198,7 @@ function aDTO(doc) {
     id: doc._id,
     matricula: doc.matricula,
     nombre: doc.nombre,
+    apellido: doc.apellido ?? '',
     email: doc.email,
     rol: doc.rol,
     activo: doc.activo
@@ -245,9 +247,10 @@ const resolvers = {
       assertPuedeVerEntrenadores(context.currentUser);
 
       const docs = await UsuarioModel.find({ rol: 'ENTRENADOR', activo: true })
-        .sort({ nombre: 1 });
+        .sort({ nombre: 1, apellido: 1 });
 
-      return docs.map((doc) => ({ id: doc._id.toString(), nombre: doc.nombre }));
+      // Con apellido, para no confundir a dos entrenadores que se llamen igual.
+      return docs.map((doc) => ({ id: doc._id.toString(), nombre: nombreCompleto(doc) }));
     },
 
     // Lista de roles con caché en Redis (5 minutos).
@@ -319,7 +322,7 @@ const resolvers = {
 
     registrarUsuario: async (
       _,
-      { matricula, nombre, email, password, rol },
+      { matricula, nombre, apellido, email, password, rol },
       context
     ) => {
 
@@ -363,11 +366,13 @@ const resolvers = {
         matricula,
         nombre,
         emailNormalizado,
-        rolNormalizado
+        rolNormalizado,
+        apellido
       );
 
       usuarioDominio.validarMatricula();
       usuarioDominio.validarNombre();
+      usuarioDominio.validarApellido();
       usuarioDominio.validarEmail();
       usuarioDominio.validarRol();
       Usuario.validarPassword(password);
@@ -409,7 +414,9 @@ const resolvers = {
 
       const nuevoUsuario = new UsuarioModel({
         matricula,
-        nombre: nombre.trim(),
+        // De la entidad y no de los argumentos: ahí ya vienen limpios.
+        nombre: usuarioDominio.nombre,
+        apellido: usuarioDominio.apellido,
         email: emailNormalizado,
         passwordHash,
         rol: rolNormalizado

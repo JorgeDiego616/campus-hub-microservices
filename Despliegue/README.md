@@ -118,7 +118,7 @@ Los usuarios entran con la misma contraseña que en mi PC.
 # En la VM
 URL=http://localhost:4000/
 curl -s $URL -H 'content-type: application/json' \
-  -d '{"query":"mutation { registrarUsuario(matricula:\"20260001\", nombre:\"Admin\", email:\"admin@ulsa.mx\", password:\"CambiaEsto123\") { id rol } }"}'
+  -d '{"query":"mutation { registrarUsuario(matricula:\"20260001\", nombre:\"Admin\", apellido:\"Sistema\", email:\"admin@ulsa.mx\", password:\"CambiaEsto123\") { id rol } }"}'
 
 source Docker/.env
 docker exec ulsa-mongodb mongosh -u admin -p "$MONGO_ROOT_PASSWORD" --authenticationDatabase admin seguridad \

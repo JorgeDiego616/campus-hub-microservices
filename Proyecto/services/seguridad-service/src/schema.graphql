@@ -3,7 +3,7 @@ type Rol {
   nombre: String!
 }
 
-# Solo id y nombre: quien asigna no necesita ver el email ni la matrícula.
+# Solo id y nombre completo: quien asigna no necesita ver el email ni la matrícula.
 type Entrenador {
   id: ID!
   nombre: String!
@@ -31,6 +31,7 @@ extend type Mutation {
   registrarUsuario(
     matricula: String!
     nombre: String!
+    apellido: String!
     email: String!
     password: String!
     # Opcional: si no se manda, el usuario queda como ESTUDIANTE.
@@ -54,6 +55,8 @@ type Usuario @key(fields: "id") {
   id: ID!
   matricula: String!
   nombre: String!
+  # "" en los usuarios que se registraron antes de que se pidiera.
+  apellido: String!
   email: String!
   rol: String!
   activo: Boolean!

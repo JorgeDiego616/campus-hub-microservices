@@ -390,7 +390,7 @@ Por eso el **primer** ADMIN se crea en tres pasos: registrarlo normal, subirle e
 
 ```powershell
 # 1) Registro normal (queda ESTUDIANTE)
-$q = 'mutation { registrarUsuario(matricula:"20260001", nombre:"Admin", email:"admin@ulsa.mx", password:"Password123") { id rol } }'
+$q = 'mutation { registrarUsuario(matricula:"20260001", nombre:"Admin", apellido:"Sistema", email:"admin@ulsa.mx", password:"Password123") { id rol } }'
 $body = @{ query = $q } | ConvertTo-Json
 Invoke-RestMethod -Uri "http://localhost:4000/" -Method Post -ContentType "application/json" -Body $body | ConvertTo-Json -Depth 5
 
