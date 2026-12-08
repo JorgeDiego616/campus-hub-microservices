@@ -21,6 +21,8 @@ type Mutation {
   crearCarrera(input: CarreraInput!): Carrera!
   crearMateria(input: MateriaInput!): Materia!
   crearPeriodo(input: PeriodoInput!): Periodo!
+  # ADMIN y COORDINADOR. Sirve para asignarla por primera vez y para cambiarla.
+  asignarCarrera(alumnoId: ID!, carreraId: ID!): PerfilAcademico!
   guardarPerfilAcademico(input: PerfilAcademicoInput!): PerfilAcademico!
   crearAsignacionMateria(input: AsignacionMateriaInput!): AsignacionMateria!
   inscribirAlumno(input: InscripcionInput!): Inscripcion!

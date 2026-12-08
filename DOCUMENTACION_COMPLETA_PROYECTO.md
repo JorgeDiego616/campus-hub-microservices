@@ -24,7 +24,7 @@
 - Eventos reales en el código:
   - Seguridad: `USER_REGISTERED`, `LOGIN_SUCCESS`, `LOGIN_FAILED`, `USUARIO_LOGOUT`, `ROL_CREADO`, `ROLE_CHANGED`
   - Gateway: `ACCESS_DENIED` (mutación bloqueada por RBAC)
-  - Académico: `CARRERA_CREADA`, `INSCRIPCION_CREADA`, `CALIFICACION_REGISTRADA`, `FALTA_REGISTRADA`, `EXAMEN_REGISTRADO`, `SESION_HORARIO_CREADA/ACTUALIZADA/ELIMINADA`
+  - Académico: `CARRERA_CREADA`, `CARRERA_ASIGNADA`, `INSCRIPCION_CREADA`, `CALIFICACION_REGISTRADA`, `FALTA_REGISTRADA`, `EXAMEN_REGISTRADO`, `SESION_HORARIO_CREADA/ACTUALIZADA/ELIMINADA`
   - Deportes: `EQUIPO_REGISTRADO`, `PRACTICA_REGISTRADA`
   - Mapa: `ESPACIO_CREADO`, `ESPACIO_DESACTIVADO`, `ESPACIO_ACTIVADO`
 
@@ -90,11 +90,11 @@ rabbitmq:     5673/15673  (guest/guest)
 | Rol mínimo | Mutaciones |
 |------------|------------|
 | Públicas (`public: true`) | `login`, `registrarUsuario`, `logout` |
-| ADMIN | `crearRol`, `cambiarRolUsuario`, `crearEspacio`, `activarEspacio`, `desactivarEspacio`, `crearMateria`, `crearPeriodo`, `crearAsignacionMateria`, `crearSesionHorario`, `actualizarSesionHorario`, `eliminarSesionHorario` |
-| COORDINADOR | `registrarEquipo`, `actualizarEquipo`, `eliminarEquipo`, `asignarEntrenador`, `quitarEntrenador`, `actualizarCupo`, `crearCarrera` (ADMIN los hereda) |
+| ADMIN | `crearRol`, `cambiarRolUsuario`, `crearEspacio`, `activarEspacio`, `desactivarEspacio`, `crearMateria`, `crearPeriodo`, `crearAsignacionMateria`, `crearSesionHorario`, `actualizarSesionHorario`, `eliminarSesionHorario`, `guardarPerfilAcademico` |
+| COORDINADOR | `registrarEquipo`, `actualizarEquipo`, `eliminarEquipo`, `asignarEntrenador`, `quitarEntrenador`, `actualizarCupo`, `crearCarrera`, `asignarCarrera` (ADMIN los hereda) |
 | ENTRENADOR | `registrarPractica`, `actualizarCupo` (solo de sus equipos) |
 | PROFESOR | `registrarCalificacion`, `registrarFalta`, `registrarExamen` |
-| ESTUDIANTE | `inscribirAlumno`, `guardarPerfilAcademico`, `registrarHorasComplementarias`, `darseDeBajaDeEquipo`, `inscribirseEnEquipo` (esta última solo ESTUDIANTE, la revisa deportes) |
+| ESTUDIANTE | `inscribirAlumno`, `registrarHorasComplementarias`, `darseDeBajaDeEquipo`, `inscribirseEnEquipo` (esta última solo ESTUDIANTE, la revisa deportes) |
 | BECARIO (coordinador de becas) | `registrarHorasBecarias` (para cualquier estudiante; ADMIN lo hereda) |
 
 **Consulta que decide el acceso** (`rbac.service.js` → `validarAccesoRuta`, y la misma en `gateway/src/rbac-neo4j.js`):

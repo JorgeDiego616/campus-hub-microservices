@@ -105,6 +105,7 @@ UNWIND [
   {path: 'gql:activarEspacio', title: 'Activar espacio', public: false},
   {path: 'gql:desactivarEspacio', title: 'Desactivar espacio', public: false},
   {path: 'gql:crearCarrera', title: 'Crear carrera', public: false},
+  {path: 'gql:asignarCarrera', title: 'Asignar carrera a un alumno', public: false},
   {path: 'gql:crearMateria', title: 'Crear materia', public: false},
   {path: 'gql:crearPeriodo', title: 'Crear periodo', public: false},
   {path: 'gql:crearAsignacionMateria', title: 'Asignar materia', public: false},
@@ -141,6 +142,7 @@ UNWIND [
   {role: 'COORDINADOR', path: 'gql:asignarEntrenador'},
   {role: 'COORDINADOR', path: 'gql:quitarEntrenador'},
   {role: 'COORDINADOR', path: 'gql:crearCarrera'},
+  {role: 'COORDINADOR', path: 'gql:asignarCarrera'},
   {role: 'COORDINADOR', path: 'gql:actualizarCupo'},
   {role: 'ENTRENADOR', path: 'gql:actualizarCupo'},
   {role: 'ESTUDIANTE', path: 'gql:inscribirseEnEquipo'},
@@ -150,7 +152,7 @@ UNWIND [
   {role: 'PROFESOR', path: 'gql:registrarFalta'},
   {role: 'PROFESOR', path: 'gql:registrarExamen'},
   {role: 'ESTUDIANTE', path: 'gql:inscribirAlumno'},
-  {role: 'ESTUDIANTE', path: 'gql:guardarPerfilAcademico'},
+  {role: 'ADMIN', path: 'gql:guardarPerfilAcademico'},
   {role: 'ESTUDIANTE', path: 'gql:registrarHorasComplementarias'},
   {role: 'BECARIO', path: 'gql:registrarHorasBecarias'}
 ] AS access
@@ -161,6 +163,10 @@ MERGE (r)-[:CAN_ACCESS]->(rt);
 // 3.4) Los equipos ahora los manejan COORDINADOR y ADMIN: borro el permiso viejo del
 // ENTRENADOR, porque el MERGE de arriba solo agrega y no quita.
 MATCH (:Role {name: 'ENTRENADOR'})-[acceso:CAN_ACCESS]->(:Route {path: 'gql:registrarEquipo'})
+DELETE acceso;
+
+// 3.5) Lo mismo con el perfil académico, que ahora solo lo guarda ADMIN.
+MATCH (:Role {name: 'ESTUDIANTE'})-[acceso:CAN_ACCESS]->(:Route {path: 'gql:guardarPerfilAcademico'})
 DELETE acceso;
 
 // 4) Nodos de menu (se limpian para no arrastrar nodos viejos como 'root')

@@ -69,6 +69,15 @@ export function createMongooseRepositories() {
     periodos,
     perfiles: {
       async upsertByUser(data) { return dto(await PerfilAcademicoModel.findOneAndUpdate({ usuarioId: data.usuarioId }, data, { returnDocument: 'after', upsert: true, runValidators: true })); },
+      // Si el alumno ya tenía perfil solo le cambia la carrera: su semestre y sus
+      // créditos se quedan. Si no tenía, empieza en el semestre 1.
+      async asignarCarrera(usuarioId, carreraId) {
+        return dto(await PerfilAcademicoModel.findOneAndUpdate(
+          { usuarioId },
+          { $set: { carreraId }, $setOnInsert: { semestre: 1, creditosAcumulados: 0 } },
+          { returnDocument: 'after', upsert: true, runValidators: true }
+        ));
+      },
       async findByUser(usuarioId) { return dto(await PerfilAcademicoModel.findOne({ usuarioId })); }
     },
     asignaciones: {

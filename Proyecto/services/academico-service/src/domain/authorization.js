@@ -54,6 +54,14 @@ export function assertCanManageCareers(actor) {
   }
 }
 
+// El alumno no se asigna su propia carrera.
+export function assertCanAssignCareer(actor) {
+  requireActor(actor);
+  if (actor.rol !== Roles.ADMIN && actor.rol !== Roles.COORDINADOR) {
+    throw forbidden('Only an ADMIN or COORDINADOR can assign careers.');
+  }
+}
+
 export function assertProfessorOwnsAssignment(actor, asignacion) {
   requireActor(actor);
   if (actor.rol === Roles.ADMIN) return;

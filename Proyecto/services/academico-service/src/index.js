@@ -11,6 +11,7 @@ import { connectMongo } from './infrastructure/mongo-connection.js';
 import { createMongooseRepositories } from './infrastructure/mongoose-repositories.js';
 import { RabbitMqEventPublisher } from './infrastructure/rabbitmq-event-publisher.js';
 import { createCache } from './infrastructure/redis-cache.js';
+import { createSeguridadClient } from './infrastructure/seguridad-client.js';
 import { actorFromGatewayRequest } from './infrastructure/gateway-identity.js';
 import { runtimeConfig } from './infrastructure/runtime-config.js';
 
@@ -37,6 +38,7 @@ const resolvers = {
     crearCarrera: (_, { input }, { actor, useCases }) => useCases.crearCarrera(actor, input),
     crearMateria: (_, { input }, { actor, useCases }) => useCases.crearMateria(actor, input),
     crearPeriodo: (_, { input }, { actor, useCases }) => useCases.crearPeriodo(actor, input),
+    asignarCarrera: (_, args, { actor, useCases, authorization }) => useCases.asignarCarrera(actor, args, authorization),
     guardarPerfilAcademico: (_, { input }, { actor, useCases }) => useCases.crearPerfil(actor, input),
     crearAsignacionMateria: (_, { input }, { actor, useCases }) => useCases.crearAsignacion(actor, input),
     inscribirAlumno: (_, { input }, { actor, useCases }) => useCases.inscribir(actor, input),
@@ -60,10 +62,11 @@ async function main() {
   const eventPublisher = new RabbitMqEventPublisher(runtimeConfig.rabbitMqUrl);
   try { await eventPublisher.connect(); } catch (error) { console.warn(`RabbitMQ no disponible; los eventos de auditoría no se publicarán: ${error.message}`); }
   const cache = createCache(runtimeConfig.redisUrl);
-  const useCases = new AcademicUseCases({ repositories: createMongooseRepositories(), eventPublisher, cache, horarioTtlSeconds: runtimeConfig.horarioTtlSeconds });
+  const { buscarEstudiante } = createSeguridadClient({ url: runtimeConfig.seguridadUrl });
+  const useCases = new AcademicUseCases({ buscarEstudiante, repositories: createMongooseRepositories(), eventPublisher, cache, horarioTtlSeconds: runtimeConfig.horarioTtlSeconds });
   await useCases.sembrarCarreras();
   const server = new ApolloServer({ schema: buildSubgraphSchema([{ typeDefs, resolvers }]) });
-  const { url } = await startStandaloneServer(server, { listen: { port: runtimeConfig.port }, context: async ({ req }) => ({ actor: actorFromGatewayRequest(req, runtimeConfig.jwtSecret), useCases }) });
+  const { url } = await startStandaloneServer(server, { listen: { port: runtimeConfig.port }, context: async ({ req }) => ({ actor: actorFromGatewayRequest(req, runtimeConfig.jwtSecret), authorization: req.headers.authorization, useCases }) });
   console.log(`Subgrafo Académico levantado en ${url}`);
 }
 

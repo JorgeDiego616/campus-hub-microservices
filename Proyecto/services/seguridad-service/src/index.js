@@ -46,7 +46,8 @@ import {
   requireActor,
   assertPuedeVerUsuario,
   assertPuedeListarUsuarios,
-  assertPuedeVerEntrenadores
+  assertPuedeVerEntrenadores,
+  assertPuedeVerEstudiantes
 } from './domain/authorization.js';
 
 import { ensureRbacConstraints } from './infrastructure/neo4j-constraints.js';
@@ -252,6 +253,18 @@ const resolvers = {
 
       // Con apellido, para no confundir a dos entrenadores que se llamen igual.
       return docs.map((doc) => ({ id: doc._id.toString(), nombre: nombreCompleto(doc) }));
+    },
+
+    // La usa académico para revisar a quién le asignan carrera.
+    estudiante: async (_, { id }, context) => {
+      assertPuedeVerEstudiantes(context.currentUser);
+
+      if (!mongoose.isValidObjectId(id)) return null;
+
+      const doc = await UsuarioModel.findOne({ _id: id, rol: 'ESTUDIANTE', activo: true });
+      if (!doc) return null;
+
+      return { id: doc._id.toString(), matricula: doc.matricula, nombre: nombreCompleto(doc) };
     },
 
     // Lista de roles con caché en Redis (5 minutos).

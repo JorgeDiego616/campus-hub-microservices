@@ -32,6 +32,8 @@ export const runtimeConfig = {
   rabbitMqUrl: process.env.RABBITMQ_URL || profile.rabbitMqUrl,
   redisUrl: process.env.REDIS_URL || profile.redisUrl,
   jwtSecret,
+  // Misma variable y mismo valor por defecto que usa el Gateway.
+  seguridadUrl: process.env.SEGURIDAD_URL || 'http://localhost:4005/',
   horarioTtlSeconds:
     Number.isInteger(configuredHorarioTtl) && configuredHorarioTtl > 0
       ? configuredHorarioTtl

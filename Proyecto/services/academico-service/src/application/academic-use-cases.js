@@ -15,6 +15,7 @@ import {
 import { DIAS_SEMANA, SesionHorario } from '../domain/horario.js';
 import {
   assertCanAccessStudent,
+  assertCanAssignCareer,
   assertCanManageCareers,
   assertCanManageCatalog,
   assertCanRegisterHours,
@@ -24,15 +25,17 @@ import {
   requireActor,
   Roles
 } from '../domain/authorization.js';
-import { ConflictoDeNegocio, ErrorDeDominio } from '../domain/errors.js';
+import { ConflictoDeNegocio, ErrorDeDominio, RecursoNoEncontrado } from '../domain/errors.js';
 
 // Caché vacía por si no se inyecta ninguna (el sistema funciona igual, sin caché)
 const CACHE_VACIA = { get: async () => null, set: async () => {}, del: async () => {} };
 
 export class AcademicUseCases {
-  constructor({ repositories, eventPublisher, cache = CACHE_VACIA, horarioTtlSeconds = 86400 }) {
+  // buscarEstudiante(id, authorization) -> estudiante o null (seguridad-client.js)
+  constructor({ repositories, eventPublisher, buscarEstudiante, cache = CACHE_VACIA, horarioTtlSeconds = 86400 }) {
     this.repositories = repositories;
     this.eventPublisher = eventPublisher;
+    this.buscarEstudiante = buscarEstudiante;
     this.cache = cache;
     this.horarioTtlSeconds = horarioTtlSeconds;
     this._cacheLocks = new Map();
@@ -98,6 +101,35 @@ export class AcademicUseCases {
     const perfil = new PerfilAcademico(input);
     await this.repositories.carreras.requireById(perfil.carreraId);
     return this.repositories.perfiles.upsertByUser(perfil);
+  }
+
+  async asignarCarrera(actor, { alumnoId, carreraId }, authorization) {
+    assertCanAssignCareer(actor);
+
+    // Solo las del catálogo: las viejas ya no se ofrecen.
+    const carrera = (await this.catalogoCarreras()).find(({ id }) => id === carreraId);
+    if (!carrera) throw new RecursoNoEncontrado('That career does not exist.');
+
+    const estudiante = await this.buscarEstudiante(alumnoId, authorization);
+    if (!estudiante) throw new RecursoNoEncontrado('That student does not exist.');
+
+    const anterior = await this.repositories.perfiles.findByUser(estudiante.id);
+    const perfil = await this.repositories.perfiles.asignarCarrera(estudiante.id, carrera.id);
+
+    await this.publish('CARRERA_ASIGNADA', {
+      usuario_id: actor.id,
+      ip_origen: actor.ip_origen || 'UNKNOWN',
+      jti: actor.jti,
+      severidad: 'INFO',
+      operacion: 'asignarCarrera',
+      metadata: {
+        rol: actor.rol,
+        alumno_id: estudiante.id,
+        carrera_anterior: anterior ? String(anterior.carreraId) : null,
+        carrera_nueva: carrera.id
+      }
+    });
+    return perfil;
   }
 
   async perfilAcademico(actor, usuarioId) {
