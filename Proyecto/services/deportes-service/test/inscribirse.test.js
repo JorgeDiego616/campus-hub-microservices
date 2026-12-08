@@ -12,6 +12,7 @@ import test from 'node:test';
 import { createInscripcionesUseCases } from '../src/application/inscripciones-use-cases.js';
 import { InscripcionModel } from '../src/infrastructure/mongoose-models.js';
 import { createSeguridadClient } from '../src/infrastructure/seguridad-client.js';
+import { createAcademicoClient } from '../src/infrastructure/academico-client.js';
 import { assertCanEnroll } from '../src/domain/authorization.js';
 
 const formulario = {
@@ -20,7 +21,11 @@ const formulario = {
 const alumno = (n) => ({ id: `alumno-${n}`, rol: 'ESTUDIANTE' });
 const conflicto = (patron) => (e) => e.extensions?.code === 'CONFLICT' && patron.test(e.message);
 
-function preparar({ cupo = 2, buscarMatricula = async () => '20260001' } = {}) {
+function preparar({
+  cupo = 2,
+  buscarMatricula = async () => '20260001',
+  listarCarreras = async () => ['Nursing', 'Software Engineering']
+} = {}) {
   const eventos = [];
   const equipos = new Map(['eq-1', 'eq-2'].map((id) => [id, { id, nombre: 'Halcones', cupo, inscritos: 0 }]));
   const guardadas = new Map();
@@ -36,7 +41,6 @@ function preparar({ cupo = 2, buscarMatricula = async () => '20260001' } = {}) {
       },
       async liberarLugar(id) { equipos.get(id).inscritos -= 1; }
     },
-    carreraRepository: { async existe(nombre) { return ['Software Engineering', 'Nursing'].includes(nombre); } },
     inscripcionRepository: {
       async findByEquipoYUsuario(equipoId, usuarioId) { return guardadas.get(`${equipoId}/${usuarioId}`) ?? null; },
       async create(datos) {
@@ -51,6 +55,7 @@ function preparar({ cupo = 2, buscarMatricula = async () => '20260001' } = {}) {
   const { inscribirse } = createInscripcionesUseCases({
     repositories,
     buscarMatricula,
+    listarCarreras,
     eventPublisher: { async publish(event, payload) { eventos.push({ event, payload }); } }
   });
   return {
@@ -169,16 +174,17 @@ test('si la cuenta ya no existe no se puede inscribir', async () => {
   await assert.rejects(() => inscribir(alumno(1)), datosMalos(/does not match/));
 });
 
-test('si seguridad no contesta, no se inscribe ni ocupa lugar', async () => {
-  const { buscarMatricula } = createSeguridadClient({
-    url: 'http://seguridad/',
-    peticion: async () => { throw new Error('ECONNREFUSED'); }
-  });
-  const { inscribir, equipos, guardadas } = preparar({ buscarMatricula });
+test('si seguridad o académico no contestan, no se inscribe ni ocupa lugar', async () => {
+  const peticion = async () => { throw new Error('ECONNREFUSED'); };
+  const { buscarMatricula } = createSeguridadClient({ url: 'http://seguridad/', peticion });
+  const { listarCarreras } = createAcademicoClient({ url: 'http://academico/', peticion });
 
-  await assert.rejects(() => inscribir(alumno(1)), noDisponible);
-  assert.equal(equipos.get('eq-1').inscritos, 0);
-  assert.equal(guardadas.size, 0);
+  for (const caido of [{ buscarMatricula }, { listarCarreras }]) {
+    const { inscribir, equipos, guardadas } = preparar(caido);
+    await assert.rejects(() => inscribir(alumno(1)), noDisponible);
+    assert.equal(equipos.get('eq-1').inscritos, 0);
+    assert.equal(guardadas.size, 0);
+  }
 });
 
 // Contesta con los datos que le doy y apunta lo que le mandaron.
@@ -203,6 +209,14 @@ test('buscarMatricula le pregunta a seguridad con el token del estudiante', asyn
 
   const vacio = createSeguridadClient({ url: 'http://seguridad/', peticion: servicioFalso({ verUsuario: null }).peticion });
   assert.equal(await vacio.buscarMatricula('alumno-1', 'Bearer abc'), null);
+});
+
+test('listarCarreras regresa solo los nombres y no manda token', async () => {
+  const { peticion, enviados } = servicioFalso({ catalogoCarreras: [{ nombre: 'Law' }, { nombre: 'Nursing' }] });
+  const cliente = createAcademicoClient({ url: 'http://academico/', peticion });
+
+  assert.deepEqual(await cliente.listarCarreras(), ['Law', 'Nursing']);
+  assert.equal('authorization' in enviados[0].headers, false);
 });
 
 // ---------------- Permisos y auditoría ----------------

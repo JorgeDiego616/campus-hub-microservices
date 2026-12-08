@@ -90,8 +90,8 @@ rabbitmq:     5673/15673  (guest/guest)
 | Rol mínimo | Mutaciones |
 |------------|------------|
 | Públicas (`public: true`) | `login`, `registrarUsuario`, `logout` |
-| ADMIN | `crearRol`, `cambiarRolUsuario`, `crearEspacio`, `activarEspacio`, `desactivarEspacio`, `crearCarrera`, `crearMateria`, `crearPeriodo`, `crearAsignacionMateria`, `crearSesionHorario`, `actualizarSesionHorario`, `eliminarSesionHorario` |
-| COORDINADOR | `registrarEquipo`, `actualizarEquipo`, `eliminarEquipo`, `asignarEntrenador`, `quitarEntrenador`, `actualizarCupo`, `crearCarreraDeInscripcion` (ADMIN los hereda) |
+| ADMIN | `crearRol`, `cambiarRolUsuario`, `crearEspacio`, `activarEspacio`, `desactivarEspacio`, `crearMateria`, `crearPeriodo`, `crearAsignacionMateria`, `crearSesionHorario`, `actualizarSesionHorario`, `eliminarSesionHorario` |
+| COORDINADOR | `registrarEquipo`, `actualizarEquipo`, `eliminarEquipo`, `asignarEntrenador`, `quitarEntrenador`, `actualizarCupo`, `crearCarrera` (ADMIN los hereda) |
 | ENTRENADOR | `registrarPractica`, `actualizarCupo` (solo de sus equipos) |
 | PROFESOR | `registrarCalificacion`, `registrarFalta`, `registrarExamen` |
 | ESTUDIANTE | `inscribirAlumno`, `guardarPerfilAcademico`, `registrarHorasComplementarias`, `darseDeBajaDeEquipo`, `inscribirseEnEquipo` (esta última solo ESTUDIANTE, la revisa deportes) |

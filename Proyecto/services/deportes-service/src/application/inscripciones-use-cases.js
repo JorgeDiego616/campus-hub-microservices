@@ -18,8 +18,14 @@ import {
 } from '../domain/inscripcion.js';
 
 // buscarMatricula(usuarioId, authorization) -> matrícula o null (seguridad-client.js)
-export function createInscripcionesUseCases({ repositories, eventPublisher, buscarMatricula }) {
-  const { equipoRepository, inscripcionRepository, carreraRepository } = repositories;
+// listarCarreras() -> [nombres] (academico-client.js)
+export function createInscripcionesUseCases({
+  repositories,
+  eventPublisher,
+  buscarMatricula,
+  listarCarreras
+}) {
+  const { equipoRepository, inscripcionRepository } = repositories;
 
   async function requerirEquipo(id) {
     const equipo = await equipoRepository.findById(id);
@@ -39,10 +45,14 @@ export function createInscripcionesUseCases({ repositories, eventPublisher, busc
       throw yaInscrito();
     }
 
-    // Van antes de apartar el lugar: si un dato es falso o seguridad no contesta,
-    // no hay nada que deshacer.
-    if (!await carreraRepository.existe(datos.carrera)) throw carreraNoExiste();
-    validarMatriculaPropia(datos.matricula, await buscarMatricula(actor.id, authorization));
+    // Va antes de apartar el lugar: si un dato es falso o un servicio no contesta,
+    // no hay nada que deshacer. Pregunto a los dos a la vez para tardar menos.
+    const [matriculaDeLaCuenta, carreras] = await Promise.all([
+      buscarMatricula(actor.id, authorization),
+      listarCarreras()
+    ]);
+    validarMatriculaPropia(datos.matricula, matriculaDeLaCuenta);
+    if (!carreras.includes(datos.carrera)) throw carreraNoExiste();
 
     // Primero aparto el lugar y luego guardo. Al revés, podría quedar guardado
     // alguien que ya no cabía.

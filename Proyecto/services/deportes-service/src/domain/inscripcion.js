@@ -26,7 +26,7 @@ const PATRON_MATRICULA = /^\d{6,10}$/;
 // Quita los espacios de las orillas y los repetidos ("  Ana   María " -> "Ana María").
 // normalize junta la letra con su acento, porque algunos teclados los mandan
 // separados y "José" no pasaría como puras letras.
-export function limpiarTexto(valor, campo) {
+function limpiarTexto(valor, campo) {
   const limpio = typeof valor === 'string'
     ? valor.normalize('NFC').trim().replace(/\s+/g, ' ')
     : '';
@@ -88,7 +88,7 @@ export function validarMatriculaPropia(matricula, matriculaDeLaCuenta) {
 
 // Regresa los datos ya limpios, o lanza el error del primer campo que esté mal.
 // Que la carrera exista y que la matrícula sea la del estudiante se revisa después,
-// porque una hay que buscarla en la base y la otra preguntarla a seguridad-service.
+// porque hay que preguntárselo a otros servicios.
 export function inscripcionDesdeFormulario({ nombre, apellido, matricula, carrera, semestre } = {}) {
   return {
     nombre: validarNombre(nombre, 'First name'),

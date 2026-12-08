@@ -2,6 +2,7 @@ import {
   AsignacionMateria,
   Calificacion,
   Carrera,
+  CARRERAS_INICIALES,
   Examen,
   Falta,
   HorasBecarias,
@@ -14,6 +15,7 @@ import {
 import { DIAS_SEMANA, SesionHorario } from '../domain/horario.js';
 import {
   assertCanAccessStudent,
+  assertCanManageCareers,
   assertCanManageCatalog,
   assertCanRegisterHours,
   assertCanRegisterScholarshipHours,
@@ -22,7 +24,7 @@ import {
   requireActor,
   Roles
 } from '../domain/authorization.js';
-import { ErrorDeDominio } from '../domain/errors.js';
+import { ConflictoDeNegocio, ErrorDeDominio } from '../domain/errors.js';
 
 // Caché vacía por si no se inyecta ninguna (el sistema funciona igual, sin caché)
 const CACHE_VACIA = { get: async () => null, set: async () => {}, del: async () => {} };
@@ -42,11 +44,35 @@ export class AcademicUseCases {
   }
 
   async crearCarrera(actor, input) {
-    assertCanManageCatalog(actor);
+    assertCanManageCareers(actor);
     const carrera = new Carrera(input);
-    const result = await this.repositories.carreras.create(carrera);
-    await this.publish('CARRERA_CREADA', { id: result.id, nombre: result.nombre });
+    const result = await this.repositories.carreras.guardarEnCatalogo(carrera.nombre);
+    if (!result) throw new ConflictoDeNegocio('That career already exists.');
+
+    // Antes el evento no decía quién la creó.
+    await this.publish('CARRERA_CREADA', {
+      usuario_id: actor.id,
+      ip_origen: actor.ip_origen || 'UNKNOWN',
+      jti: actor.jti,
+      severidad: 'INFO',
+      operacion: 'crearCarrera',
+      metadata: { rol: actor.rol },
+      id: result.id,
+      nombre: result.nombre
+    });
     return result;
+  }
+
+  // Las que se pueden elegir en la app. listarCarreras regresa todas, también las
+  // viejas que ya no se ofrecen pero que tienen horarios.
+  catalogoCarreras() { return this.repositories.carreras.findCatalogo(); }
+
+  // Se llama al prender el servicio. Solo guarda las iniciales si el catálogo está
+  // vacío, así en la nube también aparecen sin hacer nada a mano.
+  async sembrarCarreras() {
+    if ((await this.catalogoCarreras()).length > 0) return;
+    for (const nombre of CARRERAS_INICIALES) await this.repositories.carreras.guardarEnCatalogo(nombre);
+    console.log('🎓 Carreras iniciales guardadas.');
   }
 
   listarCarreras() { return this.repositories.carreras.findAll(); }

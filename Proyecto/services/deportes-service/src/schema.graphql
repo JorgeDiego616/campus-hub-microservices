@@ -1,8 +1,6 @@
 extend type Query {
   verEquipo(id: ID!): Equipo
   allEquipos: [Equipo!]!
-  # Los nombres de las carreras para el formulario de inscripción.
-  carrerasDeInscripcion: [String!]!
   # ADMIN y COORDINADOR en cualquier equipo; ENTRENADOR solo en los suyos.
   inscritosDeEquipo(equipoId: ID!): [InscripcionEquipo!]!
 }
@@ -39,10 +37,6 @@ extend type Mutation {
 
   # ADMIN y COORDINADOR en cualquier equipo; ENTRENADOR solo en los suyos.
   actualizarCupo(equipoId: ID!, cupo: Int!): Equipo!
-
-  # Solo ADMIN y COORDINADOR. Regresa el nombre ya guardado. No se llama crearCarrera
-  # porque esa ya es de academico-service.
-  crearCarreraDeInscripcion(nombre: String!): String!
 
   # Solo ESTUDIANTE. Inscribe al que tiene la sesión, no se puede inscribir a otro.
   inscribirseEnEquipo(equipoId: ID!, input: InscripcionEquipoInput!): InscripcionEquipo!

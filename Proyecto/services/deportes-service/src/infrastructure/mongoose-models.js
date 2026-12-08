@@ -68,17 +68,6 @@ InscripcionSchema.index({ usuarioId: 1 });
 
 export const InscripcionModel = mongoose.model('Inscripcion', InscripcionSchema);
 
-// Carreras del formulario de inscripción.
-const CarreraSchema = new mongoose.Schema({
-  nombre: { type: String, required: true }
-}, { timestamps: true, collection: 'carreras' });
-
-// strength: 1 = no fijarse en mayúsculas ni acentos, para que no se pueda crear
-// "architecture" si ya existe "Architecture".
-CarreraSchema.index({ nombre: 1 }, { unique: true, collation: { locale: 'es', strength: 1 } });
-
-export const CarreraModel = mongoose.model('Carrera', CarreraSchema);
-
 // ==================================================
 // Eventos y códigos QR (lo que la app tenía en mock)
 // ==================================================

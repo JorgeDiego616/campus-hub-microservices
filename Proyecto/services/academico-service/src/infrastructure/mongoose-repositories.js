@@ -26,8 +26,41 @@ function collectionRepository(Model) {
   };
 }
 
+// Código de MongoDB cuando un índice único rechaza el documento.
+const CLAVE_DUPLICADA = 11000;
+
+const carreraRepository = {
+  ...collectionRepository(CarreraModel),
+
+  async findCatalogo() {
+    return (await CarreraModel.find({ enCatalogo: true }).sort({ nombre: 1 }).collation({ locale: 'es' })).map(dto);
+  },
+
+  // Regresa null si la carrera ya estaba en el catálogo. strength: 1 compara sin
+  // fijarse en mayúsculas ni acentos ("architecture" = "Architecture").
+  async guardarEnCatalogo(nombre) {
+    const existente = await CarreraModel.findOne({ nombre }).collation({ locale: 'es', strength: 1 });
+    if (existente?.enCatalogo) return null;
+
+    // Si es una de las viejas, la vuelvo a ofrecer en vez de duplicarla: así
+    // conserva su id y sus horarios.
+    if (existente) {
+      existente.enCatalogo = true;
+      return dto(await existente.save());
+    }
+
+    try {
+      return dto(await CarreraModel.create({ nombre, enCatalogo: true }));
+    } catch (error) {
+      // Dos personas crearon la misma al mismo tiempo: gana la primera.
+      if (error?.code === CLAVE_DUPLICADA) return null;
+      throw error;
+    }
+  }
+};
+
 export function createMongooseRepositories() {
-  const carreras = collectionRepository(CarreraModel);
+  const carreras = carreraRepository;
   const materias = collectionRepository(MateriaModel);
   const periodos = collectionRepository(PeriodoModel);
   return {

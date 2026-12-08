@@ -4,6 +4,7 @@ export const Roles = Object.freeze({
   ESTUDIANTE: 'ESTUDIANTE',
   BECARIO: 'BECARIO',
   PROFESOR: 'PROFESOR',
+  COORDINADOR: 'COORDINADOR',
   ADMIN: 'ADMIN'
 });
 
@@ -42,6 +43,15 @@ export function assertCanAccessStudent(actor, alumnoId) {
 export function assertCanManageCatalog(actor) {
   requireActor(actor);
   if (actor.rol !== Roles.ADMIN) throw forbidden('Solo ADMIN puede administrar catálogos académicos.');
+}
+
+// Las carreras también las puede crear el COORDINADOR; los demás catálogos
+// (materias, periodos...) siguen siendo solo de ADMIN.
+export function assertCanManageCareers(actor) {
+  requireActor(actor);
+  if (actor.rol !== Roles.ADMIN && actor.rol !== Roles.COORDINADOR) {
+    throw forbidden('Only an ADMIN or COORDINADOR can create careers.');
+  }
 }
 
 export function assertProfessorOwnsAssignment(actor, asignacion) {
