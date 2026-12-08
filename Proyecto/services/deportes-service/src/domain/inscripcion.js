@@ -26,10 +26,12 @@ const PATRON_MATRICULA = /^\d{6,10}$/;
 // Quita los espacios de las orillas y los repetidos ("  Ana   María " -> "Ana María").
 // normalize junta la letra con su acento, porque algunos teclados los mandan
 // separados y "José" no pasaría como puras letras.
+function quitarEspacios(texto) {
+  return texto.normalize('NFC').trim().replace(/\s+/g, ' ');
+}
+
 function limpiarTexto(valor, campo) {
-  const limpio = typeof valor === 'string'
-    ? valor.normalize('NFC').trim().replace(/\s+/g, ' ')
-    : '';
+  const limpio = typeof valor === 'string' ? quitarEspacios(valor) : '';
 
   if (!limpio) throw new ErrorDeDominio(`${campo} is required.`);
   return limpio;
@@ -69,6 +71,21 @@ function validarSemestre(semestre) {
 
 export function yaInscrito() {
   return new ConflictoDeNegocio('You are already enrolled in this team.');
+}
+
+// Regresa la carrera como está escrita en académico. Limpio las dos porque una
+// carrera guardada con un espacio de más nunca sería igual a la del formulario.
+export function elegirCarrera(carrera, carrerasQueExisten) {
+  const encontrada = carrerasQueExisten.find((nombre) => quitarEspacios(nombre) === carrera);
+  if (!encontrada) throw new ErrorDeDominio('Please choose a career from the list.');
+  return encontrada;
+}
+
+// La matrícula del formulario debe ser la de la cuenta con la que inició sesión.
+export function validarMatriculaPropia(matricula, matriculaDeLaCuenta) {
+  if (matricula !== matriculaDeLaCuenta?.trim()) {
+    throw new ErrorDeDominio('Student ID does not match your account.');
+  }
 }
 
 // Regresa los datos ya limpios, o lanza el error del primer campo que esté mal.

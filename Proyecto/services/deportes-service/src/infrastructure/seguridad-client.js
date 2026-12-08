@@ -1,45 +1,41 @@
-// Qué hace este archivo: le pregunta a seguridad-service quiénes son los
-// entrenadores, para saber si el usuario elegido de verdad es uno.
+// Qué hace este archivo: le pregunta a seguridad-service por los usuarios: quiénes
+// son entrenadores y cuál es la matrícula de un estudiante.
 //
 // Por qué lo creé: los usuarios y sus roles viven en la base de seguridad y
 // deportes no los tiene. Sin preguntar, se podría asignar como entrenador a un
 // estudiante o a un id inventado. No me conecto a su MongoDB porque cada servicio
 // es dueño de su base; se lo pido por GraphQL como lo haría cualquier otro.
 
-import { ServicioNoDisponible } from '../domain/errors.js';
+import { createConsultaGraphQL } from './consulta-graphql.js';
 
-// Si seguridad no contesta en este tiempo, mejor aviso que dejar la app esperando.
-const TIEMPO_MAXIMO_MS = 5000;
+// authorization es el mismo token del usuario que hace la operación: así seguridad
+// revisa sus permisos y no hay que inventar otra contraseña entre servicios.
+export function createSeguridadClient({ url, peticion }) {
+  const consultar = createConsultaGraphQL({ url, servicio: 'Seguridad', peticion });
 
-// peticion se puede cambiar en las pruebas para no usar internet de verdad.
-export function createSeguridadClient({ url, peticion = fetch }) {
   return {
     // Regresa { id, nombre } o null si no es un entrenador activo.
-    // authorization es el mismo token de quien hace la asignación: así
-    // seguridad revisa sus permisos y no hay que inventar otra contraseña.
     async buscarEntrenador(id, authorization) {
-      let resultado;
-
-      try {
-        const respuesta = await peticion(url, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', authorization },
-          body: JSON.stringify({ query: '{ entrenadores { id nombre } }' }),
-          signal: AbortSignal.timeout(TIEMPO_MAXIMO_MS)
-        });
-        resultado = await respuesta.json();
-      } catch (error) {
-        console.warn('⚠️ Seguridad no respondió a Deportes:', error.message);
-      }
-
-      const entrenadores = resultado?.data?.entrenadores;
-
-      // Si no pude preguntar, no asigno a nadie (no doy por bueno el id).
-      if (!Array.isArray(entrenadores)) {
-        throw new ServicioNoDisponible("We couldn't check the coach. Try again later.");
-      }
+      const { entrenadores } = await consultar({
+        query: '{ entrenadores { id nombre } }',
+        authorization,
+        mensajeDeError: "We couldn't check the coach. Try again later."
+      });
 
       return entrenadores.find((entrenador) => entrenador.id === id) ?? null;
+    },
+
+    // Cada quien puede ver su propio usuario, así que el estudiante no necesita
+    // permisos extra. Regresa null si el usuario ya no existe.
+    async buscarMatricula(usuarioId, authorization) {
+      const { verUsuario } = await consultar({
+        query: 'query Matricula($id: ID!) { verUsuario(id: $id) { matricula } }',
+        variables: { id: usuarioId },
+        authorization,
+        mensajeDeError: "We couldn't check your student ID. Try again later."
+      });
+
+      return verUsuario?.matricula ?? null;
     }
   };
 }

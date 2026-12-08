@@ -1,5 +1,5 @@
-// Qué hace este archivo: prueba que al inscribirse no haya repetidos ni se pase el
-// cupo, aun si varios lo hacen al mismo tiempo. No prende Mongo (los datos viven
+// Qué hace este archivo: prueba que al inscribirse no haya repetidos, ni se pase el
+// cupo (aun si varios lo hacen al mismo tiempo), ni se usen datos falsos. No prende Mongo (los datos viven
 // en memoria).
 //
 // Por qué lo creé: lo difícil de probar a mano es que dos personas toquen el botón
@@ -11,6 +11,8 @@ import test from 'node:test';
 
 import { createInscripcionesUseCases } from '../src/application/inscripciones-use-cases.js';
 import { InscripcionModel } from '../src/infrastructure/mongoose-models.js';
+import { createSeguridadClient } from '../src/infrastructure/seguridad-client.js';
+import { createAcademicoClient } from '../src/infrastructure/academico-client.js';
 
 const formulario = {
   nombre: 'Ana', apellido: 'Núñez', matricula: '20260001', carrera: 'Ingeniería en Software', semestre: 7
@@ -18,7 +20,11 @@ const formulario = {
 const alumno = (n) => ({ id: `alumno-${n}`, rol: 'ESTUDIANTE' });
 const conflicto = (patron) => (e) => e.extensions?.code === 'CONFLICT' && patron.test(e.message);
 
-function preparar({ cupo = 2 } = {}) {
+function preparar({
+  cupo = 2,
+  buscarMatricula = async () => '20260001',
+  listarCarreras = async () => ['Derecho', 'Ingeniería en Software']
+} = {}) {
   const equipos = new Map(['eq-1', 'eq-2'].map((id) => [id, { id, cupo, inscritos: 0 }]));
   const guardadas = new Map();
 
@@ -44,10 +50,10 @@ function preparar({ cupo = 2 } = {}) {
     }
   };
 
-  const { inscribirse } = createInscripcionesUseCases({ repositories });
+  const { inscribirse } = createInscripcionesUseCases({ repositories, buscarMatricula, listarCarreras });
   return {
     equipos, guardadas, repositories,
-    inscribir: (actor, equipoId = 'eq-1', cambios = {}) => inscribirse(actor, { equipoId, ...formulario, ...cambios })
+    inscribir: (actor, equipoId = 'eq-1', cambios = {}) => inscribirse(actor, { equipoId, ...formulario, ...cambios }, 'Bearer abc')
   };
 }
 
@@ -121,4 +127,86 @@ test('un equipo que no existe o un formulario malo no ocupan lugar', async () =>
 test('el índice único de Mongo es por equipo y usuario', () => {
   const unico = InscripcionModel.schema.indexes().find(([, opciones]) => opciones.unique);
   assert.deepEqual(unico[0], { equipoId: 1, usuarioId: 1 });
+});
+
+// ---------------- Carrera y matrícula ----------------
+
+const datosMalos = (patron) => (e) => e.extensions?.code === 'BAD_USER_INPUT' && patron.test(e.message);
+const noDisponible = (e) => e.extensions?.code === 'SERVICE_UNAVAILABLE';
+
+test('la matrícula debe ser la de la cuenta', async () => {
+  const preguntas = [];
+  const { inscribir, equipos, guardadas } = preparar({
+    async buscarMatricula(...datos) { preguntas.push(datos); return '20260001'; }
+  });
+
+  await assert.rejects(() => inscribir(alumno(1), 'eq-1', { matricula: '20269999' }), datosMalos(/does not match/));
+  assert.equal(equipos.get('eq-1').inscritos, 0);
+  assert.equal(guardadas.size, 0);
+  // Pregunta por el usuario de la sesión y con su propio token.
+  assert.deepEqual(preguntas, [['alumno-1', 'Bearer abc']]);
+});
+
+test('si la cuenta ya no existe no se puede inscribir', async () => {
+  const { inscribir } = preparar({ buscarMatricula: async () => null });
+  await assert.rejects(() => inscribir(alumno(1)), datosMalos(/does not match/));
+});
+
+test('la carrera debe ser una de la lista', async () => {
+  const { inscribir, equipos } = preparar();
+
+  for (const carrera of ['Magia', 'Ingeniería', 'toString']) {
+    await assert.rejects(() => inscribir(alumno(1), 'eq-1', { carrera }), datosMalos(/career from the list/));
+  }
+  assert.equal(equipos.get('eq-1').inscritos, 0);
+});
+
+test('una carrera guardada con espacios de más también se puede elegir', async () => {
+  const { inscribir } = preparar({ listarCarreras: async () => ['Derecho  Fiscal '] });
+  assert.equal((await inscribir(alumno(1), 'eq-1', { carrera: 'Derecho  Fiscal ' })).carrera, 'Derecho  Fiscal ');
+});
+
+test('si seguridad o académico no contestan, no se inscribe ni ocupa lugar', async () => {
+  const peticion = async () => { throw new Error('ECONNREFUSED'); };
+  const { buscarMatricula } = createSeguridadClient({ url: 'http://seguridad/', peticion });
+  const { listarCarreras } = createAcademicoClient({ url: 'http://academico/', peticion });
+
+  for (const caido of [{ buscarMatricula }, { listarCarreras }]) {
+    const { inscribir, equipos, guardadas } = preparar(caido);
+    await assert.rejects(() => inscribir(alumno(1)), noDisponible);
+    assert.equal(equipos.get('eq-1').inscritos, 0);
+    assert.equal(guardadas.size, 0);
+  }
+});
+
+// Contesta con los datos que le doy y apunta lo que le mandaron.
+function servicioFalso(data) {
+  const enviados = [];
+  return {
+    enviados,
+    async peticion(url, { headers, body }) {
+      enviados.push({ url, headers, ...JSON.parse(body) });
+      return { async json() { return { data }; } };
+    }
+  };
+}
+
+test('buscarMatricula le pregunta a seguridad con el token del estudiante', async () => {
+  const { peticion, enviados } = servicioFalso({ verUsuario: { matricula: '20260001' } });
+  const cliente = createSeguridadClient({ url: 'http://seguridad/', peticion });
+
+  assert.equal(await cliente.buscarMatricula('alumno-1', 'Bearer abc'), '20260001');
+  assert.equal(enviados[0].headers.authorization, 'Bearer abc');
+  assert.deepEqual(enviados[0].variables, { id: 'alumno-1' });
+
+  const vacio = createSeguridadClient({ url: 'http://seguridad/', peticion: servicioFalso({ verUsuario: null }).peticion });
+  assert.equal(await vacio.buscarMatricula('alumno-1', 'Bearer abc'), null);
+});
+
+test('listarCarreras regresa solo los nombres y no manda token', async () => {
+  const { peticion, enviados } = servicioFalso({ carreras: [{ nombre: 'Derecho' }, { nombre: 'Arquitectura' }] });
+  const cliente = createAcademicoClient({ url: 'http://academico/', peticion });
+
+  assert.deepEqual(await cliente.listarCarreras(), ['Derecho', 'Arquitectura']);
+  assert.equal('authorization' in enviados[0].headers, false);
 });

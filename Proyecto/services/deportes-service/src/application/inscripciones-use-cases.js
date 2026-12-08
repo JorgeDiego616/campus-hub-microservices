@@ -1,14 +1,21 @@
-// Qué hace este archivo: inscribe a un estudiante en un equipo, cuidando que no se
-// inscriba dos veces y que el equipo no se pase de su cupo.
+// Qué hace este archivo: inscribe a un estudiante en un equipo, cuidando que sus
+// datos sean reales, que no se inscriba dos veces y que no se pase el cupo.
 //
 // Por qué lo creé: para no revolver las inscripciones con los equipos y prácticas
 // de sports-use-cases.js, igual que los eventos tienen su propio archivo.
 
 import { equipoLleno } from '../domain/cupo.js';
 import { RecursoNoEncontrado } from '../domain/errors.js';
-import { inscripcionDesdeFormulario, yaInscrito } from '../domain/inscripcion.js';
+import {
+  elegirCarrera,
+  inscripcionDesdeFormulario,
+  validarMatriculaPropia,
+  yaInscrito
+} from '../domain/inscripcion.js';
 
-export function createInscripcionesUseCases({ repositories }) {
+// buscarMatricula(usuarioId, authorization) -> matrícula o null (seguridad-client.js)
+// listarCarreras() -> [nombres] (academico-client.js)
+export function createInscripcionesUseCases({ repositories, buscarMatricula, listarCarreras }) {
   const { equipoRepository, inscripcionRepository } = repositories;
 
   async function requerirEquipo(id) {
@@ -19,7 +26,7 @@ export function createInscripcionesUseCases({ repositories }) {
 
   // El estudiante sale de la sesión (actor), no del formulario: así nadie puede
   // inscribir a otra persona.
-  async function inscribirse(actor, { equipoId, ...formulario }) {
+  async function inscribirse(actor, { equipoId, ...formulario }, authorization) {
     const datos = inscripcionDesdeFormulario(formulario);
     const equipo = await requerirEquipo(equipoId);
 
@@ -28,6 +35,15 @@ export function createInscripcionesUseCases({ repositories }) {
     if (await inscripcionRepository.findByEquipoYUsuario(equipo.id, actor.id)) {
       throw yaInscrito();
     }
+
+    // Va antes de apartar el lugar: si un dato es falso o un servicio no contesta,
+    // no hay nada que deshacer. Pregunto a los dos a la vez para tardar menos.
+    const [matriculaDeLaCuenta, carreras] = await Promise.all([
+      buscarMatricula(actor.id, authorization),
+      listarCarreras()
+    ]);
+    validarMatriculaPropia(datos.matricula, matriculaDeLaCuenta);
+    const carrera = elegirCarrera(datos.carrera, carreras);
 
     // Primero aparto el lugar y luego guardo. Al revés, podría quedar guardado
     // alguien que ya no cabía.
@@ -41,7 +57,8 @@ export function createInscripcionesUseCases({ repositories }) {
       inscripcion = await inscripcionRepository.create({
         equipoId: equipo.id,
         usuarioId: actor.id,
-        ...datos
+        ...datos,
+        carrera
       });
     } catch (error) {
       // Si no se pudo guardar, regreso el lugar o se quedaría ocupado por nadie.
