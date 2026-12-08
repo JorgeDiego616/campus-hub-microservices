@@ -10,6 +10,7 @@ import { equipoLleno } from '../domain/cupo.js';
 import { RecursoNoEncontrado } from '../domain/errors.js';
 import { datosAuditoria } from './sports-use-cases.js';
 import {
+  carreraNoExiste,
   inscripcionDesdeFormulario,
   noInscrito,
   validarMatriculaPropia,
@@ -18,7 +19,7 @@ import {
 
 // buscarMatricula(usuarioId, authorization) -> matrícula o null (seguridad-client.js)
 export function createInscripcionesUseCases({ repositories, eventPublisher, buscarMatricula }) {
-  const { equipoRepository, inscripcionRepository } = repositories;
+  const { equipoRepository, inscripcionRepository, carreraRepository } = repositories;
 
   async function requerirEquipo(id) {
     const equipo = await equipoRepository.findById(id);
@@ -38,8 +39,9 @@ export function createInscripcionesUseCases({ repositories, eventPublisher, busc
       throw yaInscrito();
     }
 
-    // Va antes de apartar el lugar: si la matrícula es falsa o seguridad no
-    // contesta, no hay nada que deshacer.
+    // Van antes de apartar el lugar: si un dato es falso o seguridad no contesta,
+    // no hay nada que deshacer.
+    if (!await carreraRepository.existe(datos.carrera)) throw carreraNoExiste();
     validarMatriculaPropia(datos.matricula, await buscarMatricula(actor.id, authorization));
 
     // Primero aparto el lugar y luego guardo. Al revés, podría quedar guardado

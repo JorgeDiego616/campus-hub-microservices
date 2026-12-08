@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { CARRERAS, inscripcionDesdeFormulario } from '../src/domain/inscripcion.js';
+import { inscripcionDesdeFormulario } from '../src/domain/inscripcion.js';
 
 const formulario = {
   nombre: 'Ana María', apellido: 'Núñez', matricula: '20260001', carrera: 'Software Engineering', semestre: 7
@@ -63,14 +63,6 @@ test('la matrícula debe tener de 6 a 10 dígitos', () => {
     falla({ matricula: mala }, /^Student ID must be 6 to 10 digits/);
   }
   for (const buena of ['123456', '1234567890']) assert.equal(con({ matricula: buena }).matricula, buena);
-});
-
-test('la carrera debe ser una de las seis de la lista', () => {
-  assert.equal(CARRERAS.length, 6);
-  for (const buena of CARRERAS) assert.equal(con({ carrera: buena }).carrera, buena);
-  for (const mala of ['Magia', 'Engineering', 'Ingeniería en Software', 'toString']) {
-    falla({ carrera: mala }, /^Please choose a career from the list/);
-  }
 });
 
 test('el semestre debe ser un entero del 1 al 10', () => {

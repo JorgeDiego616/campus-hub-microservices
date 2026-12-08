@@ -1,5 +1,11 @@
 import mongoose from 'mongoose';
-import { EquipoModel, EventoModel, InscripcionModel, RegistroEventoModel } from './mongoose-models.js';
+import {
+  CarreraModel,
+  EquipoModel,
+  EventoModel,
+  InscripcionModel,
+  RegistroEventoModel
+} from './mongoose-models.js';
 import { CUPO_POR_DEFECTO } from '../domain/cupo.js';
 import { RecursoNoEncontrado, ErrorDeDominio, ConflictoDeNegocio } from '../domain/errors.js'; // antes: new Error -> salía como 500
 
@@ -298,6 +304,37 @@ export function createInscripcionRepository() {
     async deleteByEquipo(equipoId) {
       const { deletedCount } = await InscripcionModel.deleteMany({ equipoId });
       return deletedCount;
+    }
+  };
+}
+
+// ==================================================
+// Carreras del formulario de inscripción
+// ==================================================
+
+// Solo regreso los nombres: el estudiante elige por nombre y la app no usa el id.
+export function createCarreraRepository() {
+  return {
+    async findAll() {
+      const docs = await CarreraModel.find({}).sort({ nombre: 1 }).collation({ locale: 'es' });
+      return docs.map((doc) => doc.nombre);
+    },
+
+    async existe(nombre) {
+      return (await CarreraModel.exists({ nombre })) !== null;
+    },
+
+    // Regresa null si ya existía una igual (lo rechazó el índice único).
+    async create(nombre) {
+      try {
+        // init espera a que el índice esté listo. Sin esto, recién prendido el
+        // servicio se podría colar una repetida.
+        await CarreraModel.init();
+        return (await CarreraModel.create({ nombre })).nombre;
+      } catch (error) {
+        if (esDuplicado(error, 'nombre')) return null;
+        throw error;
+      }
     }
   };
 }

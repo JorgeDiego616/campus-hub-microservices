@@ -13,6 +13,7 @@ import mongoose from 'mongoose';
 
 import { runtimeConfig } from './infrastructure/runtime-config.js';
 import {
+  createCarreraRepository,
   createEquipoRepository,
   createEventoRepository,
   createInscripcionRepository,
@@ -22,10 +23,10 @@ import { createRabbitPublisher } from './infrastructure/rabbitmq-event-publisher
 import { createSportsUseCases } from './application/sports-use-cases.js';
 import { createEventosUseCases } from './application/eventos-use-cases.js';
 import { createInscripcionesUseCases } from './application/inscripciones-use-cases.js';
+import { createCarrerasUseCases } from './application/carreras-use-cases.js';
 import { actorFromGatewayRequest } from './infrastructure/gateway-identity.js';
 import { createSeguridadClient } from './infrastructure/seguridad-client.js';
 import { estadoDelCupo, lugaresDelEquipo } from './domain/cupo.js';
-import { CARRERAS } from './domain/inscripcion.js';
 
 import {
   assertCanReadSports,
@@ -74,6 +75,7 @@ async function main() {
 
   const equipoRepository = createEquipoRepository();
   const inscripcionRepository = createInscripcionRepository();
+  const carreraRepository = createCarreraRepository();
 
   const eventPublisher = await createRabbitPublisher(
     runtimeConfig.rabbitMqUrl
@@ -93,11 +95,21 @@ async function main() {
   const inscripcionesUseCases = createInscripcionesUseCases({
     repositories: {
       equipoRepository,
-      inscripcionRepository
+      inscripcionRepository,
+      carreraRepository
     },
     eventPublisher,
     buscarMatricula: seguridadClient.buscarMatricula
   });
+
+  const carrerasUseCases = createCarrerasUseCases({
+    repositories: {
+      carreraRepository
+    },
+    eventPublisher
+  });
+
+  await carrerasUseCases.sembrarCarreras();
 
   // Eventos y QR van en sus propios casos de uso (eventos-use-cases.js)
   // para no revolverlos con equipos y prácticas. Comparten el publicador.
@@ -125,9 +137,9 @@ async function main() {
         return useCases.allEquipos();
       },
 
-      carrerasDeInscripcion: (_, __, { actor }) => {
+      carrerasDeInscripcion: async (_, __, { actor }) => {
         assertCanReadSports(actor);
-        return CARRERAS;
+        return carrerasUseCases.listarCarreras();
       },
 
       // Aquí solo pido sesión; si puede ver este equipo lo revisa el caso de uso.
@@ -198,6 +210,12 @@ async function main() {
       actualizarCupo: async (_, { equipoId, cupo }, { actor }) => {
         assertCanReadSports(actor);
         return useCases.actualizarCupo(actor, { equipoId, cupo });
+      },
+
+      // Los mismos que manejan los equipos: ADMIN y COORDINADOR.
+      crearCarreraDeInscripcion: async (_, { nombre }, { actor }) => {
+        assertCanManageTeams(actor);
+        return carrerasUseCases.crearCarrera(actor, nombre);
       },
 
       inscribirseEnEquipo: async (_, { equipoId, input }, { actor, authorization }) => {

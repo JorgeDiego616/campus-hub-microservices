@@ -36,6 +36,7 @@ function preparar({ cupo = 2, buscarMatricula = async () => '20260001' } = {}) {
       },
       async liberarLugar(id) { equipos.get(id).inscritos -= 1; }
     },
+    carreraRepository: { async existe(nombre) { return ['Software Engineering', 'Nursing'].includes(nombre); } },
     inscripcionRepository: {
       async findByEquipoYUsuario(equipoId, usuarioId) { return guardadas.get(`${equipoId}/${usuarioId}`) ?? null; },
       async create(datos) {
@@ -130,7 +131,22 @@ test('el índice único de Mongo es por equipo y usuario', () => {
   assert.deepEqual(unico[0], { equipoId: 1, usuarioId: 1 });
 });
 
-// ---------------- Matrícula ----------------
+// ---------------- Carrera y matrícula ----------------
+
+test('la carrera debe existir; si no, no ocupa lugar', async () => {
+  const { inscribir, equipos, guardadas } = preparar();
+
+  for (const carrera of ['Magia', 'Engineering']) {
+    await assert.rejects(
+      () => inscribir(alumno(1), 'eq-1', { carrera }),
+      (e) => e.extensions?.code === 'BAD_USER_INPUT' && /career from the list/.test(e.message)
+    );
+  }
+  assert.equal(equipos.get('eq-1').inscritos, 0);
+  assert.equal(guardadas.size, 0);
+
+  assert.equal((await inscribir(alumno(1), 'eq-1', { carrera: 'Nursing' })).carrera, 'Nursing');
+});
 
 const datosMalos = (patron) => (e) => e.extensions?.code === 'BAD_USER_INPUT' && patron.test(e.message);
 const noDisponible = (e) => e.extensions?.code === 'SERVICE_UNAVAILABLE';

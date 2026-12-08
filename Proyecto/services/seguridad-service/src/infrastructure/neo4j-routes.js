@@ -55,6 +55,7 @@ const GRAPHQL_OPERATIONS = [
   { path: 'gql:asignarEntrenador', title: 'Asignar entrenador a equipo', public: false },
   { path: 'gql:quitarEntrenador', title: 'Quitar entrenador de equipo', public: false },
   { path: 'gql:actualizarCupo', title: 'Actualizar cupo de equipo', public: false },
+  { path: 'gql:crearCarreraDeInscripcion', title: 'Crear carrera de inscripción', public: false },
   { path: 'gql:inscribirseEnEquipo', title: 'Inscribirse en equipo', public: false },
   { path: 'gql:darseDeBajaDeEquipo', title: 'Darse de baja de equipo', public: false },
   { path: 'gql:registrarPractica', title: 'Registrar práctica', public: false },
@@ -105,6 +106,7 @@ const GRAPHQL_ACCESS = [
   { role: 'COORDINADOR', path: 'gql:eliminarEquipo' },
   { role: 'COORDINADOR', path: 'gql:asignarEntrenador' },
   { role: 'COORDINADOR', path: 'gql:quitarEntrenador' },
+  { role: 'COORDINADOR', path: 'gql:crearCarreraDeInscripcion' },
   // Son dos porque ENTRENADOR y COORDINADOR no se heredan entre sí. Que el
   // ENTRENADOR solo toque sus equipos lo revisa deportes-service.
   { role: 'COORDINADOR', path: 'gql:actualizarCupo' },

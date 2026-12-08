@@ -10,18 +10,6 @@
 
 import { ConflictoDeNegocio, ErrorDeDominio, RecursoNoEncontrado } from './errors.js';
 
-// Las únicas carreras que salen en la lista del formulario. No uso las de
-// academico-service porque hay horarios ligados a ellas y no se pueden cambiar sin
-// afectarlos.
-export const CARRERAS = Object.freeze([
-  'Architecture',
-  'Psychology',
-  'Accounting',
-  'Civil Engineering',
-  'Mechatronics Engineering',
-  'Software Engineering'
-]);
-
 export const SEMESTRE_MINIMO = 1;
 export const SEMESTRE_MAXIMO = 10;
 
@@ -38,7 +26,7 @@ const PATRON_MATRICULA = /^\d{6,10}$/;
 // Quita los espacios de las orillas y los repetidos ("  Ana   María " -> "Ana María").
 // normalize junta la letra con su acento, porque algunos teclados los mandan
 // separados y "José" no pasaría como puras letras.
-function limpiarTexto(valor, campo) {
+export function limpiarTexto(valor, campo) {
   const limpio = typeof valor === 'string'
     ? valor.normalize('NFC').trim().replace(/\s+/g, ' ')
     : '';
@@ -70,15 +58,6 @@ function validarMatricula(valor) {
   return matricula;
 }
 
-function validarCarrera(valor) {
-  const carrera = limpiarTexto(valor, 'Career');
-
-  if (!CARRERAS.includes(carrera)) {
-    throw new ErrorDeDominio('Please choose a career from the list.');
-  }
-  return carrera;
-}
-
 function validarSemestre(semestre) {
   if (!Number.isInteger(semestre) || semestre < SEMESTRE_MINIMO || semestre > SEMESTRE_MAXIMO) {
     throw new ErrorDeDominio(
@@ -90,6 +69,10 @@ function validarSemestre(semestre) {
 
 export function yaInscrito() {
   return new ConflictoDeNegocio('You are already enrolled in this team.');
+}
+
+export function carreraNoExiste() {
+  return new ErrorDeDominio('Please choose a career from the list.');
 }
 
 export function noInscrito() {
@@ -104,14 +87,14 @@ export function validarMatriculaPropia(matricula, matriculaDeLaCuenta) {
 }
 
 // Regresa los datos ya limpios, o lanza el error del primer campo que esté mal.
-// Que la matrícula sea la del estudiante se revisa aparte (validarMatriculaPropia),
-// porque hay que preguntárselo a seguridad-service.
+// Que la carrera exista y que la matrícula sea la del estudiante se revisa después,
+// porque una hay que buscarla en la base y la otra preguntarla a seguridad-service.
 export function inscripcionDesdeFormulario({ nombre, apellido, matricula, carrera, semestre } = {}) {
   return {
     nombre: validarNombre(nombre, 'First name'),
     apellido: validarNombre(apellido, 'Last name'),
     matricula: validarMatricula(matricula),
-    carrera: validarCarrera(carrera),
+    carrera: limpiarTexto(carrera, 'Career'),
     semestre: validarSemestre(semestre)
   };
 }
