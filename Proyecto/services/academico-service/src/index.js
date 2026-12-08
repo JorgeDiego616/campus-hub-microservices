@@ -7,10 +7,12 @@ import { startStandaloneServer } from '@apollo/server/standalone';
 import { buildSubgraphSchema } from '@apollo/subgraph';
 import { parse } from 'graphql';
 import { AcademicUseCases } from './application/academic-use-cases.js';
+import { PlanesUseCases } from './application/planes-use-cases.js';
 import { connectMongo } from './infrastructure/mongo-connection.js';
 import { createMongooseRepositories } from './infrastructure/mongoose-repositories.js';
 import { RabbitMqEventPublisher } from './infrastructure/rabbitmq-event-publisher.js';
 import { createCache } from './infrastructure/redis-cache.js';
+import { createSeguridadClient } from './infrastructure/seguridad-client.js';
 import { actorFromGatewayRequest } from './infrastructure/gateway-identity.js';
 import { runtimeConfig } from './infrastructure/runtime-config.js';
 
@@ -21,8 +23,13 @@ const resolvers = {
   Query: {
     carreras: (_, __, { useCases }) => useCases.listarCarreras(),
     catalogoCarreras: (_, __, { useCases }) => useCases.catalogoCarreras(),
+    carrerasDeAlumnos: (_, __, { actor, useCases }) => useCases.carrerasDeAlumnos(actor),
     materias: (_, __, { useCases }) => useCases.listarMaterias(),
     periodos: (_, __, { useCases }) => useCases.listarPeriodos(),
+    planesAcademicos: (_, { periodoId }, { actor, planes }) => planes.planes(actor, periodoId),
+    planAcademico: (_, { id }, { actor, planes }) => planes.plan(actor, id),
+    horarioDeCarrera: (_, args, { actor, planes }) => planes.horarioDeCarrera(actor, args),
+    limiteMaterias: (_, __, { actor, planes }) => planes.limite(actor),
     perfilAcademico: (_, { usuarioId }, { actor, useCases }) => useCases.perfilAcademico(actor, usuarioId),
     asignaciones: (_, { periodoId }, { actor, useCases }) => useCases.asignaciones(actor, periodoId),
     inscripciones: (_, { alumnoId }, { actor, useCases }) => useCases.inscripciones(actor, alumnoId),
@@ -36,7 +43,15 @@ const resolvers = {
   Mutation: {
     crearCarrera: (_, { input }, { actor, useCases }) => useCases.crearCarrera(actor, input),
     crearMateria: (_, { input }, { actor, useCases }) => useCases.crearMateria(actor, input),
+    crearPlanAcademico: (_, { input }, { actor, planes }) => planes.crearPlan(actor, input),
+    actualizarPlanAcademico: (_, { id, input }, { actor, planes }) => planes.actualizarPlan(actor, id, input),
+    eliminarPlanAcademico: (_, { id }, { actor, planes }) => planes.eliminarPlan(actor, id),
+    agregarMateriaAPlan: (_, { planId, input }, { actor, planes, authorization }) => planes.agregarMateria(actor, planId, input, authorization),
+    actualizarMateriaDePlan: (_, { id, input }, { actor, planes, authorization }) => planes.actualizarMateria(actor, id, input, authorization),
+    quitarMateriaDePlan: (_, { id }, { actor, planes }) => planes.quitarMateria(actor, id),
+    actualizarLimiteMaterias: (_, { limite }, { actor, planes }) => planes.actualizarLimite(actor, limite),
     crearPeriodo: (_, { input }, { actor, useCases }) => useCases.crearPeriodo(actor, input),
+    asignarCarrera: (_, args, { actor, useCases, authorization }) => useCases.asignarCarrera(actor, args, authorization),
     guardarPerfilAcademico: (_, { input }, { actor, useCases }) => useCases.crearPerfil(actor, input),
     crearAsignacionMateria: (_, { input }, { actor, useCases }) => useCases.crearAsignacion(actor, input),
     inscribirAlumno: (_, { input }, { actor, useCases }) => useCases.inscribir(actor, input),
@@ -60,10 +75,13 @@ async function main() {
   const eventPublisher = new RabbitMqEventPublisher(runtimeConfig.rabbitMqUrl);
   try { await eventPublisher.connect(); } catch (error) { console.warn(`RabbitMQ no disponible; los eventos de auditoría no se publicarán: ${error.message}`); }
   const cache = createCache(runtimeConfig.redisUrl);
-  const useCases = new AcademicUseCases({ repositories: createMongooseRepositories(), eventPublisher, cache, horarioTtlSeconds: runtimeConfig.horarioTtlSeconds });
+  const { buscarEstudiante, buscarProfesor } = createSeguridadClient({ url: runtimeConfig.seguridadUrl });
+  const repositories = createMongooseRepositories();
+  const useCases = new AcademicUseCases({ buscarEstudiante, repositories, eventPublisher, cache, horarioTtlSeconds: runtimeConfig.horarioTtlSeconds });
+  const planes = new PlanesUseCases({ repositories, eventPublisher, buscarProfesor, invalidarHorarios: (asignacion) => useCases.invalidarHorariosDeAsignacion(asignacion) });
   await useCases.sembrarCarreras();
   const server = new ApolloServer({ schema: buildSubgraphSchema([{ typeDefs, resolvers }]) });
-  const { url } = await startStandaloneServer(server, { listen: { port: runtimeConfig.port }, context: async ({ req }) => ({ actor: actorFromGatewayRequest(req, runtimeConfig.jwtSecret), useCases }) });
+  const { url } = await startStandaloneServer(server, { listen: { port: runtimeConfig.port }, context: async ({ req }) => ({ actor: actorFromGatewayRequest(req, runtimeConfig.jwtSecret), authorization: req.headers.authorization, useCases, planes }) });
   console.log(`Subgrafo Académico levantado en ${url}`);
 }
 

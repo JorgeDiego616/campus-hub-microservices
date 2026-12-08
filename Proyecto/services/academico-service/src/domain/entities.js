@@ -38,21 +38,30 @@ export class Carrera {
   }
 }
 
+// Parecido al de las carreras, pero aquí sí valen números y otros signos, como en
+// "Calculus 2", "C++" o "Operating Systems: Lab". Debe empezar con una letra.
+const PATRON_MATERIA = /^\p{L}[\p{L}\d .,:&()+#/'’-]*$/u;
+
 export class Materia {
   constructor({ nombre, creditos }) {
-    if (!nombre?.trim()) throw new ErrorDeDominio('El nombre de la materia es obligatorio.');
-    if (!Number.isFinite(creditos) || creditos < 0) throw new ErrorDeDominio('Los créditos deben ser un número no negativo.');
-    Object.assign(this, { nombre: nombre.trim(), creditos });
+    const limpio = typeof nombre === 'string' ? nombre.normalize('NFC').trim().replace(/\s+/g, ' ') : '';
+
+    if (!limpio) throw new ErrorDeDominio('Subject name is required.');
+    if (limpio.length < 2 || limpio.length > 80) throw new ErrorDeDominio('Subject name must be between 2 and 80 characters.');
+    if (!PATRON_MATERIA.test(limpio)) throw new ErrorDeDominio('Subject name has characters that are not allowed.');
+    if (!Number.isFinite(creditos) || creditos < 0) throw new ErrorDeDominio('Credits must be 0 or more.');
+    Object.assign(this, { nombre: limpio, creditos });
   }
 }
 
 export class Periodo {
   constructor({ nombre, fechaInicio, fechaFin }) {
-    if (!nombre?.trim()) throw new ErrorDeDominio('El nombre del periodo es obligatorio.');
+    if (!nombre?.trim()) throw new ErrorDeDominio('Period name is required.');
+    if (nombre.trim().length > 60) throw new ErrorDeDominio('Period name must be 60 characters or less.');
     this.fechaInicio = new Date(fechaInicio);
     this.fechaFin = new Date(fechaFin);
     if (Number.isNaN(this.fechaInicio.valueOf()) || Number.isNaN(this.fechaFin.valueOf()) || this.fechaFin < this.fechaInicio) {
-      throw new ErrorDeDominio('El rango de fechas del periodo no es válido.');
+      throw new ErrorDeDominio('The end date must be after the start date.');
     }
     this.nombre = nombre.trim();
   }

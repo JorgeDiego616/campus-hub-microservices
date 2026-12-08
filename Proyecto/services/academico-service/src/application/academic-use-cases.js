@@ -15,8 +15,11 @@ import {
 import { DIAS_SEMANA, SesionHorario } from '../domain/horario.js';
 import {
   assertCanAccessStudent,
+  assertCanAssignCareer,
   assertCanManageCareers,
   assertCanManageCatalog,
+  assertCanManagePeriods,
+  assertCanManageSubjects,
   assertCanRegisterHours,
   assertCanRegisterScholarshipHours,
   assertProfessorOwnsAssignment,
@@ -24,15 +27,17 @@ import {
   requireActor,
   Roles
 } from '../domain/authorization.js';
-import { ConflictoDeNegocio, ErrorDeDominio } from '../domain/errors.js';
+import { ConflictoDeNegocio, ErrorDeDominio, RecursoNoEncontrado } from '../domain/errors.js';
 
 // Caché vacía por si no se inyecta ninguna (el sistema funciona igual, sin caché)
 const CACHE_VACIA = { get: async () => null, set: async () => {}, del: async () => {} };
 
 export class AcademicUseCases {
-  constructor({ repositories, eventPublisher, cache = CACHE_VACIA, horarioTtlSeconds = 86400 }) {
+  // buscarEstudiante(id, authorization) -> estudiante o null (seguridad-client.js)
+  constructor({ repositories, eventPublisher, buscarEstudiante, cache = CACHE_VACIA, horarioTtlSeconds = 86400 }) {
     this.repositories = repositories;
     this.eventPublisher = eventPublisher;
+    this.buscarEstudiante = buscarEstudiante;
     this.cache = cache;
     this.horarioTtlSeconds = horarioTtlSeconds;
     this._cacheLocks = new Map();
@@ -78,17 +83,43 @@ export class AcademicUseCases {
   listarCarreras() { return this.repositories.carreras.findAll(); }
 
   async crearMateria(actor, input) {
-    assertCanManageCatalog(actor);
+    assertCanManageSubjects(actor);
     const materia = new Materia(input);
-    return this.repositories.materias.create(materia);
+    const result = await this.repositories.materias.crearSinRepetir(materia);
+    if (!result) throw new ConflictoDeNegocio('That subject already exists.');
+
+    await this.publish('MATERIA_CREADA', {
+      usuario_id: actor.id,
+      ip_origen: actor.ip_origen || 'UNKNOWN',
+      jti: actor.jti,
+      severidad: 'INFO',
+      operacion: 'crearMateria',
+      metadata: { rol: actor.rol },
+      id: result.id,
+      nombre: result.nombre
+    });
+    return result;
   }
 
   listarMaterias() { return this.repositories.materias.findAll(); }
 
   async crearPeriodo(actor, input) {
-    assertCanManageCatalog(actor);
+    assertCanManagePeriods(actor);
     const periodo = new Periodo(input);
-    return this.repositories.periodos.create(periodo);
+    const result = await this.repositories.periodos.crearSinRepetir(periodo);
+    if (!result) throw new ConflictoDeNegocio('That period already exists.');
+
+    await this.publish('PERIODO_CREADO', {
+      usuario_id: actor.id,
+      ip_origen: actor.ip_origen || 'UNKNOWN',
+      jti: actor.jti,
+      severidad: 'INFO',
+      operacion: 'crearPeriodo',
+      metadata: { rol: actor.rol },
+      id: result.id,
+      nombre: result.nombre
+    });
+    return result;
   }
 
   listarPeriodos() { return this.repositories.periodos.findAll(); }
@@ -98,6 +129,47 @@ export class AcademicUseCases {
     const perfil = new PerfilAcademico(input);
     await this.repositories.carreras.requireById(perfil.carreraId);
     return this.repositories.perfiles.upsertByUser(perfil);
+  }
+
+  async asignarCarrera(actor, { alumnoId, carreraId }, authorization) {
+    assertCanAssignCareer(actor);
+
+    // Solo las del catálogo: las viejas ya no se ofrecen.
+    const carrera = (await this.catalogoCarreras()).find(({ id }) => id === carreraId);
+    if (!carrera) throw new RecursoNoEncontrado('That career does not exist.');
+
+    const estudiante = await this.buscarEstudiante(alumnoId, authorization);
+    if (!estudiante) throw new RecursoNoEncontrado('That student does not exist.');
+
+    const anterior = await this.repositories.perfiles.findByUser(estudiante.id);
+    await this.repositories.perfiles.asignarCarrera(estudiante.id, carrera.id);
+
+    await this.publish('CARRERA_ASIGNADA', {
+      usuario_id: actor.id,
+      ip_origen: actor.ip_origen || 'UNKNOWN',
+      jti: actor.jti,
+      severidad: 'INFO',
+      operacion: 'asignarCarrera',
+      metadata: {
+        rol: actor.rol,
+        alumno_id: estudiante.id,
+        carrera_anterior: anterior ? String(anterior.carreraId) : null,
+        carrera_nueva: carrera.id
+      }
+    });
+    return { alumnoId: estudiante.id, carrera };
+  }
+
+  // Busco todas las carreras de una vez, en vez de hacer una consulta por alumno.
+  async carrerasDeAlumnos(actor) {
+    assertCanAssignCareer(actor);
+    const perfiles = await this.repositories.perfiles.findAll();
+    const carreras = await this.listarCarreras();
+    const porId = new Map(carreras.map((carrera) => [carrera.id, carrera]));
+
+    return perfiles
+      .map((perfil) => ({ alumnoId: String(perfil.usuarioId), carrera: porId.get(String(perfil.carreraId)) }))
+      .filter(({ carrera }) => carrera);
   }
 
   async perfilAcademico(actor, usuarioId) {
@@ -314,10 +386,17 @@ export class AcademicUseCases {
     }
   }
 
+  // Las clases de un plan se cambian desde el plan; por aquí se brincarían sus reglas
+  // (por ejemplo, que no se crucen las clases de una carrera).
+  asegurarFueraDePlan(asignacion) {
+    if (asignacion.planId) throw new ConflictoDeNegocio('This class belongs to an academic plan. Edit it from the plan.');
+  }
+
   async crearSesionHorario(actor, input) {
     assertCanManageCatalog(actor);
     const sesion = new SesionHorario(input);
     const asignacion = await this.repositories.asignaciones.requireById(sesion.asignacionMateriaId);
+    this.asegurarFueraDePlan(asignacion);
     await Promise.all(sesion.carreraIds.map((carreraId) => this.repositories.carreras.requireById(carreraId)));
     await this.asegurarSinConflictos(sesion, asignacion);
 
@@ -330,10 +409,12 @@ export class AcademicUseCases {
   async actualizarSesionHorario(actor, id, input) {
     assertCanManageCatalog(actor);
     const existente = await this.repositories.horarios.requireById(id);
+    this.asegurarFueraDePlan(await this.repositories.asignaciones.requireById(existente.asignacionMateriaId));
     const cambios = Object.fromEntries(Object.entries(input).filter(([, valor]) => valor !== undefined));
     const sesion = new SesionHorario({ ...existente, ...cambios });
 
     const asignacion = await this.repositories.asignaciones.requireById(sesion.asignacionMateriaId);
+    this.asegurarFueraDePlan(asignacion); // por si la quieren mover a una de un plan
     await Promise.all(sesion.carreraIds.map((carreraId) => this.repositories.carreras.requireById(carreraId)));
     await this.asegurarSinConflictos(sesion, asignacion, id);
 
@@ -349,8 +430,11 @@ export class AcademicUseCases {
 
   async eliminarSesionHorario(actor, id) {
     assertCanManageCatalog(actor);
+    const existente = await this.repositories.horarios.requireById(id);
+    const asignacion = await this.repositories.asignaciones.requireById(existente.asignacionMateriaId);
+    this.asegurarFueraDePlan(asignacion);
+
     const eliminada = await this.repositories.horarios.delete(id);
-    const asignacion = await this.repositories.asignaciones.requireById(eliminada.asignacionMateriaId);
     await this.invalidarHorariosDeAsignacion(asignacion);
     await this.publish('SESION_HORARIO_ELIMINADA', { id: eliminada.id, asignacionMateriaId: eliminada.asignacionMateriaId });
     return true;

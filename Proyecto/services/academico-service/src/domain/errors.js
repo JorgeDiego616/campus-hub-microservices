@@ -37,3 +37,11 @@ export class ConflictoDeNegocio extends GraphQLError {
     this.name = 'ConflictoDeNegocio';
   }
 }
+
+// Otro de nuestros servicios no contestó. Es el mismo código que ya usa deportes-service.
+export class ServicioNoDisponible extends GraphQLError {
+  constructor(mensaje) {
+    super(mensaje, { extensions: { code: 'SERVICE_UNAVAILABLE' } });
+    this.name = 'ServicioNoDisponible';
+  }
+}

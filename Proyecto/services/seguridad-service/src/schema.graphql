@@ -9,6 +9,18 @@ type Entrenador {
   nombre: String!
 }
 
+type Profesor {
+  id: ID!
+  nombre: String!
+}
+
+# nombre es el completo. Sin email: para asignar carrera no hace falta.
+type Estudiante {
+  id: ID!
+  matricula: String!
+  nombre: String!
+}
+
 type MenuNode {
   id: ID!
   title: String!
@@ -23,6 +35,12 @@ extend type Query {
   roles: [Rol!]!
   # Para la lista de la app donde se elige al entrenador de un equipo.
   entrenadores: [Entrenador!]!
+  # Para elegir quién da una materia en un plan académico. Solo los activos.
+  profesores: [Profesor!]!
+  # null si no existe, si está dado de baja o si no es ESTUDIANTE.
+  estudiante(id: ID!): Estudiante
+  # Los activos, por orden alfabético.
+  estudiantes: [Estudiante!]!
   validarAccesoRuta(path: String!): Boolean!
   menuUsuario: [MenuNode!]!
 }

@@ -46,7 +46,9 @@ import {
   requireActor,
   assertPuedeVerUsuario,
   assertPuedeListarUsuarios,
-  assertPuedeVerEntrenadores
+  assertPuedeVerEntrenadores,
+  assertPuedeVerEstudiantes,
+  assertPuedeVerProfesores
 } from './domain/authorization.js';
 
 import { ensureRbacConstraints } from './infrastructure/neo4j-constraints.js';
@@ -194,6 +196,11 @@ function enmascararCorreo(correo) {
   return `${enmascarada}@${dominio}`;
 }
 
+// Sin email: ver el tipo Estudiante en schema.graphql.
+function aEstudiante(doc) {
+  return { id: doc._id.toString(), matricula: doc.matricula, nombre: nombreCompleto(doc) };
+}
+
 function aDTO(doc) {
   return {
     id: doc._id,
@@ -252,6 +259,37 @@ const resolvers = {
 
       // Con apellido, para no confundir a dos entrenadores que se llamen igual.
       return docs.map((doc) => ({ id: doc._id.toString(), nombre: nombreCompleto(doc) }));
+    },
+
+    profesores: async (_, __, context) => {
+      assertPuedeVerProfesores(context.currentUser);
+
+      const docs = await UsuarioModel.find({ rol: 'PROFESOR', activo: true })
+        .sort({ nombre: 1, apellido: 1 })
+        .collation({ locale: 'es' });
+
+      return docs.map((doc) => ({ id: doc._id.toString(), nombre: nombreCompleto(doc) }));
+    },
+
+    // La usa académico para revisar a quién le asignan carrera.
+    estudiante: async (_, { id }, context) => {
+      assertPuedeVerEstudiantes(context.currentUser);
+
+      if (!mongoose.isValidObjectId(id)) return null;
+
+      const doc = await UsuarioModel.findOne({ _id: id, rol: 'ESTUDIANTE', activo: true });
+      return doc ? aEstudiante(doc) : null;
+    },
+
+    // Para la lista de la app. collation ordena bien los acentos ("Álvaro" con la A).
+    estudiantes: async (_, __, context) => {
+      assertPuedeVerEstudiantes(context.currentUser);
+
+      const docs = await UsuarioModel.find({ rol: 'ESTUDIANTE', activo: true })
+        .sort({ nombre: 1, apellido: 1 })
+        .collation({ locale: 'es' });
+
+      return docs.map(aEstudiante);
     },
 
     // Lista de roles con caché en Redis (5 minutos).

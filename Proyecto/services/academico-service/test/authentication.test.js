@@ -72,7 +72,7 @@ test('acepta un rol dinámico autenticado, sin conceder permisos ADMIN', async (
     }
   }, testSecret);
   const useCases = new AcademicUseCases({
-    repositories: { materias: { async create() {} } },
+    repositories: { asignaciones: { async create() {} } },
     eventPublisher: { async publish() {} }
   });
 
@@ -83,7 +83,7 @@ test('acepta un rol dinámico autenticado, sin conceder permisos ADMIN', async (
     jti: 'sesion-dinamica'
   });
   await assert.rejects(
-    () => useCases.crearMateria(actor, { nombre: 'Física', creditos: 8 }),
+    () => useCases.crearAsignacion(actor, { materiaId: 'm', profesorId: 'p', periodoId: 'x', grupo: 'A' }),
     /Solo ADMIN/
   );
 });
@@ -94,7 +94,7 @@ test('crearMateria permite el actor ADMIN validado y conserva autorización por 
   const useCases = new AcademicUseCases({
     repositories: {
       materias: {
-        async create(materia) {
+        async crearSinRepetir(materia) {
           created.push(materia);
           return { id: 'materia-1', ...materia };
         }
@@ -119,6 +119,6 @@ test('crearMateria permite el actor ADMIN validado y conserva autorización por 
       nombre: 'Física',
       creditos: 8
     }),
-    /Solo ADMIN/
+    /Only an ADMIN or COORDINADOR/
   );
 });

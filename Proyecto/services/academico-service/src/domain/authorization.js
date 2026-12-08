@@ -45,12 +45,42 @@ export function assertCanManageCatalog(actor) {
   if (actor.rol !== Roles.ADMIN) throw forbidden('Solo ADMIN puede administrar catálogos académicos.');
 }
 
-// Las carreras también las puede crear el COORDINADOR; los demás catálogos
-// (materias, periodos...) siguen siendo solo de ADMIN.
+// Las carreras, las materias y los periodos también los puede crear el COORDINADOR; lo
+// demás (asignaciones, horarios sueltos...) sigue siendo solo de ADMIN.
 export function assertCanManageCareers(actor) {
   requireActor(actor);
   if (actor.rol !== Roles.ADMIN && actor.rol !== Roles.COORDINADOR) {
     throw forbidden('Only an ADMIN or COORDINADOR can create careers.');
+  }
+}
+
+export function assertCanManageSubjects(actor) {
+  requireActor(actor);
+  if (actor.rol !== Roles.ADMIN && actor.rol !== Roles.COORDINADOR) {
+    throw forbidden('Only an ADMIN or COORDINADOR can create subjects.');
+  }
+}
+
+export function assertCanManagePeriods(actor) {
+  requireActor(actor);
+  if (actor.rol !== Roles.ADMIN && actor.rol !== Roles.COORDINADOR) {
+    throw forbidden('Only an ADMIN or COORDINADOR can create periods.');
+  }
+}
+
+// Crear, editar y borrar planes, y cambiar el límite de materias.
+export function assertCanManagePlans(actor) {
+  requireActor(actor);
+  if (actor.rol !== Roles.ADMIN && actor.rol !== Roles.COORDINADOR) {
+    throw forbidden('Only an ADMIN or COORDINADOR can manage academic plans.');
+  }
+}
+
+// El alumno no se asigna su propia carrera.
+export function assertCanAssignCareer(actor) {
+  requireActor(actor);
+  if (actor.rol !== Roles.ADMIN && actor.rol !== Roles.COORDINADOR) {
+    throw forbidden('Only an ADMIN or COORDINADOR can assign careers.');
   }
 }
 

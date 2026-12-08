@@ -62,7 +62,15 @@ const GRAPHQL_OPERATIONS = [
   { path: 'gql:activarEspacio', title: 'Activar espacio', public: false },
   { path: 'gql:desactivarEspacio', title: 'Desactivar espacio', public: false },
   { path: 'gql:crearCarrera', title: 'Crear carrera', public: false },
+  { path: 'gql:asignarCarrera', title: 'Asignar carrera a un alumno', public: false },
   { path: 'gql:crearMateria', title: 'Crear materia', public: false },
+  { path: 'gql:crearPlanAcademico', title: 'Crear plan académico', public: false },
+  { path: 'gql:actualizarPlanAcademico', title: 'Actualizar plan académico', public: false },
+  { path: 'gql:eliminarPlanAcademico', title: 'Eliminar plan académico', public: false },
+  { path: 'gql:agregarMateriaAPlan', title: 'Agregar materia a un plan', public: false },
+  { path: 'gql:actualizarMateriaDePlan', title: 'Actualizar materia de un plan', public: false },
+  { path: 'gql:quitarMateriaDePlan', title: 'Quitar materia de un plan', public: false },
+  { path: 'gql:actualizarLimiteMaterias', title: 'Cambiar el límite de materias', public: false },
   { path: 'gql:crearPeriodo', title: 'Crear periodo', public: false },
   { path: 'gql:crearAsignacionMateria', title: 'Asignar materia', public: false },
   { path: 'gql:crearSesionHorario', title: 'Crear sesión de horario', public: false },
@@ -91,8 +99,6 @@ const GRAPHQL_ACCESS = [
   { role: 'ADMIN', path: 'gql:crearEspacio' },
   { role: 'ADMIN', path: 'gql:activarEspacio' },
   { role: 'ADMIN', path: 'gql:desactivarEspacio' },
-  { role: 'ADMIN', path: 'gql:crearMateria' },
-  { role: 'ADMIN', path: 'gql:crearPeriodo' },
   { role: 'ADMIN', path: 'gql:crearAsignacionMateria' },
   { role: 'ADMIN', path: 'gql:crearSesionHorario' },
   { role: 'ADMIN', path: 'gql:actualizarSesionHorario' },
@@ -105,6 +111,16 @@ const GRAPHQL_ACCESS = [
   { role: 'COORDINADOR', path: 'gql:asignarEntrenador' },
   { role: 'COORDINADOR', path: 'gql:quitarEntrenador' },
   { role: 'COORDINADOR', path: 'gql:crearCarrera' },
+  { role: 'COORDINADOR', path: 'gql:asignarCarrera' },
+  { role: 'COORDINADOR', path: 'gql:crearMateria' },
+  { role: 'COORDINADOR', path: 'gql:crearPeriodo' },
+  { role: 'COORDINADOR', path: 'gql:crearPlanAcademico' },
+  { role: 'COORDINADOR', path: 'gql:actualizarPlanAcademico' },
+  { role: 'COORDINADOR', path: 'gql:eliminarPlanAcademico' },
+  { role: 'COORDINADOR', path: 'gql:agregarMateriaAPlan' },
+  { role: 'COORDINADOR', path: 'gql:actualizarMateriaDePlan' },
+  { role: 'COORDINADOR', path: 'gql:quitarMateriaDePlan' },
+  { role: 'COORDINADOR', path: 'gql:actualizarLimiteMaterias' },
   // Son dos porque ENTRENADOR y COORDINADOR no se heredan entre sí. Que el
   // ENTRENADOR solo toque sus equipos lo revisa deportes-service.
   { role: 'COORDINADOR', path: 'gql:actualizarCupo' },
@@ -117,7 +133,8 @@ const GRAPHQL_ACCESS = [
   { role: 'PROFESOR', path: 'gql:registrarFalta' },
   { role: 'PROFESOR', path: 'gql:registrarExamen' },
   { role: 'ESTUDIANTE', path: 'gql:inscribirAlumno' },
-  { role: 'ESTUDIANTE', path: 'gql:guardarPerfilAcademico' },
+  // Era de ESTUDIANTE, pero académico ya solo se lo permitía al ADMIN.
+  { role: 'ADMIN', path: 'gql:guardarPerfilAcademico' },
   { role: 'ESTUDIANTE', path: 'gql:registrarHorasComplementarias' },
   // BECARIO = coordinador de becas: él registra las horas de los estudiantes
   // becarios. El estudiante no se las registra solo. ADMIN lo hereda.
@@ -140,7 +157,8 @@ const GRAPHQL_ACCESS = [
 // el MERGE solo agrega, así que en un Neo4j que ya existía (mi PC o la VM)
 // la relación vieja seguiría ahí y el rol conservaría el permiso.
 const REVOKED_ACCESS = [
-  { role: 'ENTRENADOR', path: 'gql:registrarEquipo' }
+  { role: 'ENTRENADOR', path: 'gql:registrarEquipo' },
+  { role: 'ESTUDIANTE', path: 'gql:guardarPerfilAcademico' }
 ];
 
 export async function seedRoutesAndAccess(driver) {

@@ -1,6 +1,8 @@
 import { ErrorHttp, leerCuerpoJson, responderJson } from './servidor-http.js';
+import { OPERACIONES_ALUMNOS, RUTAS_ALUMNOS } from './rest-alumnos.js';
 import { OPERACIONES_EQUIPOS, RUTAS_EQUIPOS } from './rest-equipos.js';
 import { OPERACIONES_INSCRIPCIONES, RUTAS_INSCRIPCIONES } from './rest-inscripciones.js';
+import { OPERACIONES_PLANES, RUTAS_PLANES } from './rest-planes.js';
 
 // Adaptador REST para el módulo de eventos/QR de la app Android.
 //
@@ -21,8 +23,9 @@ import { OPERACIONES_INSCRIPCIONES, RUTAS_INSCRIPCIONES } from './rest-inscripci
 //   GET  /events/{id}/registrations   -                 -> [RegistrationResponse]
 //   POST /registrations               RegistrationRequest -> RegistrationResponse
 //
-// Las rutas de equipos (/teams y /coaches) están en rest-equipos.js, y las de
-// inscripciones y carreras en rest-inscripciones.js; aquí solo las sumo a la lista para
+// Las rutas de equipos (/teams y /coaches) están en rest-equipos.js, las de
+// inscripciones y carreras en rest-inscripciones.js, las de alumnos en
+// rest-alumnos.js y las de planes académicos en rest-planes.js; aquí solo las sumo a la lista para
 // que las atienda el mismo manejador.
 
 // ---------------- Catálogos app <-> GraphQL ----------------
@@ -69,6 +72,8 @@ const CAMPOS_REGISTRO = 'id eventoId nombreAsistente emailAsistente qrToken esta
 const OPERACIONES = Object.freeze({
   ...OPERACIONES_EQUIPOS,
   ...OPERACIONES_INSCRIPCIONES,
+  ...OPERACIONES_ALUMNOS,
+  ...OPERACIONES_PLANES,
   crearQR: `
     mutation CrearQR($input: CrearQRInput!) {
       crearQR(input: $input) {
@@ -313,7 +318,9 @@ const RUTAS = [
     status: 201
   },
   ...RUTAS_EQUIPOS,
-  ...RUTAS_INSCRIPCIONES
+  ...RUTAS_INSCRIPCIONES,
+  ...RUTAS_ALUMNOS,
+  ...RUTAS_PLANES
 ];
 
 // Métodos que traen JSON en el cuerpo. Antes solo era POST; agregué PUT para
@@ -386,7 +393,9 @@ export function crearManejadorRest({ ejecutarOperacion, construirContexto }) {
       const cuerpo = METODOS_CON_CUERPO.includes(definicion.metodo)
         ? await leerCuerpoJson(req, { exigirJson: true })
         : undefined;
-      variables = definicion.variables(params, cuerpo);
+      // Lo que va después del "?" en la URL; solo lo usan algunas rutas.
+      const consulta = new URL(req.url ?? '/', 'http://localhost').searchParams;
+      variables = definicion.variables(params, cuerpo, consulta);
     } catch (error) {
       if (!(error instanceof ErrorHttp)) throw error;
       responderError(res, error.status, error.codigo, error.message);
