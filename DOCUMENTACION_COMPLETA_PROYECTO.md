@@ -24,7 +24,7 @@
 - Eventos reales en el código:
   - Seguridad: `USER_REGISTERED`, `LOGIN_SUCCESS`, `LOGIN_FAILED`, `USUARIO_LOGOUT`, `ROL_CREADO`, `ROLE_CHANGED`
   - Gateway: `ACCESS_DENIED` (mutación bloqueada por RBAC)
-  - Académico: `CARRERA_CREADA`, `CARRERA_ASIGNADA`, `MATERIA_CREADA`, `PLAN_CREADO/ACTUALIZADO`, `MATERIA_AGREGADA_A_PLAN`, `MATERIA_DE_PLAN_ACTUALIZADA`, `MATERIA_QUITADA_DE_PLAN`, `LIMITE_MATERIAS_ACTUALIZADO`, `INSCRIPCION_CREADA`, `CALIFICACION_REGISTRADA`, `FALTA_REGISTRADA`, `EXAMEN_REGISTRADO`, `SESION_HORARIO_CREADA/ACTUALIZADA/ELIMINADA`
+  - Académico: `CARRERA_CREADA`, `CARRERA_ASIGNADA`, `MATERIA_CREADA`, `PLAN_CREADO/ACTUALIZADO/ELIMINADO`, `MATERIA_AGREGADA_A_PLAN`, `MATERIA_DE_PLAN_ACTUALIZADA`, `MATERIA_QUITADA_DE_PLAN`, `LIMITE_MATERIAS_ACTUALIZADO`, `INSCRIPCION_CREADA`, `CALIFICACION_REGISTRADA`, `FALTA_REGISTRADA`, `EXAMEN_REGISTRADO`, `SESION_HORARIO_CREADA/ACTUALIZADA/ELIMINADA`
   - Deportes: `EQUIPO_REGISTRADO`, `PRACTICA_REGISTRADA`
   - Mapa: `ESPACIO_CREADO`, `ESPACIO_DESACTIVADO`, `ESPACIO_ACTIVADO`
 
@@ -91,7 +91,7 @@ rabbitmq:     5673/15673  (guest/guest)
 |------------|------------|
 | Públicas (`public: true`) | `login`, `registrarUsuario`, `logout` |
 | ADMIN | `crearRol`, `cambiarRolUsuario`, `crearEspacio`, `activarEspacio`, `desactivarEspacio`, `crearPeriodo`, `crearAsignacionMateria`, `crearSesionHorario`, `actualizarSesionHorario`, `eliminarSesionHorario`, `guardarPerfilAcademico` |
-| COORDINADOR | `registrarEquipo`, `actualizarEquipo`, `eliminarEquipo`, `asignarEntrenador`, `quitarEntrenador`, `actualizarCupo`, `crearCarrera`, `asignarCarrera`, `crearMateria`, `crearPlanAcademico`, `actualizarPlanAcademico`, `agregarMateriaAPlan`, `actualizarMateriaDePlan`, `quitarMateriaDePlan`, `actualizarLimiteMaterias` (ADMIN los hereda) |
+| COORDINADOR | `registrarEquipo`, `actualizarEquipo`, `eliminarEquipo`, `asignarEntrenador`, `quitarEntrenador`, `actualizarCupo`, `crearCarrera`, `asignarCarrera`, `crearMateria`, `crearPlanAcademico`, `actualizarPlanAcademico`, `eliminarPlanAcademico`, `agregarMateriaAPlan`, `actualizarMateriaDePlan`, `quitarMateriaDePlan`, `actualizarLimiteMaterias` (ADMIN los hereda) |
 | ENTRENADOR | `registrarPractica`, `actualizarCupo` (solo de sus equipos) |
 | PROFESOR | `registrarCalificacion`, `registrarFalta`, `registrarExamen` |
 | ESTUDIANTE | `inscribirAlumno`, `registrarHorasComplementarias`, `darseDeBajaDeEquipo`, `inscribirseEnEquipo` (esta última solo ESTUDIANTE, la revisa deportes) |
@@ -285,7 +285,7 @@ extend type Mutation {
 
 ### 5.2 Académico (`academico-service/schema.graphql`)
 Ver archivo completo en `Proyecto/services/academico-service/src/schema.graphql`
-- **Queries:** carreras, materias, periodos, perfilAcademico, asignaciones, inscripciones, calificaciones, faltas, examenes, **horarios**, **miHorario**, **horarioAlumno**
+- **Queries:** carreras, materias, periodos, perfilAcademico, asignaciones, inscripciones, calificaciones, faltas, examenes, **horarios**, **miHorario**, **horarioDeCarrera**, planesAcademicos, planAcademico, limiteMaterias, **horarioAlumno**
 - **Mutations:** CRUD catálogo + inscripciones + calificaciones + faltas + examenes + horas + **crearSesionHorario / actualizarSesionHorario / eliminarSesionHorario**
 - **Type `SesionHorario`:** id, asignacionMateriaId, materia, grupo, diaSemana, dia, horaInicio, horaFin, aula, carreraIds
 

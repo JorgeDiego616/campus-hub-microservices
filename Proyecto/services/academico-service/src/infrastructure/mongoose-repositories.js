@@ -102,6 +102,7 @@ const planRepository = {
   },
   async findById(id) { return idValido(id) ? conCarreras(await PlanAcademicoModel.findById(id)) : null; },
   async create(data) { return siNoSeRepite(async () => conCarreras(await PlanAcademicoModel.create(data))); },
+  async delete(id) { await PlanAcademicoModel.findByIdAndDelete(id); },
   async update(id, data) {
     return siNoSeRepite(async () => conCarreras(
       await PlanAcademicoModel.findByIdAndUpdate(id, data, { returnDocument: 'after', runValidators: true })

@@ -10,6 +10,8 @@ type Query {
   # Los planes y el límite los ve cualquiera con sesión.
   planesAcademicos(periodoId: ID): [PlanAcademico!]!
   planAcademico(id: ID!): PlanAcademico
+  # Sin carreraId es la carrera del alumno que pregunta; sin periodoId, el periodo actual.
+  horarioDeCarrera(carreraId: ID, periodoId: ID): HorarioDeCarrera!
   # Cuántas materias puede llevar cada carrera en un periodo.
   limiteMaterias: Int!
   perfilAcademico(usuarioId: ID!): PerfilAcademico
@@ -28,9 +30,11 @@ type Mutation {
   crearCarrera(input: CarreraInput!): Carrera!
   # ADMIN y COORDINADOR.
   crearMateria(input: MateriaInput!): Materia!
-  # Estas seis son de ADMIN y COORDINADOR.
+  # Estas siete son de ADMIN y COORDINADOR.
   crearPlanAcademico(input: PlanAcademicoInput!): PlanAcademico!
   actualizarPlanAcademico(id: ID!, input: ActualizarPlanAcademicoInput!): PlanAcademico!
+  # Regresa el id del plan borrado.
+  eliminarPlanAcademico(id: ID!): ID!
   agregarMateriaAPlan(planId: ID!, input: MateriaDePlanInput!): PlanAcademico!
   # id es el de MateriaDePlan, no el de la materia.
   actualizarMateriaDePlan(id: ID!, input: ActualizarMateriaDePlanInput!): PlanAcademico!
@@ -60,6 +64,10 @@ type PlanAcademico { id: ID!, nombre: String!, periodo: Periodo!, carreras: [Car
 type MateriaDePlan { id: ID!, materia: Materia!, profesorId: ID!, profesor: String!, carreras: [Carrera!]!, bloques: [BloqueHorario!]! }
 # diaSemana va del 1 (lunes) al 7 (domingo).
 type BloqueHorario { diaSemana: Int!, horaInicio: String!, horaFin: String!, aula: String }
+# dias trae siempre de lunes a viernes; sábado y domingo solo si hay clases.
+type HorarioDeCarrera { carrera: Carrera!, periodo: Periodo!, dias: [DiaDeHorario!]! }
+type DiaDeHorario { diaSemana: Int!, clases: [ClaseDeHorario!]! }
+type ClaseDeHorario { materiaDePlanId: ID!, materia: String!, profesor: String!, horaInicio: String!, horaFin: String!, aula: String }
 type PerfilAcademico { id: ID!, usuarioId: ID!, carreraId: ID!, semestre: Int!, creditosAcumulados: Float! }
 type AsignacionMateria { id: ID!, materiaId: ID!, profesorId: ID!, periodoId: ID!, grupo: String! }
 type Inscripcion { id: ID!, alumnoId: ID!, asignacionMateriaId: ID!, estado: String! }

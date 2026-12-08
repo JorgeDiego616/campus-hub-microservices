@@ -1,5 +1,6 @@
-// Qué hace este archivo: prueba agregar, editar y quitar las materias de un plan académico, y
-// que por las operaciones viejas de horarios no se puedan brincar sus reglas.
+// Qué hace este archivo: prueba agregar, editar y quitar las materias de un plan académico,
+// borrar el plan completo y ver el horario de una carrera. También que por las operaciones
+// viejas de horarios no se puedan brincar sus reglas.
 //
 // Por qué lo creé: aquí es donde se guardan los horarios, así que reviso que nada quede a
 // medias y que los cruces y el límite se revisen contra todo el periodo.
@@ -9,6 +10,7 @@ import test from 'node:test';
 
 import { AcademicUseCases } from '../src/application/academic-use-cases.js';
 import { PlanesUseCases } from '../src/application/planes-use-cases.js';
+import { elegirPeriodo } from '../src/domain/horario-carrera.js';
 
 const coordinador = { id: 'coord-1', rol: 'COORDINADOR' };
 const conCodigo = (codigo, texto = /./) => (error) => error.extensions?.code === codigo && texto.test(error.message);
@@ -27,9 +29,12 @@ function preparar() {
       { id: 'plan-2', nombre: 'Dos', periodoId: 'p-1', carreraIds: ['soft'] },
       { id: 'plan-0', nombre: 'Pasado', periodoId: 'p-0', carreraIds: ['soft'] }
     ],
-    asignaciones: [], horarios: [], inscritos: {}, examenes: {}, fallar: null
+    asignaciones: [], horarios: [], inscritos: {}, examenes: {}, perfiles: {}, fallar: null
   };
-  const periodos = [{ id: 'p-1', fechaFin: '2027-12-31' }, { id: 'p-0', fechaFin: '2020-12-31' }];
+  const periodos = [
+    { id: 'p-1', fechaInicio: '2027-08-01', fechaFin: '2027-12-31' },
+    { id: 'p-0', fechaInicio: '2020-08-01', fechaFin: '2020-12-31' }
+  ];
   const carreras = [{ id: 'soft', nombre: 'Software' }, { id: 'civil', nombre: 'Civil' }];
   const materias = Array.from({ length: 9 }, (_, i) => ({ id: `m-${i + 1}`, nombre: `Subject ${i + 1}` }));
   const profesores = [{ id: 'prof-1', nombre: 'Luis García' }, { id: 'prof-2', nombre: 'Ana Ruiz' }];
@@ -39,15 +44,21 @@ function preparar() {
   const porId = (lista) => async (id) => lista.find((item) => item.id === id) ?? null;
 
   const repositories = {
-    planes: { findById: porId(base.planes) },
-    periodos: { findById: porId(periodos), findByIds: porIds(periodos) },
-    carreras: { findByIds: porIds(carreras) },
+    planes: {
+      findById: porId(base.planes),
+      async delete(id) { base.planes.splice(base.planes.findIndex((p) => p.id === id), 1); }
+    },
+    perfiles: { async findByUser(id) { return base.perfiles[id] ?? null; } },
+    periodos: { findById: porId(periodos), findByIds: porIds(periodos), async findAll() { return periodos; } },
+    carreras: { findById: porId(carreras), findByIds: porIds(carreras) },
     materias: { findById: porId(materias), findByIds: porIds(materias) },
     ajustes: { async leerLimite() { return null; } },
     inscripciones: { async findAlumnoIdsByAsignacion(id) { return base.inscritos[id] ?? []; } },
     examenes: { async findByAsignacion(id) { return base.examenes[id] ?? []; } },
     asignaciones: {
       async findAll(periodoId) { return base.asignaciones.filter((a) => a.periodoId === periodoId); },
+      async findByPlan(id) { return base.asignaciones.filter((a) => a.planId === id); },
+      async findDePlanes(periodoId) { return base.asignaciones.filter((a) => a.periodoId === periodoId && a.planId); },
       async findByPlanes(ids) { return base.asignaciones.filter((a) => ids.includes(a.planId)); },
       async findById(id) { return base.asignaciones.find((a) => a.id === id) ?? null; },
       async requireById(id) { return base.asignaciones.find((a) => a.id === id); },
@@ -227,6 +238,95 @@ test('se quita con su horario, salvo que tenga alumnos o exámenes', async () =>
   assert.deepEqual([base.asignaciones, base.horarios], [[], []]);
   assert.equal(eventos.at(-1), 'MATERIA_QUITADA_DE_PLAN');
   await assert.rejects(() => useCases.quitarMateria(coordinador, id), conCodigo('NOT_FOUND'));
+});
+
+test('borrar un plan se lleva sus materias y horarios, y deja los de otros planes', async () => {
+  const { useCases, agregar, base, eventos } = preparar();
+  await agregar();
+  await agregar({ materiaId: 'm-2', bloques: [bloque(2, '08:00', '10:00'), bloque(4, '08:00', '10:00')] });
+  await agregar({ materiaId: 'm-3', bloques: [bloque(3, '08:00', '10:00')] }, 'plan-2');
+
+  assert.equal(await useCases.eliminarPlan(coordinador, 'plan-1'), 'plan-1');
+  assert.deepEqual(base.planes.map((p) => p.id), ['plan-2', 'plan-0']);
+  assert.deepEqual(base.asignaciones.map((a) => a.materiaId), ['m-3']);
+  assert.equal(base.horarios.length, 1);
+  assert.equal(eventos.at(-1), 'PLAN_ELIMINADO');
+
+  // Uno vacío también se borra, y el que ya no existe da NOT_FOUND.
+  await useCases.eliminarPlan({ id: 'a', rol: 'ADMIN' }, 'plan-0');
+  await assert.rejects(() => useCases.eliminarPlan(coordinador, 'plan-1'), conCodigo('NOT_FOUND'));
+});
+
+test('no se borra un plan con alumnos o exámenes, ni sin permiso', async () => {
+  const { useCases, agregar, base } = preparar();
+  await agregar();
+  await agregar({ materiaId: 'm-2', bloques: [bloque(2, '08:00', '10:00')] });
+  const [, segunda] = base.asignaciones;
+
+  base.inscritos[segunda.id] = ['alumno-1'];
+  await assert.rejects(() => useCases.eliminarPlan(coordinador, 'plan-1'), conCodigo('CONFLICT', /plan that has enrolled students/));
+  base.inscritos = {};
+  base.examenes[segunda.id] = [{}];
+  await assert.rejects(() => useCases.eliminarPlan(coordinador, 'plan-1'), conCodigo('CONFLICT', /plan that has exams/));
+  base.examenes = {};
+
+  for (const rol of ['ENTRENADOR', 'PROFESOR', 'BECARIO', 'ESTUDIANTE']) {
+    await assert.rejects(() => useCases.eliminarPlan({ id: 'x', rol }, 'plan-1'), conCodigo('FORBIDDEN'), rol);
+  }
+  await assert.rejects(() => useCases.eliminarPlan(null, 'plan-1'), conCodigo('UNAUTHENTICATED'));
+  assert.equal(base.planes.length, 3);
+  // No debe borrar ni la primera materia, aunque esa no tenía alumnos.
+  assert.deepEqual([base.asignaciones.length, base.horarios.length], [2, 2]);
+});
+
+test('el horario junta los planes de la carrera, ordenado por día y hora', async () => {
+  const { useCases, agregar } = preparar();
+  await agregar({ bloques: [bloque(3, '08:00', '10:00'), bloque(1, '10:00', '12:00', 'A-101')] });
+  await agregar({ materiaId: 'm-2', profesorId: 'prof-2', bloques: [bloque(1, '08:00', '10:00')] }, 'plan-2');
+  await agregar({ materiaId: 'm-3', carreraIds: ['civil'], bloques: [bloque(6, '08:00', '10:00')] });
+
+  const horario = await useCases.horarioDeCarrera(coordinador, { carreraId: 'soft' });
+  assert.equal(horario.carrera.nombre, 'Software');
+  assert.equal(horario.periodo.id, 'p-1');
+  assert.deepEqual(
+    horario.dias.map(({ diaSemana, clases }) => [diaSemana, clases.map((c) => `${c.horaInicio} ${c.materia}`)]),
+    [[1, ['08:00 Subject 2', '10:00 Subject 1']], [2, []], [3, ['08:00 Subject 1']], [4, []], [5, []]]
+  );
+  assert.equal(horario.dias[0].clases[0].profesor, 'Ana Ruiz');
+  assert.equal(horario.dias[0].clases[1].aula, 'A-101');
+
+  // Civil sí tiene clase en sábado.
+  const civil = await useCases.horarioDeCarrera(coordinador, { carreraId: 'civil', periodoId: 'p-1' });
+  assert.deepEqual(civil.dias.map((d) => d.diaSemana), [1, 2, 3, 4, 5, 6]);
+  const pasado = await useCases.horarioDeCarrera(coordinador, { carreraId: 'soft', periodoId: 'p-0' });
+  assert.equal(pasado.dias.every((d) => d.clases.length === 0), true);
+});
+
+test('el alumno ve el horario de su carrera sin elegirla', async () => {
+  const { useCases, agregar, base } = preparar();
+  const alumno = { id: 'alumno-1', rol: 'ESTUDIANTE' };
+  await agregar();
+
+  await assert.rejects(() => useCases.horarioDeCarrera(alumno, {}), conCodigo('NOT_FOUND', /career assigned/));
+  base.perfiles['alumno-1'] = { carreraId: 'soft' };
+  assert.equal((await useCases.horarioDeCarrera(alumno, {})).dias[0].clases.length, 1);
+
+  await assert.rejects(() => useCases.horarioDeCarrera(alumno, { carreraId: 'x' }), conCodigo('NOT_FOUND', /career/));
+  await assert.rejects(() => useCases.horarioDeCarrera(alumno, { periodoId: 'x' }), conCodigo('NOT_FOUND', /period/));
+  await assert.rejects(() => useCases.horarioDeCarrera(null, {}), conCodigo('UNAUTHENTICATED'));
+});
+
+test('sin pedir periodo muestra el actual, luego el próximo y si no el último', () => {
+  const p = (id, fechaInicio, fechaFin) => ({ id, fechaInicio, fechaFin });
+  const a = p('a', '2027-01-10', '2027-06-30');
+  const b = p('b', '2027-08-01', '2027-12-15');
+  const elegir = (fecha) => elegirPeriodo([b, a], new Date(fecha)).id;
+
+  assert.equal(elegir('2027-03-01'), 'a');
+  assert.equal(elegir('2027-06-30T20:00:00Z'), 'a'); // el último día todavía cuenta
+  assert.equal(elegir('2027-07-15'), 'b');
+  assert.equal(elegir('2028-05-01'), 'b');
+  assert.equal(elegirPeriodo([], new Date()), null);
 });
 
 test('las operaciones viejas de horarios no tocan las clases de un plan', async () => {
