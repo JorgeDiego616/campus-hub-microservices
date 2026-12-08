@@ -40,14 +40,15 @@ test('leer deportes requiere sesión; registrar prácticas requiere ADMIN o ENTR
 });
 
 // El ENTRENADOR ya no administra equipos, solo prácticas.
-test('administrar equipos es solo de ADMIN', () => {
+test('administrar equipos es solo de ADMIN y COORDINADOR', () => {
   assert.throws(() => assertCanManageTeams(null), (e) => e.extensions.code === 'UNAUTHENTICATED');
 
-  for (const rol of ['ENTRENADOR', 'PROFESOR', 'COORDINADOR', 'BECARIO', 'ESTUDIANTE']) {
+  for (const rol of ['ENTRENADOR', 'PROFESOR', 'BECARIO', 'ESTUDIANTE']) {
     assert.throws(() => assertCanManageTeams({ id: 'a', rol }), (e) => e.extensions.code === 'FORBIDDEN');
   }
 
   assert.doesNotThrow(() => assertCanManageTeams({ id: 'x', rol: 'ADMIN' }));
+  assert.doesNotThrow(() => assertCanManageTeams({ id: 'c', rol: 'COORDINADOR' }));
 });
 
 // Antes estas validaciones solo las hacía Mongoose al guardar y salían como

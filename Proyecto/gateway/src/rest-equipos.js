@@ -10,11 +10,11 @@
 //
 //   GET    /teams        -            -> [TeamResponse]   (cualquiera con sesión)
 //   GET    /teams/{id}   -            -> TeamResponse     (cualquiera con sesión)
-//   POST   /teams        TeamRequest  -> TeamResponse     (solo ADMIN)
-//   PUT    /teams/{id}   TeamRequest  -> TeamResponse     (solo ADMIN)
-//   DELETE /teams/{id}   -            -> { team_id, deleted } (solo ADMIN)
+//   POST   /teams        TeamRequest  -> TeamResponse     (ADMIN y COORDINADOR)
+//   PUT    /teams/{id}   TeamRequest  -> TeamResponse     (ADMIN y COORDINADOR)
+//   DELETE /teams/{id}   -            -> { team_id, deleted } (ADMIN y COORDINADOR)
 //
-// Nota para mí: aquí no reviso si es ADMIN. Eso lo hacen Neo4j en el Gateway y
+// Nota para mí: aquí no reviso el rol. Eso lo hacen Neo4j en el Gateway y
 // deportes-service, igual que si la mutación llegara directo por GraphQL.
 
 import { ErrorHttp } from './servidor-http.js';

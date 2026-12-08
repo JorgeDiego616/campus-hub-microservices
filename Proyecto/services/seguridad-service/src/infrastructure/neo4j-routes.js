@@ -93,10 +93,11 @@ const GRAPHQL_ACCESS = [
   { role: 'ADMIN', path: 'gql:crearSesionHorario' },
   { role: 'ADMIN', path: 'gql:actualizarSesionHorario' },
   { role: 'ADMIN', path: 'gql:eliminarSesionHorario' },
-  // Antes era de ENTRENADOR; ahora los equipos solo los maneja el ADMIN.
-  { role: 'ADMIN', path: 'gql:registrarEquipo' },
-  { role: 'ADMIN', path: 'gql:actualizarEquipo' },
-  { role: 'ADMIN', path: 'gql:eliminarEquipo' },
+  // Los equipos los manejan COORDINADOR y ADMIN (que hereda de COORDINADOR).
+  // Primero era de ENTRENADOR y luego solo de ADMIN.
+  { role: 'COORDINADOR', path: 'gql:registrarEquipo' },
+  { role: 'COORDINADOR', path: 'gql:actualizarEquipo' },
+  { role: 'COORDINADOR', path: 'gql:eliminarEquipo' },
   { role: 'ENTRENADOR', path: 'gql:registrarPractica' },
   { role: 'PROFESOR', path: 'gql:registrarCalificacion' },
   { role: 'PROFESOR', path: 'gql:registrarFalta' },

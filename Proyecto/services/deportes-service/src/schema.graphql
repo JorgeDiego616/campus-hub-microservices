@@ -13,7 +13,7 @@ extend type Mutation {
     fotoUrl: String
   ): Equipo!
 
-  # Solo ADMIN. Pide todos los datos porque el formulario de editar los manda
+  # Solo ADMIN y COORDINADOR. Pide todos los datos porque el formulario de editar los manda
   # completos. Las prácticas del equipo no se tocan.
   # Si no mando entrenador o fotoUrl se quedan como estaban; con "" se borran.
   actualizarEquipo(
@@ -25,7 +25,7 @@ extend type Mutation {
     fotoUrl: String
   ): Equipo!
 
-  # Solo ADMIN. Regresa el equipo que se borró (sus prácticas se van con él).
+  # Solo ADMIN y COORDINADOR. Regresa el equipo que se borró (sus prácticas se van con él).
   eliminarEquipo(id: ID!): Equipo!
 }
 

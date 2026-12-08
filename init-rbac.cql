@@ -131,9 +131,9 @@ UNWIND [
   {role: 'ADMIN', path: 'gql:crearSesionHorario'},
   {role: 'ADMIN', path: 'gql:actualizarSesionHorario'},
   {role: 'ADMIN', path: 'gql:eliminarSesionHorario'},
-  {role: 'ADMIN', path: 'gql:registrarEquipo'},
-  {role: 'ADMIN', path: 'gql:actualizarEquipo'},
-  {role: 'ADMIN', path: 'gql:eliminarEquipo'},
+  {role: 'COORDINADOR', path: 'gql:registrarEquipo'},
+  {role: 'COORDINADOR', path: 'gql:actualizarEquipo'},
+  {role: 'COORDINADOR', path: 'gql:eliminarEquipo'},
   {role: 'ENTRENADOR', path: 'gql:registrarPractica'},
   {role: 'PROFESOR', path: 'gql:registrarCalificacion'},
   {role: 'PROFESOR', path: 'gql:registrarFalta'},
@@ -147,7 +147,7 @@ MATCH (r:Role {name: access.role})
 MATCH (rt:Route {path: access.path})
 MERGE (r)-[:CAN_ACCESS]->(rt);
 
-// 3.4) Los equipos ahora solo los maneja el ADMIN: borro el permiso viejo del
+// 3.4) Los equipos ahora los manejan COORDINADOR y ADMIN: borro el permiso viejo del
 // ENTRENADOR, porque el MERGE de arriba solo agrega y no quita.
 MATCH (:Role {name: 'ENTRENADOR'})-[acceso:CAN_ACCESS]->(:Route {path: 'gql:registrarEquipo'})
 DELETE acceso;

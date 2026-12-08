@@ -1,5 +1,5 @@
 // Qué hace este archivo: prueba crear, editar y borrar equipos (lo que va a
-// usar el ADMIN desde la app) sin prender Mongo ni RabbitMQ.
+// usar ADMIN y COORDINADOR desde la app) sin prender Mongo ni RabbitMQ.
 //
 // Por qué lo creé: borrar un equipo no se puede deshacer y se lleva sus
 // prácticas, así que quiero estar seguro de que funciona antes de subirlo a la

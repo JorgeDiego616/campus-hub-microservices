@@ -90,8 +90,9 @@ rabbitmq:     5673/15673  (guest/guest)
 | Rol mínimo | Mutaciones |
 |------------|------------|
 | Públicas (`public: true`) | `login`, `registrarUsuario`, `logout` |
-| ADMIN | `crearRol`, `cambiarRolUsuario`, `crearEspacio`, `activarEspacio`, `desactivarEspacio`, `crearCarrera`, `crearMateria`, `crearPeriodo`, `crearAsignacionMateria`, `crearSesionHorario`, `actualizarSesionHorario`, `eliminarSesionHorario`, `registrarEquipo`, `actualizarEquipo`, `eliminarEquipo` |
-| ENTRENADOR | `registrarPractica` (los equipos ahora son solo de ADMIN) |
+| ADMIN | `crearRol`, `cambiarRolUsuario`, `crearEspacio`, `activarEspacio`, `desactivarEspacio`, `crearCarrera`, `crearMateria`, `crearPeriodo`, `crearAsignacionMateria`, `crearSesionHorario`, `actualizarSesionHorario`, `eliminarSesionHorario` |
+| COORDINADOR | `registrarEquipo`, `actualizarEquipo`, `eliminarEquipo` (ADMIN los hereda) |
+| ENTRENADOR | `registrarPractica` |
 | PROFESOR | `registrarCalificacion`, `registrarFalta`, `registrarExamen` |
 | ESTUDIANTE | `inscribirAlumno`, `guardarPerfilAcademico`, `registrarHorasComplementarias` |
 | BECARIO (coordinador de becas) | `registrarHorasBecarias` (para cualquier estudiante; ADMIN lo hereda) |

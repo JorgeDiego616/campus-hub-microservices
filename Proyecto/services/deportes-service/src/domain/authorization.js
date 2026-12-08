@@ -64,10 +64,10 @@ export function assertCanManageSports(actor) {
   assertAnyRole(actor, [Roles.ADMIN, Roles.ENTRENADOR]);
 }
 
-// Los equipos ahora solo los administra el ADMIN. Al ENTRENADOR se lo quitamos,
-// pero sigue pudiendo registrar prácticas con la función de arriba.
+// Crear, editar y borrar equipos: ADMIN y COORDINADOR. Al ENTRENADOR se lo
+// quitamos, pero sigue pudiendo registrar prácticas con la función de arriba.
 export function assertCanManageTeams(actor) {
-  assertAnyRole(actor, [Roles.ADMIN]);
+  assertAnyRole(actor, [Roles.ADMIN, Roles.COORDINADOR]);
 }
 
 // ---------------- Eventos y QR ----------------

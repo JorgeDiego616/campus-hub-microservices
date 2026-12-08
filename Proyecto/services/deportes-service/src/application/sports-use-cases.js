@@ -89,7 +89,7 @@ export function createSportsUseCases({ repositories, eventPublisher }) {
     await rechazarRepetido(equipo);
 
     const actualizado = await equipoRepository.update(equipo);
-    // Puede pasar si otro ADMIN lo borró justo mientras yo lo editaba.
+    // Puede pasar si alguien más lo borró justo mientras yo lo editaba.
     if (!actualizado) throw new RecursoNoEncontrado('El equipo no existe.');
 
     await eventPublisher.publish('EQUIPO_ACTUALIZADO', {
