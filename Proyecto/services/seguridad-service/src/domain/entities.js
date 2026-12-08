@@ -18,20 +18,55 @@ export function normalizarEmail(email) {
   return typeof email === 'string' ? email.trim().toLowerCase() : '';
 }
 
+const LARGO_MINIMO_NOMBRE = 2;
+const LARGO_MAXIMO_NOMBRE = 50;
+
+// \p{L} es cualquier letra, con acentos y ñ. Entre palabras dejo un espacio, un
+// guion o un apóstrofo (García-López, O'Connor), pero no números ni símbolos. Es
+// la misma regla que usa deportes-service en la inscripción a equipos: si fueran
+// distintas, alguien podría registrarse con un nombre que luego no le aceptan.
+const PATRON_NOMBRE = /^\p{L}+(?:[ '’-]\p{L}+)*$/u;
+
+// Sirve para el nombre y para el apellido. Regresa el texto ya limpio
+// ("  Ana   María " -> "Ana María"). normalize junta la letra con su acento,
+// porque algunos teclados los mandan separados.
+// Los mensajes van en inglés porque son los que ve el usuario en la app.
+function limpiarNombre(valor, campo) {
+  const limpio = typeof valor === 'string'
+    ? valor.normalize('NFC').trim().replace(/\s+/g, ' ')
+    : '';
+
+  if (!limpio) throw new ErrorDeDominio(`${campo} is required.`);
+
+  if (limpio.length < LARGO_MINIMO_NOMBRE || limpio.length > LARGO_MAXIMO_NOMBRE) {
+    throw new ErrorDeDominio(
+      `${campo} must be between ${LARGO_MINIMO_NOMBRE} and ${LARGO_MAXIMO_NOMBRE} characters.`
+    );
+  }
+  if (!PATRON_NOMBRE.test(limpio)) {
+    throw new ErrorDeDominio(`${campo} can only contain letters.`);
+  }
+  return limpio;
+}
+
 export class Usuario {
-  constructor(id, matricula, nombre, email, rol) {
+  // apellido va al final para no mover los demás datos de lugar.
+  constructor(id, matricula, nombre, email, rol, apellido = '') {
     this.id = id;
     this.matricula = matricula;
     this.nombre = nombre;
     this.email = email;
     this.rol = rol;
+    this.apellido = apellido;
   }
 
-  // Regla de negocio: el nombre no puede venir vacío.
+  // Antes solo revisaba que no viniera vacío y aceptaba "123" o "@@@".
   validarNombre() {
-    if (typeof this.nombre !== 'string' || this.nombre.trim().length === 0) {
-      throw new ErrorDeDominio("El nombre es obligatorio.");
-    }
+    this.nombre = limpiarNombre(this.nombre, 'First name');
+  }
+
+  validarApellido() {
+    this.apellido = limpiarNombre(this.apellido, 'Last name');
   }
 
   // Regla de negocio: formato básico de correo (algo@algo.algo).

@@ -17,6 +17,9 @@ const UsuarioSchema = new mongoose.Schema({
     unique: true
   },
   nombre: { type: String, required: true },
+  // No es required porque los usuarios que ya existían no lo tienen y fallarían
+  // al guardarse. Que venga en un registro nuevo lo revisa la entidad Usuario.
+  apellido: { type: String, default: '' },
   email: {
     type: String,
     required: [true, 'El email es obligatorio.'],

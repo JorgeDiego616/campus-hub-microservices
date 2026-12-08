@@ -9,6 +9,7 @@ import {
   assertPuedeVerUsuario
 } from '../src/domain/authorization.js';
 import { Usuario, normalizarEmail } from '../src/domain/entities.js';
+import { UsuarioModel } from '../src/infrastructure/mongoose-models.js';
 
 // Estas pruebas no necesitan Mongo ni Redis: solo revisan las reglas del dominio.
 
@@ -58,10 +59,45 @@ test('validaciones de registro: email, nombre y contraseña', () => {
   assert.doesNotThrow(() => valido.validarNombre());
 
   assert.throws(() => new Usuario(null, '20260001', 'Ana', 'hola', 'ESTUDIANTE').validarEmail(), /email/);
-  assert.throws(() => new Usuario(null, '20260001', '  ', 'a@b.com', 'ESTUDIANTE').validarNombre(), /nombre/);
+  assert.throws(() => new Usuario(null, '20260001', '  ', 'a@b.com', 'ESTUDIANTE').validarNombre(), /First name/);
 
   assert.throws(() => Usuario.validarPassword('12345'), /al menos 6/);
   assert.doesNotThrow(() => Usuario.validarPassword('123456'));
+});
+
+// --------------------------------------------------
+// Nombre y apellido
+// --------------------------------------------------
+
+const persona = (nombre, apellido) => new Usuario(null, '20260001', nombre, 'a@b.com', 'ESTUDIANTE', apellido);
+
+test('nombre y apellido se limpian y aceptan acentos, ñ, guiones y apóstrofos', () => {
+  const usuario = persona('  Ana   María ', ' Núñez ');
+  usuario.validarNombre();
+  usuario.validarApellido();
+  assert.equal(usuario.nombre, 'Ana María');
+  assert.equal(usuario.apellido, 'Núñez');
+
+  for (const bueno of ['José', 'García-López', "O'Connor", 'De la Cruz', 'Li', 'a'.repeat(50)]) {
+    assert.doesNotThrow(() => persona(bueno, bueno).validarNombre());
+    assert.doesNotThrow(() => persona(bueno, bueno).validarApellido());
+  }
+});
+
+test('nombre y apellido vacíos, muy cortos, muy largos o con símbolos se rechazan', () => {
+  for (const malo of ['', '   ', null, undefined, 5, 'A', 'a'.repeat(51), 'Ana1', 'Ana@', '<b>Ana</b>', '---']) {
+    const esperado = (campo) => (e) => e.extensions.code === 'BAD_USER_INPUT' && e.message.startsWith(campo);
+    assert.throws(() => persona(malo, 'Núñez').validarNombre(), esperado('First name'), String(malo));
+    assert.throws(() => persona('Ana', malo).validarApellido(), esperado('Last name'), String(malo));
+  }
+});
+
+test('los usuarios viejos, sin apellido, se siguen pudiendo leer y guardar', async () => {
+  const viejo = new UsuarioModel({
+    matricula: '20260001', nombre: 'Ana', email: 'a@b.com', passwordHash: 'x', rol: 'ESTUDIANTE'
+  });
+  assert.equal(viejo.apellido, '');
+  await assert.doesNotReject(() => viejo.validate());
 });
 
 // --------------------------------------------------
