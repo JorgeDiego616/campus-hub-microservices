@@ -94,7 +94,7 @@ rabbitmq:     5673/15673  (guest/guest)
 | COORDINADOR | `registrarEquipo`, `actualizarEquipo`, `eliminarEquipo`, `asignarEntrenador`, `quitarEntrenador`, `actualizarCupo` (ADMIN los hereda) |
 | ENTRENADOR | `registrarPractica`, `actualizarCupo` (solo de sus equipos) |
 | PROFESOR | `registrarCalificacion`, `registrarFalta`, `registrarExamen` |
-| ESTUDIANTE | `inscribirAlumno`, `guardarPerfilAcademico`, `registrarHorasComplementarias` |
+| ESTUDIANTE | `inscribirAlumno`, `guardarPerfilAcademico`, `registrarHorasComplementarias`, `inscribirseEnEquipo` (esta última solo ESTUDIANTE, la revisa deportes) |
 | BECARIO (coordinador de becas) | `registrarHorasBecarias` (para cualquier estudiante; ADMIN lo hereda) |
 
 **Consulta que decide el acceso** (`rbac.service.js` → `validarAccesoRuta`, y la misma en `gateway/src/rbac-neo4j.js`):

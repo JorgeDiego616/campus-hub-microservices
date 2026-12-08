@@ -45,7 +45,8 @@ function resumenEquipo({ nombre, deporte, categoria, entrenador, entrenadorId, f
 // buscarEntrenador(id, authorization) -> { id, nombre } o null (seguridad-client.js).
 export function createSportsUseCases({ repositories, eventPublisher, buscarEntrenador }) {
   const {
-    equipoRepository
+    equipoRepository,
+    inscripcionRepository
   } = repositories;
 
   // Dos equipos iguales (mismo nombre, deporte y categoría) confundirían al
@@ -116,6 +117,10 @@ export function createSportsUseCases({ repositories, eventPublisher, buscarEntre
     const eliminado = await equipoRepository.deleteById(id);
     if (!eliminado) throw new RecursoNoEncontrado('The team does not exist.');
 
+    // Las inscripciones sí están en otra colección. Las borro después del equipo
+    // para que nadie se pueda inscribir en medio.
+    const inscripcionesEliminadas = await inscripcionRepository.deleteByEquipo(eliminado.id);
+
     // Va como WARNING (no INFO) porque no se puede deshacer.
     await eventPublisher.publish('EQUIPO_ELIMINADO', {
       ...datosAuditoria(actor),
@@ -123,7 +128,8 @@ export function createSportsUseCases({ repositories, eventPublisher, buscarEntre
       operacion: 'eliminarEquipo',
       id: eliminado.id,
       ...resumenEquipo(eliminado),
-      practicasEliminadas: eliminado.practicas.length
+      practicasEliminadas: eliminado.practicas.length,
+      inscripcionesEliminadas
     });
 
     return eliminado;

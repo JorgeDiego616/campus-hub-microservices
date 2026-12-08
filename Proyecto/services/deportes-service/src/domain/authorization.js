@@ -87,6 +87,18 @@ export function assertCanEditCapacity(actor, equipo) {
   }
 }
 
+// Inscribirse es solo para ESTUDIANTE. No uso assertAnyRole porque los demás roles
+// heredan de ESTUDIANTE y también pasarían (hasta el ADMIN).
+export function assertCanEnroll(actor) {
+  requireActor(actor);
+
+  if (actor.rol !== Roles.ESTUDIANTE) {
+    throw new GraphQLError('Only students can enroll in teams.', {
+      extensions: { code: 'FORBIDDEN', http: { status: 403 } }
+    });
+  }
+}
+
 // ---------------- Eventos y QR ----------------
 
 // Los mismos roles que en Neo4j pueden entrar a la pantalla "Crear evento / QR"

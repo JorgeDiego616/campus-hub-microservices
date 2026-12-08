@@ -1,9 +1,8 @@
 // Qué hace este archivo: le hace una consulta GraphQL a otro de nuestros servicios y
 // regresa los datos.
 //
-// Por qué lo creé: primero deportes solo le preguntaba a seguridad, pero ahora
-// también le pregunta a académico. Aquí dejo lo que se repetía: la petición, el
-// tiempo máximo de espera y qué hacer si el otro servicio no contesta.
+// Por qué lo creé: para no repetir en cada consulta lo mismo: la petición, el tiempo
+// máximo de espera y qué hacer si el otro servicio no contesta.
 
 import { ServicioNoDisponible } from '../domain/errors.js';
 

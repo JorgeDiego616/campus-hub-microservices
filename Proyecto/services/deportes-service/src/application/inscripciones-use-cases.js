@@ -6,16 +6,15 @@
 
 import { equipoLleno } from '../domain/cupo.js';
 import { RecursoNoEncontrado } from '../domain/errors.js';
+import { datosAuditoria } from './sports-use-cases.js';
 import {
-  elegirCarrera,
   inscripcionDesdeFormulario,
   validarMatriculaPropia,
   yaInscrito
 } from '../domain/inscripcion.js';
 
 // buscarMatricula(usuarioId, authorization) -> matrícula o null (seguridad-client.js)
-// listarCarreras() -> [nombres] (academico-client.js)
-export function createInscripcionesUseCases({ repositories, buscarMatricula, listarCarreras }) {
+export function createInscripcionesUseCases({ repositories, eventPublisher, buscarMatricula }) {
   const { equipoRepository, inscripcionRepository } = repositories;
 
   async function requerirEquipo(id) {
@@ -36,14 +35,9 @@ export function createInscripcionesUseCases({ repositories, buscarMatricula, lis
       throw yaInscrito();
     }
 
-    // Va antes de apartar el lugar: si un dato es falso o un servicio no contesta,
-    // no hay nada que deshacer. Pregunto a los dos a la vez para tardar menos.
-    const [matriculaDeLaCuenta, carreras] = await Promise.all([
-      buscarMatricula(actor.id, authorization),
-      listarCarreras()
-    ]);
-    validarMatriculaPropia(datos.matricula, matriculaDeLaCuenta);
-    const carrera = elegirCarrera(datos.carrera, carreras);
+    // Va antes de apartar el lugar: si la matrícula es falsa o seguridad no
+    // contesta, no hay nada que deshacer.
+    validarMatriculaPropia(datos.matricula, await buscarMatricula(actor.id, authorization));
 
     // Primero aparto el lugar y luego guardo. Al revés, podría quedar guardado
     // alguien que ya no cabía.
@@ -57,8 +51,7 @@ export function createInscripcionesUseCases({ repositories, buscarMatricula, lis
       inscripcion = await inscripcionRepository.create({
         equipoId: equipo.id,
         usuarioId: actor.id,
-        ...datos,
-        carrera
+        ...datos
       });
     } catch (error) {
       // Si no se pudo guardar, regreso el lugar o se quedaría ocupado por nadie.
@@ -71,6 +64,16 @@ export function createInscripcionesUseCases({ repositories, buscarMatricula, lis
       await equipoRepository.liberarLugar(equipo.id);
       throw yaInscrito();
     }
+
+    // En la auditoría no guardo el nombre ni la matrícula: con usuario_id ya se
+    // sabe quién fue y así no copio datos personales en otra base.
+    await eventPublisher.publish('INSCRIPCION_EQUIPO_CREADA', {
+      ...datosAuditoria(actor),
+      operacion: 'inscribirseEnEquipo',
+      id: inscripcion.id,
+      equipoId: equipo.id,
+      equipo: equipo.nombre
+    });
 
     return inscripcion;
   }

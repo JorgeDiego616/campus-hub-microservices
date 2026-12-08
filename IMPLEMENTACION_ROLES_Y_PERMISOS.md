@@ -382,6 +382,7 @@ export function assertAnyRole(actor, permitidos) { /* 403 si no está */ }
 | Deportes | `assertCanReadSports` | Cualquier autenticado |
 | Deportes | `assertCanManageSports` (prácticas) | `ADMIN`, `ENTRENADOR` |
 | Deportes | `assertCanManageTeams` (equipos) | `ADMIN`, `COORDINADOR` |
+| Deportes | `assertCanEnroll` (inscribirse a equipos) | Solo `ESTUDIANTE` (sin herencia) |
 | Auditoría | `assertCanViewAudit` | `ADMIN` |
 
 `effectiveRoles` usa `actor.roles` si viene como arreglo; si no, expande `actor.rol` con el mapa de herencia. Así el cambio futuro a roles efectivos desde la sesión no requiere tocar los resolvers.
@@ -413,6 +414,7 @@ export function assertAnyRole(actor, permitidos) { /* 403 si no está */ }
 | `asignarEntrenador` | Mutation | `ADMIN`, `COORDINADOR` |
 | `quitarEntrenador` | Mutation | `ADMIN`, `COORDINADOR` |
 | `actualizarCupo` | Mutation | `ADMIN`, `COORDINADOR`, `ENTRENADOR` (solo sus equipos) |
+| `inscribirseEnEquipo` | Mutation | Solo `ESTUDIANTE` |
 | `registrarPractica` | Mutation | `ADMIN`, `ENTRENADOR` |
 
 ### Auditoría

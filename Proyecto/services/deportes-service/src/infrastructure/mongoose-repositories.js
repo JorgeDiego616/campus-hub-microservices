@@ -273,6 +273,12 @@ export function createInscripcionRepository() {
         if (esDuplicado(error, 'usuarioId')) return null;
         throw error;
       }
+    },
+
+    // Regresa cuántas se borraron.
+    async deleteByEquipo(equipoId) {
+      const { deletedCount } = await InscripcionModel.deleteMany({ equipoId });
+      return deletedCount;
     }
   };
 }

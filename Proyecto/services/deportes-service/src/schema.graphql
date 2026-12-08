@@ -1,6 +1,8 @@
 extend type Query {
   verEquipo(id: ID!): Equipo
   allEquipos: [Equipo!]!
+  # Las opciones de carrera del formulario de inscripción.
+  carrerasDeInscripcion: [String!]!
 }
 
 extend type Mutation {
@@ -35,6 +37,31 @@ extend type Mutation {
 
   # ADMIN y COORDINADOR en cualquier equipo; ENTRENADOR solo en los suyos.
   actualizarCupo(equipoId: ID!, cupo: Int!): Equipo!
+
+  # Solo ESTUDIANTE. Inscribe al que tiene la sesión, no se puede inscribir a otro.
+  inscribirseEnEquipo(equipoId: ID!, input: InscripcionEquipoInput!): InscripcionEquipo!
+}
+
+# No se llaman Inscripcion porque ese nombre ya lo usa academico-service (para las
+# materias) y en la federación no se puede repetir.
+input InscripcionEquipoInput {
+  nombre: String!
+  apellido: String!
+  matricula: String!
+  carrera: String!
+  semestre: Int!
+}
+
+type InscripcionEquipo {
+  id: ID!
+  nombre: String!
+  apellido: String!
+  matricula: String!
+  carrera: String!
+  semestre: Int!
+  inscritoEn: String!
+  # El equipo con sus lugares ya actualizados, para refrescar la pantalla.
+  equipo: Equipo
 }
 
 type Equipo @key(fields: "id") {

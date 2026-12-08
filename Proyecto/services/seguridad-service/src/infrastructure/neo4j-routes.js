@@ -55,6 +55,7 @@ const GRAPHQL_OPERATIONS = [
   { path: 'gql:asignarEntrenador', title: 'Asignar entrenador a equipo', public: false },
   { path: 'gql:quitarEntrenador', title: 'Quitar entrenador de equipo', public: false },
   { path: 'gql:actualizarCupo', title: 'Actualizar cupo de equipo', public: false },
+  { path: 'gql:inscribirseEnEquipo', title: 'Inscribirse en equipo', public: false },
   { path: 'gql:registrarPractica', title: 'Registrar práctica', public: false },
   { path: 'gql:crearEspacio', title: 'Crear espacio', public: false },
   { path: 'gql:activarEspacio', title: 'Activar espacio', public: false },
@@ -107,6 +108,8 @@ const GRAPHQL_ACCESS = [
   // ENTRENADOR solo toque sus equipos lo revisa deportes-service.
   { role: 'COORDINADOR', path: 'gql:actualizarCupo' },
   { role: 'ENTRENADOR', path: 'gql:actualizarCupo' },
+  // Los demás roles lo heredan; deportes-service revisa que sea ESTUDIANTE.
+  { role: 'ESTUDIANTE', path: 'gql:inscribirseEnEquipo' },
   { role: 'ENTRENADOR', path: 'gql:registrarPractica' },
   { role: 'PROFESOR', path: 'gql:registrarCalificacion' },
   { role: 'PROFESOR', path: 'gql:registrarFalta' },
