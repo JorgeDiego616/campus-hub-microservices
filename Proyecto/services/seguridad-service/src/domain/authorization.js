@@ -79,6 +79,14 @@ export function assertPuedeVerEstudiantes(actor) {
   }
 }
 
+// Los profesores los ven los que arman los planes académicos.
+export function assertPuedeVerProfesores(actor) {
+  requireActor(actor);
+  if (!esAdmin(actor) && actor.rol !== 'COORDINADOR') {
+    throw prohibido('Only an ADMIN or COORDINADOR can see the professor list.');
+  }
+}
+
 // Cada quien puede ver su propio perfil; el ADMIN puede ver el de cualquiera.
 export function assertPuedeVerUsuario(actor, usuarioId) {
   requireActor(actor);

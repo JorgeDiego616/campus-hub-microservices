@@ -143,11 +143,15 @@ export function createMongooseRepositories() {
     },
     asignaciones: {
       async findByPlan(planId) { return (await AsignacionMateriaModel.find({ planId })).map(conCarreras); },
+      async findByPlanes(planIds) { return (await AsignacionMateriaModel.find({ planId: { $in: planIds } })).map(conCarreras); },
+      async findById(id) { return idValido(id) ? conCarreras(await AsignacionMateriaModel.findById(id)) : null; },
+      async update(id, data) { await AsignacionMateriaModel.findByIdAndUpdate(id, data, { runValidators: true }); },
+      async delete(id) { await AsignacionMateriaModel.findByIdAndDelete(id); },
       // Solo las que vienen de algún plan.
       async findDePlanes(periodoId) { return (await AsignacionMateriaModel.find({ periodoId, planId: { $ne: null } })).map(conCarreras); },
       async create(data) { return dto(await AsignacionMateriaModel.create(data)); },
       async requireById(id) { const document = (idValido(id) ? await AsignacionMateriaModel.findById(id) : null); if (!document) throw new RecursoNoEncontrado('La asignación solicitada no existe.'); return dto(document); },
-      async findAll(periodoId) { return (await AsignacionMateriaModel.find(periodoId ? { periodoId } : {}).sort({ grupo: 1 })).map(dto); },
+      async findAll(periodoId) { return (await AsignacionMateriaModel.find(periodoId ? { periodoId } : {}).sort({ grupo: 1 })).map(conCarreras); },
       async findByProfessor(profesorId, periodoId) { return (await AsignacionMateriaModel.find({ profesorId, ...(periodoId ? { periodoId } : {}) }).sort({ grupo: 1 })).map(dto); },
       async findByStudent(alumnoId, periodoId) { const enrollments = await InscripcionModel.find({ alumnoId }); const ids = enrollments.map(({ asignacionMateriaId }) => asignacionMateriaId); return (await AsignacionMateriaModel.find({ _id: { $in: ids }, ...(periodoId ? { periodoId } : {}) })).map(dto); }
     },
@@ -172,6 +176,9 @@ export function createMongooseRepositories() {
       async requireById(id) { const document = (idValido(id) ? await HorarioModel.findById(id) : null); if (!document) throw new RecursoNoEncontrado('La sesión de horario solicitada no existe.'); return dto(document); },
       async update(id, data) { const document = (idValido(id) ? await HorarioModel.findByIdAndUpdate(id, data, { returnDocument: 'after', runValidators: true }) : null); if (!document) throw new RecursoNoEncontrado('La sesión de horario solicitada no existe.'); return dto(document); },
       async delete(id) { const document = (idValido(id) ? await HorarioModel.findByIdAndDelete(id) : null); if (!document) throw new RecursoNoEncontrado('La sesión de horario solicitada no existe.'); return dto(document); },
+      // Si uno falla no se guarda ninguno: primero se validan todos.
+      async createMany(lista) { return (await HorarioModel.insertMany(lista)).map(dto); },
+      async deleteMany(ids) { await HorarioModel.deleteMany({ _id: { $in: ids } }); },
       async findByAsignaciones(asignacionIds) { return (await HorarioModel.find({ asignacionMateriaId: { $in: asignacionIds } }).sort({ diaSemana: 1, horaInicio: 1 })).map(dto); },
       async findOverlapping({ asignacionIds, diaSemana, horaInicio, horaFin, aula, excludeId }) {
         const filter = { asignacionMateriaId: { $in: asignacionIds }, diaSemana, horaInicio: { $lt: horaFin }, horaFin: { $gt: horaInicio } };

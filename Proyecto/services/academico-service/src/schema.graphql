@@ -28,9 +28,13 @@ type Mutation {
   crearCarrera(input: CarreraInput!): Carrera!
   # ADMIN y COORDINADOR.
   crearMateria(input: MateriaInput!): Materia!
-  # Estas tres son de ADMIN y COORDINADOR.
+  # Estas seis son de ADMIN y COORDINADOR.
   crearPlanAcademico(input: PlanAcademicoInput!): PlanAcademico!
   actualizarPlanAcademico(id: ID!, input: ActualizarPlanAcademicoInput!): PlanAcademico!
+  agregarMateriaAPlan(planId: ID!, input: MateriaDePlanInput!): PlanAcademico!
+  # id es el de MateriaDePlan, no el de la materia.
+  actualizarMateriaDePlan(id: ID!, input: ActualizarMateriaDePlanInput!): PlanAcademico!
+  quitarMateriaDePlan(id: ID!): PlanAcademico!
   actualizarLimiteMaterias(limite: Int!): Int!
   crearPeriodo(input: PeriodoInput!): Periodo!
   # ADMIN y COORDINADOR. Sirve para asignarla por primera vez y para cambiarla.
@@ -52,7 +56,10 @@ type Carrera { id: ID!, nombre: String! }
 type CarreraDeAlumno { alumnoId: ID!, carrera: Carrera! }
 type Materia { id: ID!, nombre: String!, creditos: Float! }
 type Periodo { id: ID!, nombre: String!, fechaInicio: String!, fechaFin: String! }
-type PlanAcademico { id: ID!, nombre: String!, periodo: Periodo!, carreras: [Carrera!]! }
+type PlanAcademico { id: ID!, nombre: String!, periodo: Periodo!, carreras: [Carrera!]!, materias: [MateriaDePlan!]! }
+type MateriaDePlan { id: ID!, materia: Materia!, profesorId: ID!, profesor: String!, carreras: [Carrera!]!, bloques: [BloqueHorario!]! }
+# diaSemana va del 1 (lunes) al 7 (domingo).
+type BloqueHorario { diaSemana: Int!, horaInicio: String!, horaFin: String!, aula: String }
 type PerfilAcademico { id: ID!, usuarioId: ID!, carreraId: ID!, semestre: Int!, creditosAcumulados: Float! }
 type AsignacionMateria { id: ID!, materiaId: ID!, profesorId: ID!, periodoId: ID!, grupo: String! }
 type Inscripcion { id: ID!, alumnoId: ID!, asignacionMateriaId: ID!, estado: String! }
@@ -81,6 +88,10 @@ input PeriodoInput { nombre: String!, fechaInicio: String!, fechaFin: String! }
 input PlanAcademicoInput { nombre: String!, periodoId: ID!, carreraIds: [ID!]! }
 # Sin periodo: ese ya no se cambia.
 input ActualizarPlanAcademicoInput { nombre: String!, carreraIds: [ID!]! }
+input MateriaDePlanInput { materiaId: ID!, profesorId: ID!, carreraIds: [ID!]!, bloques: [BloqueHorarioInput!]! }
+# Sin materia: para cambiarla se quita y se agrega la otra.
+input ActualizarMateriaDePlanInput { profesorId: ID!, carreraIds: [ID!]!, bloques: [BloqueHorarioInput!]! }
+input BloqueHorarioInput { diaSemana: Int!, horaInicio: String!, horaFin: String!, aula: String }
 input PerfilAcademicoInput { usuarioId: ID!, carreraId: ID!, semestre: Int!, creditosAcumulados: Float }
 input AsignacionMateriaInput { materiaId: ID!, profesorId: ID!, periodoId: ID!, grupo: String! }
 input InscripcionInput { alumnoId: ID!, asignacionMateriaId: ID!, estado: String }

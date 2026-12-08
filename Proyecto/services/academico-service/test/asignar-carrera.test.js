@@ -113,8 +113,14 @@ test('el cliente manda el token a seguridad y avisa si no contesta', async () =>
   assert.deepEqual(JSON.parse(enviado.body).variables, { id: 'a' });
   assert.equal(await cliente(responde({ data: { estudiante: null } })).buscarEstudiante('b'), null);
 
+  const profesores = [{ id: 'p', nombre: 'Luis' }];
+  assert.deepEqual(await cliente(responde({ data: { profesores } })).buscarProfesor('p', 'Bearer y'), profesores[0]);
+  assert.equal(enviado.headers.authorization, 'Bearer y');
+  assert.equal(await cliente(responde({ data: { profesores } })).buscarProfesor('otro'), null);
+
   const fallas = [responde({ errors: [{ message: 'no' }] }), responde({}), async () => { throw new Error('apagado'); }];
   for (const falla of fallas) {
     await assert.rejects(() => cliente(falla).buscarEstudiante('a'), conCodigo('SERVICE_UNAVAILABLE'));
+    await assert.rejects(() => cliente(falla).buscarProfesor('p'), conCodigo('SERVICE_UNAVAILABLE'));
   }
 });

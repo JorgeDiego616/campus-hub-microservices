@@ -7,6 +7,7 @@ import {
   assertPuedeListarUsuarios,
   assertPuedeVerEntrenadores,
   assertPuedeVerEstudiantes,
+  assertPuedeVerProfesores,
   assertPuedeVerUsuario
 } from '../src/domain/authorization.js';
 import { Usuario, nombreCompleto, normalizarEmail, usuarioRepetido } from '../src/domain/entities.js';
@@ -39,14 +40,16 @@ test('un ADMIN sí puede registrar usuarios con cualquier rol', () => {
   assert.equal(puedeRegistrarConRol('ADMIN', admin), true);
 });
 
-test('los estudiantes solo los ven ADMIN y COORDINADOR', () => {
-  assert.doesNotThrow(() => assertPuedeVerEstudiantes(admin));
-  assert.doesNotThrow(() => assertPuedeVerEstudiantes({ id: 'c-1', rol: 'COORDINADOR' }));
+test('los estudiantes y los profesores solo los ven ADMIN y COORDINADOR', () => {
+  for (const revisar of [assertPuedeVerEstudiantes, assertPuedeVerProfesores]) {
+    assert.doesNotThrow(() => revisar(admin));
+    assert.doesNotThrow(() => revisar({ id: 'c-1', rol: 'COORDINADOR' }));
 
-  for (const rol of ['ESTUDIANTE', 'PROFESOR', 'ENTRENADOR', 'BECARIO']) {
-    assert.throws(() => assertPuedeVerEstudiantes({ id: 'x', rol }), (e) => e.extensions.code === 'FORBIDDEN');
+    for (const rol of ['ESTUDIANTE', 'PROFESOR', 'ENTRENADOR', 'BECARIO']) {
+      assert.throws(() => revisar({ id: 'x', rol }), (e) => e.extensions.code === 'FORBIDDEN');
+    }
+    assert.throws(() => revisar(null), (e) => e.extensions.code === 'UNAUTHENTICATED');
   }
-  assert.throws(() => assertPuedeVerEstudiantes(null), (e) => e.extensions.code === 'UNAUTHENTICATED');
 });
 
 test('la lista de entrenadores solo la ven ADMIN y COORDINADOR', () => {

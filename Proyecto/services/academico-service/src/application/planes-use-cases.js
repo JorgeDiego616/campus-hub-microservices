@@ -1,18 +1,33 @@
-// Qué hace este archivo: crea, muestra y edita los planes académicos, y cambia el límite de
-// materias por carrera.
+// Qué hace este archivo: crea, muestra y edita los planes académicos y sus materias, y cambia
+// el límite de materias por carrera.
 //
 // Por qué lo creé: academic-use-cases.js ya estaba muy largo. Las reglas (cruces, límite...)
 // no están aquí sino en domain/plan-academico.js; aquí se juntan con la base de datos.
 
 import { assertCanManagePlans, requireActor } from '../domain/authorization.js';
 import { ConflictoDeNegocio, RecursoNoEncontrado } from '../domain/errors.js';
-import { asegurarQueAlcanza, LIMITE_INICIAL, PlanAcademico, validarLimite } from '../domain/plan-academico.js';
+import {
+  asegurarLimite,
+  asegurarQueAlcanza,
+  asegurarSinCruces,
+  LIMITE_INICIAL,
+  MateriaDePlan,
+  PlanAcademico,
+  validarLimite
+} from '../domain/plan-academico.js';
+
+// El grupo es obligatorio en las asignaciones, pero en los planes no se usa.
+const GRUPO = 'A';
 
 export class PlanesUseCases {
+  // buscarProfesor(id, authorization) -> { id, nombre } o null (seguridad-client.js)
+  // invalidarHorarios(asignacion) borra de Redis el horario de los alumnos inscritos.
   // ahora se puede cambiar en las pruebas.
-  constructor({ repositories, eventPublisher, ahora = () => new Date() }) {
+  constructor({ repositories, eventPublisher, buscarProfesor, invalidarHorarios = async () => {}, ahora = () => new Date() }) {
     this.repositories = repositories;
     this.eventPublisher = eventPublisher;
+    this.buscarProfesor = buscarProfesor;
+    this.invalidarHorarios = invalidarHorarios;
     this.ahora = ahora;
     this.fila = Promise.resolve();
   }
@@ -39,20 +54,38 @@ export class PlanesUseCases {
 
   // ---------------- Ver ----------------
 
-  // Le pone a cada plan su periodo y sus carreras con todo y nombre. Las busco juntas
-  // para no hacer una consulta por plan.
+  // Le pone a cada plan su periodo, sus carreras y sus materias con todo y horarios. Busco
+  // todo junto para no hacer varias consultas por plan.
   async completar(planes) {
-    const [periodos, carreras] = await Promise.all([
+    const asignaciones = await this.repositories.asignaciones.findByPlanes(planes.map((plan) => plan.id));
+    const [periodos, carreras, materias, sesiones] = await Promise.all([
       this.repositories.periodos.findByIds([...new Set(planes.map((plan) => plan.periodoId))]),
-      this.repositories.carreras.findByIds([...new Set(planes.flatMap((plan) => plan.carreraIds))])
+      this.repositories.carreras.findByIds([...new Set(planes.flatMap((plan) => plan.carreraIds))]),
+      this.repositories.materias.findByIds([...new Set(asignaciones.map((asignacion) => asignacion.materiaId))]),
+      this.repositories.horarios.findByAsignaciones(asignaciones.map((asignacion) => asignacion.id))
     ]);
-    const periodoPorId = new Map(periodos.map((periodo) => [periodo.id, periodo]));
-    const carreraPorId = new Map(carreras.map((carrera) => [carrera.id, carrera]));
+    const porId = (lista) => new Map(lista.map((item) => [item.id, item]));
+    const periodoPorId = porId(periodos);
+    const carreraPorId = porId(carreras);
+    const materiaPorId = porId(materias);
+    const conNombre = (carreraIds) => carreraIds.map((id) => carreraPorId.get(id)).filter(Boolean);
 
     return planes.map((plan) => ({
       ...plan,
       periodo: periodoPorId.get(plan.periodoId),
-      carreras: plan.carreraIds.map((id) => carreraPorId.get(id)).filter(Boolean)
+      carreras: conNombre(plan.carreraIds),
+      materias: asignaciones
+        .filter((asignacion) => asignacion.planId === plan.id)
+        .map((asignacion) => ({
+          id: asignacion.id,
+          materia: materiaPorId.get(asignacion.materiaId),
+          profesorId: asignacion.profesorId,
+          profesor: asignacion.profesorNombre,
+          carreras: conNombre(asignacion.carreraIds),
+          // Ya vienen ordenados por día y hora.
+          bloques: sesiones.filter((sesion) => sesion.asignacionMateriaId === asignacion.id)
+        }))
+        .sort((a, b) => a.materia.nombre.localeCompare(b.materia.nombre, 'es'))
     }));
   }
 
@@ -140,6 +173,167 @@ export class PlanesUseCases {
       });
       return (await this.completar([guardado]))[0];
     });
+  }
+
+  // ---------------- Materias del plan ----------------
+
+  // Cada materia del plan se guarda como una asignación con sus sesiones de horario, igual
+  // que las que ya existían. Así las inscripciones y calificaciones siguen funcionando.
+
+  async exigirProfesor(id, authorization) {
+    const profesor = await this.buscarProfesor(id, authorization);
+    if (!profesor) throw new RecursoNoEncontrado('That professor does not exist.');
+    return profesor;
+  }
+
+  async exigirMateriaDePlan(id) {
+    const asignacion = await this.repositories.asignaciones.findById(id);
+    if (!asignacion?.planId) throw new RecursoNoEncontrado('That subject is not in an academic plan.');
+    return asignacion;
+  }
+
+  // Revisa la materia contra todo lo que ya hay en el periodo. excluirId es la que se está
+  // editando, para que no choque consigo misma.
+  async revisar(nueva, periodoId, excluirId = null) {
+    const asignaciones = (await this.repositories.asignaciones.findAll(periodoId)).filter(({ id }) => id !== excluirId);
+    const [sesiones, materias] = await Promise.all([
+      this.repositories.horarios.findByAsignaciones(asignaciones.map(({ id }) => id)),
+      this.repositories.materias.findByIds([...new Set(asignaciones.map(({ materiaId }) => materiaId))])
+    ]);
+    const nombreDe = new Map(materias.map(({ id, nombre }) => [id, nombre]));
+
+    const ocupadas = asignaciones.flatMap((asignacion) => {
+      const bloques = sesiones.filter((sesion) => sesion.asignacionMateriaId === asignacion.id);
+      const datos = {
+        nombre: nombreDe.get(asignacion.materiaId) ?? 'Another subject',
+        materiaId: asignacion.materiaId,
+        profesorId: asignacion.profesorId
+      };
+
+      // Las que no son de un plan tienen las carreras en cada sesión.
+      return asignacion.planId
+        ? [{ ...datos, carreraIds: asignacion.carreraIds, bloques }]
+        : bloques.map((bloque) => ({ ...datos, carreraIds: (bloque.carreraIds ?? []).map(String), bloques: [bloque] }));
+    });
+
+    asegurarSinCruces(nueva, ocupadas);
+    asegurarLimite(nueva, asignaciones.filter(({ planId }) => planId), await this.leerLimite());
+  }
+
+  guardarBloques(asignacionMateriaId, { bloques, carreraIds }) {
+    return this.repositories.horarios.createMany(bloques.map((bloque) => ({ ...bloque, asignacionMateriaId, carreraIds })));
+  }
+
+  // Las tres regresan el plan completo para que la app refresque la pantalla.
+  async planCompleto(id) {
+    return (await this.completar([await this.repositories.planes.findById(id)]))[0];
+  }
+
+  async agregarMateria(actor, planId, input, authorization) {
+    assertCanManagePlans(actor);
+    // Antes de entrar a la fila: si seguridad tarda, los demás no tienen que esperar.
+    const profesor = await this.exigirProfesor(input.profesorId, authorization);
+
+    return this.enFila(async () => {
+      const plan = await this.repositories.planes.findById(planId);
+      if (!plan) throw new RecursoNoEncontrado('That plan does not exist.');
+
+      const periodo = await this.repositories.periodos.findById(plan.periodoId);
+      if (new Date(periodo.fechaFin) < this.ahora()) throw new ConflictoDeNegocio('This period has already ended.');
+
+      const nueva = new MateriaDePlan(input, plan.carreraIds);
+      if (!await this.repositories.materias.findById(nueva.materiaId)) {
+        throw new RecursoNoEncontrado('That subject does not exist.');
+      }
+      await this.revisar(nueva, plan.periodoId);
+
+      const asignacion = await this.repositories.asignaciones.create({
+        materiaId: nueva.materiaId,
+        profesorId: profesor.id,
+        profesorNombre: profesor.nombre,
+        periodoId: plan.periodoId,
+        grupo: GRUPO,
+        planId,
+        carreraIds: nueva.carreraIds
+      });
+
+      try {
+        await this.guardarBloques(asignacion.id, nueva);
+      } catch (error) {
+        // Para no dejar una materia sin horario.
+        await this.repositories.asignaciones.delete(asignacion.id);
+        throw error;
+      }
+
+      await this.auditar('MATERIA_AGREGADA_A_PLAN', actor, 'agregarMateriaAPlan', {
+        plan_id: planId, materia_de_plan_id: asignacion.id, materia_id: nueva.materiaId
+      });
+      return this.planCompleto(planId);
+    });
+  }
+
+  // Se cambian el profesor, las carreras y los horarios. La materia no, porque ya podría
+  // tener calificaciones: para eso se quita y se agrega la otra.
+  async actualizarMateria(actor, id, input, authorization) {
+    assertCanManagePlans(actor);
+    const profesor = await this.exigirProfesor(input.profesorId, authorization);
+
+    return this.enFila(async () => {
+      const asignacion = await this.exigirMateriaDePlan(id);
+      const plan = await this.repositories.planes.findById(asignacion.planId);
+
+      const nueva = new MateriaDePlan({ ...input, materiaId: asignacion.materiaId }, plan.carreraIds);
+      await this.revisar(nueva, plan.periodoId, id);
+
+      // Los horarios viejos los borro hasta el final: si algo falla antes, se quedan.
+      const viejos = await this.repositories.horarios.findByAsignaciones([id]);
+      const nuevos = await this.guardarBloques(id, nueva);
+      try {
+        await this.repositories.asignaciones.update(id, {
+          profesorId: profesor.id, profesorNombre: profesor.nombre, carreraIds: nueva.carreraIds
+        });
+      } catch (error) {
+        await this.repositories.horarios.deleteMany(nuevos.map((bloque) => bloque.id));
+        throw error;
+      }
+      await this.repositories.horarios.deleteMany(viejos.map((bloque) => bloque.id));
+
+      await this.invalidarHorarios(asignacion);
+      await this.auditar('MATERIA_DE_PLAN_ACTUALIZADA', actor, 'actualizarMateriaDePlan', {
+        plan_id: plan.id, materia_de_plan_id: id, materia_id: asignacion.materiaId
+      });
+      return this.planCompleto(plan.id);
+    });
+  }
+
+  async quitarMateria(actor, id) {
+    assertCanManagePlans(actor);
+
+    return this.enFila(async () => {
+      const asignacion = await this.exigirMateriaDePlan(id);
+      await this.asegurarSinAlumnos([asignacion]);
+
+      const bloques = await this.repositories.horarios.findByAsignaciones([id]);
+      await this.repositories.horarios.deleteMany(bloques.map((bloque) => bloque.id));
+      await this.repositories.asignaciones.delete(id);
+
+      await this.auditar('MATERIA_QUITADA_DE_PLAN', actor, 'quitarMateriaDePlan', {
+        plan_id: asignacion.planId, materia_de_plan_id: id, materia_id: asignacion.materiaId
+      });
+      return this.planCompleto(asignacion.planId);
+    });
+  }
+
+  // Si ya hay alumnos inscritos o exámenes, borrarla les haría perder sus datos.
+  async asegurarSinAlumnos(asignaciones) {
+    for (const { id } of asignaciones) {
+      const [alumnos, examenes] = await Promise.all([
+        this.repositories.inscripciones.findAlumnoIdsByAsignacion(id),
+        this.repositories.examenes.findByAsignacion(id)
+      ]);
+      if (alumnos.length > 0) throw new ConflictoDeNegocio('You cannot remove a subject that has enrolled students.');
+      if (examenes.length > 0) throw new ConflictoDeNegocio('You cannot remove a subject that has exams.');
+    }
   }
 
   // ---------------- Límite ----------------

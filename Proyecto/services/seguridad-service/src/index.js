@@ -47,7 +47,8 @@ import {
   assertPuedeVerUsuario,
   assertPuedeListarUsuarios,
   assertPuedeVerEntrenadores,
-  assertPuedeVerEstudiantes
+  assertPuedeVerEstudiantes,
+  assertPuedeVerProfesores
 } from './domain/authorization.js';
 
 import { ensureRbacConstraints } from './infrastructure/neo4j-constraints.js';
@@ -257,6 +258,16 @@ const resolvers = {
         .sort({ nombre: 1, apellido: 1 });
 
       // Con apellido, para no confundir a dos entrenadores que se llamen igual.
+      return docs.map((doc) => ({ id: doc._id.toString(), nombre: nombreCompleto(doc) }));
+    },
+
+    profesores: async (_, __, context) => {
+      assertPuedeVerProfesores(context.currentUser);
+
+      const docs = await UsuarioModel.find({ rol: 'PROFESOR', activo: true })
+        .sort({ nombre: 1, apellido: 1 })
+        .collation({ locale: 'es' });
+
       return docs.map((doc) => ({ id: doc._id.toString(), nombre: nombreCompleto(doc) }));
     },
 

@@ -12,8 +12,9 @@ const MateriaSchema = new Schema({ nombre: { type: String, required: true, trim:
 const PeriodoSchema = new Schema({ nombre: { type: String, required: true, trim: true, unique: true }, fechaInicio: { type: Date, required: true }, fechaFin: { type: Date, required: true } }, { timestamps: true });
 PeriodoSchema.path('fechaFin').validate(function validateEndDate(value) { return value >= this.fechaInicio; }, 'La fecha final debe ser posterior a la inicial.');
 const PerfilAcademicoSchema = new Schema({ usuarioId: { ...requiredReference, unique: true }, carreraId: { ...requiredReference, ref: 'Carrera' }, semestre: { type: Number, required: true, min: 1, validate: Number.isInteger }, creditosAcumulados: { type: Number, default: 0, min: 0 } }, { timestamps: true });
-// planId y carreraIds solo los llevan las materias que se agregan desde un plan académico.
-const AsignacionMateriaSchema = new Schema({ materiaId: { ...requiredReference, ref: 'Materia' }, profesorId: requiredReference, periodoId: { ...requiredReference, ref: 'Periodo' }, grupo: { type: String, required: true, trim: true }, planId: { type: Schema.Types.ObjectId, ref: 'PlanAcademico', default: null }, carreraIds: [{ type: Schema.Types.ObjectId, ref: 'Carrera' }] }, { timestamps: true });
+// planId, carreraIds y profesorNombre solo los llevan las materias que se agregan desde un
+// plan académico. Guardo el nombre del profesor porque un alumno no puede pedírselo a seguridad.
+const AsignacionMateriaSchema = new Schema({ materiaId: { ...requiredReference, ref: 'Materia' }, profesorId: requiredReference, periodoId: { ...requiredReference, ref: 'Periodo' }, grupo: { type: String, required: true, trim: true }, planId: { type: Schema.Types.ObjectId, ref: 'PlanAcademico', default: null }, profesorNombre: { type: String, default: null }, carreraIds: [{ type: Schema.Types.ObjectId, ref: 'Carrera' }] }, { timestamps: true });
 const PlanAcademicoSchema = new Schema({
   nombre: { type: String, required: true, trim: true },
   periodoId: { ...requiredReference, ref: 'Periodo' },

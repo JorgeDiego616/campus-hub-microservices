@@ -372,10 +372,17 @@ export class AcademicUseCases {
     }
   }
 
+  // Las clases de un plan se cambian desde el plan; por aquí se brincarían sus reglas
+  // (por ejemplo, que no se crucen las clases de una carrera).
+  asegurarFueraDePlan(asignacion) {
+    if (asignacion.planId) throw new ConflictoDeNegocio('This class belongs to an academic plan. Edit it from the plan.');
+  }
+
   async crearSesionHorario(actor, input) {
     assertCanManageCatalog(actor);
     const sesion = new SesionHorario(input);
     const asignacion = await this.repositories.asignaciones.requireById(sesion.asignacionMateriaId);
+    this.asegurarFueraDePlan(asignacion);
     await Promise.all(sesion.carreraIds.map((carreraId) => this.repositories.carreras.requireById(carreraId)));
     await this.asegurarSinConflictos(sesion, asignacion);
 
@@ -388,10 +395,12 @@ export class AcademicUseCases {
   async actualizarSesionHorario(actor, id, input) {
     assertCanManageCatalog(actor);
     const existente = await this.repositories.horarios.requireById(id);
+    this.asegurarFueraDePlan(await this.repositories.asignaciones.requireById(existente.asignacionMateriaId));
     const cambios = Object.fromEntries(Object.entries(input).filter(([, valor]) => valor !== undefined));
     const sesion = new SesionHorario({ ...existente, ...cambios });
 
     const asignacion = await this.repositories.asignaciones.requireById(sesion.asignacionMateriaId);
+    this.asegurarFueraDePlan(asignacion); // por si la quieren mover a una de un plan
     await Promise.all(sesion.carreraIds.map((carreraId) => this.repositories.carreras.requireById(carreraId)));
     await this.asegurarSinConflictos(sesion, asignacion, id);
 
@@ -407,8 +416,11 @@ export class AcademicUseCases {
 
   async eliminarSesionHorario(actor, id) {
     assertCanManageCatalog(actor);
+    const existente = await this.repositories.horarios.requireById(id);
+    const asignacion = await this.repositories.asignaciones.requireById(existente.asignacionMateriaId);
+    this.asegurarFueraDePlan(asignacion);
+
     const eliminada = await this.repositories.horarios.delete(id);
-    const asignacion = await this.repositories.asignaciones.requireById(eliminada.asignacionMateriaId);
     await this.invalidarHorariosDeAsignacion(asignacion);
     await this.publish('SESION_HORARIO_ELIMINADA', { id: eliminada.id, asignacionMateriaId: eliminada.asignacionMateriaId });
     return true;

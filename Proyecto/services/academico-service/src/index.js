@@ -44,6 +44,9 @@ const resolvers = {
     crearMateria: (_, { input }, { actor, useCases }) => useCases.crearMateria(actor, input),
     crearPlanAcademico: (_, { input }, { actor, planes }) => planes.crearPlan(actor, input),
     actualizarPlanAcademico: (_, { id, input }, { actor, planes }) => planes.actualizarPlan(actor, id, input),
+    agregarMateriaAPlan: (_, { planId, input }, { actor, planes, authorization }) => planes.agregarMateria(actor, planId, input, authorization),
+    actualizarMateriaDePlan: (_, { id, input }, { actor, planes, authorization }) => planes.actualizarMateria(actor, id, input, authorization),
+    quitarMateriaDePlan: (_, { id }, { actor, planes }) => planes.quitarMateria(actor, id),
     actualizarLimiteMaterias: (_, { limite }, { actor, planes }) => planes.actualizarLimite(actor, limite),
     crearPeriodo: (_, { input }, { actor, useCases }) => useCases.crearPeriodo(actor, input),
     asignarCarrera: (_, args, { actor, useCases, authorization }) => useCases.asignarCarrera(actor, args, authorization),
@@ -70,10 +73,10 @@ async function main() {
   const eventPublisher = new RabbitMqEventPublisher(runtimeConfig.rabbitMqUrl);
   try { await eventPublisher.connect(); } catch (error) { console.warn(`RabbitMQ no disponible; los eventos de auditoría no se publicarán: ${error.message}`); }
   const cache = createCache(runtimeConfig.redisUrl);
-  const { buscarEstudiante } = createSeguridadClient({ url: runtimeConfig.seguridadUrl });
+  const { buscarEstudiante, buscarProfesor } = createSeguridadClient({ url: runtimeConfig.seguridadUrl });
   const repositories = createMongooseRepositories();
-  const planes = new PlanesUseCases({ repositories, eventPublisher });
   const useCases = new AcademicUseCases({ buscarEstudiante, repositories, eventPublisher, cache, horarioTtlSeconds: runtimeConfig.horarioTtlSeconds });
+  const planes = new PlanesUseCases({ repositories, eventPublisher, buscarProfesor, invalidarHorarios: (asignacion) => useCases.invalidarHorariosDeAsignacion(asignacion) });
   await useCases.sembrarCarreras();
   const server = new ApolloServer({ schema: buildSubgraphSchema([{ typeDefs, resolvers }]) });
   const { url } = await startStandaloneServer(server, { listen: { port: runtimeConfig.port }, context: async ({ req }) => ({ actor: actorFromGatewayRequest(req, runtimeConfig.jwtSecret), authorization: req.headers.authorization, useCases, planes }) });

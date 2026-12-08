@@ -66,6 +66,9 @@ const GRAPHQL_OPERATIONS = [
   { path: 'gql:crearMateria', title: 'Crear materia', public: false },
   { path: 'gql:crearPlanAcademico', title: 'Crear plan académico', public: false },
   { path: 'gql:actualizarPlanAcademico', title: 'Actualizar plan académico', public: false },
+  { path: 'gql:agregarMateriaAPlan', title: 'Agregar materia a un plan', public: false },
+  { path: 'gql:actualizarMateriaDePlan', title: 'Actualizar materia de un plan', public: false },
+  { path: 'gql:quitarMateriaDePlan', title: 'Quitar materia de un plan', public: false },
   { path: 'gql:actualizarLimiteMaterias', title: 'Cambiar el límite de materias', public: false },
   { path: 'gql:crearPeriodo', title: 'Crear periodo', public: false },
   { path: 'gql:crearAsignacionMateria', title: 'Asignar materia', public: false },
@@ -112,6 +115,9 @@ const GRAPHQL_ACCESS = [
   { role: 'COORDINADOR', path: 'gql:crearMateria' },
   { role: 'COORDINADOR', path: 'gql:crearPlanAcademico' },
   { role: 'COORDINADOR', path: 'gql:actualizarPlanAcademico' },
+  { role: 'COORDINADOR', path: 'gql:agregarMateriaAPlan' },
+  { role: 'COORDINADOR', path: 'gql:actualizarMateriaDePlan' },
+  { role: 'COORDINADOR', path: 'gql:quitarMateriaDePlan' },
   { role: 'COORDINADOR', path: 'gql:actualizarLimiteMaterias' },
   // Son dos porque ENTRENADOR y COORDINADOR no se heredan entre sí. Que el
   // ENTRENADOR solo toque sus equipos lo revisa deportes-service.

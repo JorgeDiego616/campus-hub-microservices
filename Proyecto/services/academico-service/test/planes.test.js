@@ -61,9 +61,12 @@ function preparar({ asignaciones = [] } = {}) {
         }
       },
       asignaciones: {
+        async findByPlanes() { return []; },
         async findByPlan(id) { return asignaciones.filter((a) => a.planId === id); },
         async findDePlanes(periodoId) { return asignaciones.filter((a) => a.periodoId === periodoId); }
       },
+      materias: { async findByIds() { return []; } },
+      horarios: { async findByAsignaciones() { return []; } },
       ajustes: {
         async leerLimite() { return base.limite; },
         async guardarLimite(limite) { base.limite = limite; }
