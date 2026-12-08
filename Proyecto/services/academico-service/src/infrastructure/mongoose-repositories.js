@@ -59,9 +59,28 @@ const carreraRepository = {
   }
 };
 
+const materiaRepository = {
+  ...collectionRepository(MateriaModel),
+
+  // Regresa null si ya existe una que se llame igual. La busco por nombre porque las
+  // viejas no tienen clave; la clave es para cuando dos personas la crean a la vez.
+  async crearSinRepetir(materia) {
+    const existente = await MateriaModel.findOne({ nombre: materia.nombre }).collation({ locale: 'es', strength: 1 });
+    if (existente) return null;
+
+    try {
+      const clave = materia.nombre.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+      return dto(await MateriaModel.create({ ...materia, clave }));
+    } catch (error) {
+      if (error?.code === CLAVE_DUPLICADA) return null;
+      throw error;
+    }
+  }
+};
+
 export function createMongooseRepositories() {
   const carreras = carreraRepository;
-  const materias = collectionRepository(MateriaModel);
+  const materias = materiaRepository;
   const periodos = collectionRepository(PeriodoModel);
   return {
     carreras,

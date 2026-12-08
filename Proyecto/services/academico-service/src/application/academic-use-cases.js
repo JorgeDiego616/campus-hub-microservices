@@ -18,6 +18,7 @@ import {
   assertCanAssignCareer,
   assertCanManageCareers,
   assertCanManageCatalog,
+  assertCanManageSubjects,
   assertCanRegisterHours,
   assertCanRegisterScholarshipHours,
   assertProfessorOwnsAssignment,
@@ -81,9 +82,22 @@ export class AcademicUseCases {
   listarCarreras() { return this.repositories.carreras.findAll(); }
 
   async crearMateria(actor, input) {
-    assertCanManageCatalog(actor);
+    assertCanManageSubjects(actor);
     const materia = new Materia(input);
-    return this.repositories.materias.create(materia);
+    const result = await this.repositories.materias.crearSinRepetir(materia);
+    if (!result) throw new ConflictoDeNegocio('That subject already exists.');
+
+    await this.publish('MATERIA_CREADA', {
+      usuario_id: actor.id,
+      ip_origen: actor.ip_origen || 'UNKNOWN',
+      jti: actor.jti,
+      severidad: 'INFO',
+      operacion: 'crearMateria',
+      metadata: { rol: actor.rol },
+      id: result.id,
+      nombre: result.nombre
+    });
+    return result;
   }
 
   listarMaterias() { return this.repositories.materias.findAll(); }

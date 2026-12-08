@@ -6,7 +6,9 @@ const requiredReference = { type: Schema.Types.ObjectId, required: true };
 // enCatalogo = se puede elegir en la app. Las carreras viejas no lo tienen guardado y
 // cuentan como false: ya no se ofrecen, pero sus horarios siguen funcionando.
 const CarreraSchema = new Schema({ nombre: { type: String, required: true, trim: true, unique: true }, enCatalogo: { type: Boolean, default: false } }, { timestamps: true });
-const MateriaSchema = new Schema({ nombre: { type: String, required: true, trim: true }, creditos: { type: Number, required: true, min: 0 } }, { timestamps: true });
+// clave es el nombre en minúsculas y sin acentos, y no se puede repetir. No puse el unique
+// en nombre porque ya había materias viejas repetidas; esas no tienen clave (por eso sparse).
+const MateriaSchema = new Schema({ nombre: { type: String, required: true, trim: true }, clave: { type: String, unique: true, sparse: true }, creditos: { type: Number, required: true, min: 0 } }, { timestamps: true });
 const PeriodoSchema = new Schema({ nombre: { type: String, required: true, trim: true, unique: true }, fechaInicio: { type: Date, required: true }, fechaFin: { type: Date, required: true } }, { timestamps: true });
 PeriodoSchema.path('fechaFin').validate(function validateEndDate(value) { return value >= this.fechaInicio; }, 'La fecha final debe ser posterior a la inicial.');
 const PerfilAcademicoSchema = new Schema({ usuarioId: { ...requiredReference, unique: true }, carreraId: { ...requiredReference, ref: 'Carrera' }, semestre: { type: Number, required: true, min: 1, validate: Number.isInteger }, creditosAcumulados: { type: Number, default: 0, min: 0 } }, { timestamps: true });

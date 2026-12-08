@@ -21,6 +21,7 @@ type Query {
 type Mutation {
   # ADMIN y COORDINADOR. La agrega al catálogo.
   crearCarrera(input: CarreraInput!): Carrera!
+  # ADMIN y COORDINADOR.
   crearMateria(input: MateriaInput!): Materia!
   crearPeriodo(input: PeriodoInput!): Periodo!
   # ADMIN y COORDINADOR. Sirve para asignarla por primera vez y para cambiarla.

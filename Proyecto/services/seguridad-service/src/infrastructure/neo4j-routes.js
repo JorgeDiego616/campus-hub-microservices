@@ -92,7 +92,6 @@ const GRAPHQL_ACCESS = [
   { role: 'ADMIN', path: 'gql:crearEspacio' },
   { role: 'ADMIN', path: 'gql:activarEspacio' },
   { role: 'ADMIN', path: 'gql:desactivarEspacio' },
-  { role: 'ADMIN', path: 'gql:crearMateria' },
   { role: 'ADMIN', path: 'gql:crearPeriodo' },
   { role: 'ADMIN', path: 'gql:crearAsignacionMateria' },
   { role: 'ADMIN', path: 'gql:crearSesionHorario' },
@@ -107,6 +106,7 @@ const GRAPHQL_ACCESS = [
   { role: 'COORDINADOR', path: 'gql:quitarEntrenador' },
   { role: 'COORDINADOR', path: 'gql:crearCarrera' },
   { role: 'COORDINADOR', path: 'gql:asignarCarrera' },
+  { role: 'COORDINADOR', path: 'gql:crearMateria' },
   // Son dos porque ENTRENADOR y COORDINADOR no se heredan entre sí. Que el
   // ENTRENADOR solo toque sus equipos lo revisa deportes-service.
   { role: 'COORDINADOR', path: 'gql:actualizarCupo' },
