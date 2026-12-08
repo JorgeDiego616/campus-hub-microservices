@@ -54,7 +54,7 @@ export function createSportsUseCases({ repositories, eventPublisher, buscarEntre
   async function rechazarRepetido(equipo) {
     if (await equipoRepository.existeRepetido(equipo)) {
       throw new ConflictoDeNegocio(
-        'Ya existe un equipo con ese nombre, deporte y categoría.'
+        'A team with that name, sport and category already exists.'
       );
     }
   }
@@ -81,7 +81,7 @@ export function createSportsUseCases({ repositories, eventPublisher, buscarEntre
     // Leo cómo estaba antes para que la auditoría diga qué se cambió y para
     // conservar el entrenador y la foto si no me los mandan.
     const anterior = await equipoRepository.findById(id);
-    if (!anterior) throw new RecursoNoEncontrado('El equipo no existe.');
+    if (!anterior) throw new RecursoNoEncontrado('The team does not exist.');
 
     const equipo = equipoDesdeFormulario(id, {
       ...datos,
@@ -97,7 +97,7 @@ export function createSportsUseCases({ repositories, eventPublisher, buscarEntre
 
     const actualizado = await equipoRepository.update(equipo);
     // Puede pasar si alguien más lo borró justo mientras yo lo editaba.
-    if (!actualizado) throw new RecursoNoEncontrado('El equipo no existe.');
+    if (!actualizado) throw new RecursoNoEncontrado('The team does not exist.');
 
     await eventPublisher.publish('EQUIPO_ACTUALIZADO', {
       ...datosAuditoria(actor),
@@ -114,7 +114,7 @@ export function createSportsUseCases({ repositories, eventPublisher, buscarEntre
     // Las prácticas viven dentro del documento del equipo, así que al borrarlo
     // se borran solas; no hay que limpiar otra colección.
     const eliminado = await equipoRepository.deleteById(id);
-    if (!eliminado) throw new RecursoNoEncontrado('El equipo no existe.');
+    if (!eliminado) throw new RecursoNoEncontrado('The team does not exist.');
 
     // Va como WARNING (no INFO) porque no se puede deshacer.
     await eventPublisher.publish('EQUIPO_ELIMINADO', {
@@ -131,11 +131,11 @@ export function createSportsUseCases({ repositories, eventPublisher, buscarEntre
 
   async function asignarEntrenador(actor, { equipoId, entrenadorId }, authorization) {
     const anterior = await equipoRepository.findById(equipoId);
-    if (!anterior) throw new RecursoNoEncontrado('El equipo no existe.');
+    if (!anterior) throw new RecursoNoEncontrado('The team does not exist.');
 
     const entrenador = await buscarEntrenador(entrenadorId, authorization);
     if (!entrenador) {
-      throw new ErrorDeDominio('El usuario elegido no es un entrenador activo.');
+      throw new ErrorDeDominio('The selected user is not an active coach.');
     }
 
     // Guardo también el nombre para no preguntarle a seguridad cada vez que
@@ -144,7 +144,7 @@ export function createSportsUseCases({ repositories, eventPublisher, buscarEntre
       entrenadorId: entrenador.id,
       entrenador: entrenador.nombre
     });
-    if (!actualizado) throw new RecursoNoEncontrado('El equipo no existe.');
+    if (!actualizado) throw new RecursoNoEncontrado('The team does not exist.');
 
     await eventPublisher.publish('ENTRENADOR_ASIGNADO', {
       ...datosAuditoria(actor),
@@ -159,7 +159,7 @@ export function createSportsUseCases({ repositories, eventPublisher, buscarEntre
 
   async function quitarEntrenador(actor, equipoId) {
     const anterior = await equipoRepository.findById(equipoId);
-    if (!anterior) throw new RecursoNoEncontrado('El equipo no existe.');
+    if (!anterior) throw new RecursoNoEncontrado('The team does not exist.');
 
     // Si no tenía a nadie asignado ya está como lo quieren: no hago nada.
     if (!anterior.entrenadorId) return anterior;
@@ -168,7 +168,7 @@ export function createSportsUseCases({ repositories, eventPublisher, buscarEntre
       entrenadorId: '',
       entrenador: ''
     });
-    if (!actualizado) throw new RecursoNoEncontrado('El equipo no existe.');
+    if (!actualizado) throw new RecursoNoEncontrado('The team does not exist.');
 
     await eventPublisher.publish('ENTRENADOR_QUITADO', {
       ...datosAuditoria(actor),

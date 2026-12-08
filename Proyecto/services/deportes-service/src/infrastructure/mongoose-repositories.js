@@ -56,7 +56,7 @@ export function createEquipoRepository() {
       const equipo = await this.findById(id);
 
       if (!equipo) {
-        throw new RecursoNoEncontrado('El equipo de destino no existe.');
+        throw new RecursoNoEncontrado('The team does not exist.');
       }
 
       return equipo;
@@ -145,7 +145,7 @@ export function createEquipoRepository() {
       const doc = await EquipoModel.findById(equipoId);
 
       if (!doc) {
-        throw new RecursoNoEncontrado('El equipo de destino no existe.');
+        throw new RecursoNoEncontrado('The team does not exist.');
       }
 
       // ubicacionId es un ObjectId que apunta a un Espacio de mapa-service.
@@ -154,7 +154,7 @@ export function createEquipoRepository() {
       // mensaje claro. Va aquí y no en el dominio porque "ser ObjectId" es
       // cosa de MongoDB, no una regla del negocio.
       if (!mongoose.isValidObjectId(practica.ubicacionId)) {
-        throw new ErrorDeDominio('La ubicación de la práctica no es válida.');
+        throw new ErrorDeDominio('The practice location is not valid.');
       }
 
       doc.practicas.push(practica);

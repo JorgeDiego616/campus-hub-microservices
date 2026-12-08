@@ -25,7 +25,7 @@ export function forbidden(message) {
 }
 
 export function requireActor(actor) {
-  if (!actor?.id || !actor?.rol) throw unauthenticated('Se requiere una identidad autenticada.');
+  if (!actor?.id || !actor?.rol) throw unauthenticated('You need to log in first.');
 }
 
 // Solo el propio ESTUDIANTE (o ADMIN) ve/modifica sus datos académicos.

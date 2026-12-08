@@ -49,7 +49,7 @@ export const OPERACIONES_EQUIPOS = Object.freeze({
 // of required type...'. Lo reviso antes para que la app pueda mostrar el mensaje.
 function exigirTexto(peticion, campo) {
   if (typeof peticion[campo] !== 'string') {
-    throw new ErrorHttp(400, 'BAD_REQUEST', `El campo "${campo}" es obligatorio y debe ser texto.`);
+    throw new ErrorHttp(400, 'BAD_REQUEST', `The "${campo}" field is required and must be text.`);
   }
   return peticion[campo];
 }
@@ -66,7 +66,7 @@ function textoOpcional(peticion, campo) {
 // categoría exista lo revisa deportes-service (Equipo.validarDatos).
 export function equipoDesdeApp(cuerpo) {
   if (!cuerpo || Array.isArray(cuerpo) || typeof cuerpo !== 'object') {
-    throw new ErrorHttp(400, 'BAD_REQUEST', 'El cuerpo debe ser un objeto JSON.');
+    throw new ErrorHttp(400, 'BAD_REQUEST', 'The body must be a JSON object.');
   }
 
   return {
@@ -112,7 +112,7 @@ export const RUTAS_EQUIPOS = [
     operacion: 'equipo',
     variables: ([id]) => ({ id }),
     respuesta: (data) => (data.verEquipo ? equipoParaApp(data.verEquipo) : null),
-    noExiste: 'El equipo no existe.'
+    noExiste: 'The team does not exist.'
   },
   {
     metodo: 'POST',

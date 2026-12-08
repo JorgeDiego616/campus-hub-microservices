@@ -77,7 +77,7 @@ test('GET /teams/{id} regresa el equipo, o 404 si no existe', async () => {
 
   await conGateway({ data: { verEquipo: null } }, async ({ pedir }) => {
     assert.deepEqual(await pedir('GET', '/teams/nada'), {
-      status: 404, json: { error: { code: 'NOT_FOUND', message: 'El equipo no existe.' } }
+      status: 404, json: { error: { code: 'NOT_FOUND', message: 'The team does not exist.' } }
     });
   });
 });

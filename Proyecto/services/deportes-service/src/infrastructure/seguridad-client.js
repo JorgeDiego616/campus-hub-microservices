@@ -36,7 +36,7 @@ export function createSeguridadClient({ url, peticion = fetch }) {
 
       // Si no pude preguntar, no asigno a nadie (no doy por bueno el id).
       if (!Array.isArray(entrenadores)) {
-        throw new ServicioNoDisponible('No se pudo revisar al entrenador. Intenta más tarde.');
+        throw new ServicioNoDisponible("We couldn't check the coach. Try again later.");
       }
 
       return entrenadores.find((entrenador) => entrenador.id === id) ?? null;

@@ -11,7 +11,7 @@ export const ROL_ADMIN = 'ADMIN';
 export const ROL_REGISTRO_PUBLICO = 'ESTUDIANTE';
 
 export function noAutenticado() {
-  return new GraphQLError('No autenticado.', {
+  return new GraphQLError('You need to log in first.', {
     extensions: { code: 'UNAUTHENTICATED', http: { status: 401 } }
   });
 }
@@ -58,7 +58,7 @@ export function puedeRegistrarConRol(rol, actor) {
 export function assertPuedeListarUsuarios(actor) {
   requireActor(actor);
   if (!esAdmin(actor)) {
-    throw prohibido('Solo un ADMIN puede ver la lista de usuarios.');
+    throw prohibido('Only an ADMIN can see the user list.');
   }
 }
 
@@ -67,7 +67,7 @@ export function assertPuedeListarUsuarios(actor) {
 export function assertPuedeVerEntrenadores(actor) {
   requireActor(actor);
   if (!esAdmin(actor) && actor.rol !== 'COORDINADOR') {
-    throw prohibido('Solo un ADMIN o COORDINADOR puede ver la lista de entrenadores.');
+    throw prohibido('Only an ADMIN or COORDINADOR can see the coach list.');
   }
 }
 
@@ -75,6 +75,6 @@ export function assertPuedeVerEntrenadores(actor) {
 export function assertPuedeVerUsuario(actor, usuarioId) {
   requireActor(actor);
   if (actor.id !== usuarioId && !esAdmin(actor)) {
-    throw prohibido('Solo puedes consultar tu propio usuario.');
+    throw prohibido('You can only see your own user.');
   }
 }

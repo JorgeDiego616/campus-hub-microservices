@@ -341,7 +341,7 @@ export function buscarRuta(metodo, url) {
   try {
     params = exacta.match.slice(1).map((valor) => decodeURIComponent(valor));
   } catch {
-    throw new ErrorHttp(400, 'BAD_REQUEST', 'El id de la ruta no es válido.');
+    throw new ErrorHttp(400, 'BAD_REQUEST', 'The id in the URL is not valid.');
   }
 
   return { definicion: exacta.definicion, params };
@@ -371,7 +371,7 @@ export function crearManejadorRest({ ejecutarOperacion, construirContexto }) {
 
     if (!encontrada.definicion) {
       res.setHeader('allow', encontrada.permitidos.join(', '));
-      responderError(res, 405, 'METHOD_NOT_ALLOWED', 'Método no permitido en esta ruta.');
+      responderError(res, 405, 'METHOD_NOT_ALLOWED', 'Method not allowed on this route.');
       return true;
     }
 

@@ -33,19 +33,19 @@ export class Equipo {
   // existen (al registrar una práctica) y esos ya pasaron por aquí.
   validarDatos() {
     if (typeof this.nombre !== 'string' || !this.nombre.trim()) {
-      throw new ErrorDeDominio('El nombre del equipo es obligatorio.');
+      throw new ErrorDeDominio('Team name is required.');
     }
     if (typeof this.deporte !== 'string' || !this.deporte.trim()) {
-      throw new ErrorDeDominio('El deporte del equipo es obligatorio.');
+      throw new ErrorDeDominio('Team sport is required.');
     }
     if (!CATEGORIAS_EQUIPO.includes(this.categoria)) {
       throw new ErrorDeDominio(
-        `La categoría debe ser una de: ${CATEGORIAS_EQUIPO.join(', ')}.`
+        `Category must be one of: ${CATEGORIAS_EQUIPO.join(', ')}.`
       );
     }
     // La foto es opcional; solo la reviso si mandaron algo.
     if (this.fotoUrl && !esLigaHttps(this.fotoUrl)) {
-      throw new ErrorDeDominio('La foto debe ser una liga que empiece con https://.');
+      throw new ErrorDeDominio('The photo must be a link starting with https://.');
     }
   }
 
@@ -56,7 +56,7 @@ export class Equipo {
     const nuevoFin = new Date(`${nuevaPractica.fecha}T${nuevaPractica.horaFin}`);
 
     if (nuevoFin <= nuevoInicio) {
-      throw new ErrorDeDominio("La hora de fin de la práctica debe ser posterior a la hora de inicio.");
+      throw new ErrorDeDominio('The practice must end after it starts.');
     }
 
     const hayTraslape = this.practicas.some((practica) => {
@@ -67,7 +67,7 @@ export class Equipo {
     });
 
     if (hayTraslape) {
-      throw new ErrorDeDominio(`El equipo ${this.nombre} ya tiene una práctica registrada que se traslapa ese día.`);
+      throw new ErrorDeDominio(`${this.nombre} already has a practice that overlaps on that day.`);
     }
   }
 }

@@ -86,19 +86,19 @@ export function mutationFieldNames(operation, fragments = {}) {
 }
 
 function forbidden() {
-  return new GraphQLError('No tienes permiso para realizar esta operación.', {
+  return new GraphQLError("You don't have permission to do this.", {
     extensions: { code: 'FORBIDDEN', http: { status: 403 } }
   });
 }
 
 function unauthenticated() {
-  return new GraphQLError('Se requiere una identidad autenticada.', {
+  return new GraphQLError('You need to log in first.', {
     extensions: { code: 'UNAUTHENTICATED', http: { status: 401 } }
   });
 }
 
 function unavailable() {
-  return new GraphQLError('No se pudo validar la autorización. Intenta más tarde.', {
+  return new GraphQLError("We couldn't check your permissions. Try again later.", {
     extensions: { code: 'SERVICE_UNAVAILABLE', http: { status: 503 } }
   });
 }
