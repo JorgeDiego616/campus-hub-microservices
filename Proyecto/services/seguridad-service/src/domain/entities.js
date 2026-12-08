@@ -1,4 +1,4 @@
-import { ErrorDeDominio } from './errors.js';
+import { DatoRepetido, ErrorDeDominio } from './errors.js';
 
 // Las reglas de negocio lanzan ErrorDeDominio (antes new Error) para que
 // lleguen al cliente como BAD_USER_INPUT y no como error interno.
@@ -18,20 +18,71 @@ export function normalizarEmail(email) {
   return typeof email === 'string' ? email.trim().toLowerCase() : '';
 }
 
+const LARGO_MINIMO_NOMBRE = 2;
+const LARGO_MAXIMO_NOMBRE = 50;
+
+// \p{L} es cualquier letra, con acentos y ñ. Entre palabras dejo un espacio, un
+// guion o un apóstrofo (García-López, O'Connor), pero no números ni símbolos. Es
+// la misma regla que usa deportes-service en la inscripción a equipos: si fueran
+// distintas, alguien podría registrarse con un nombre que luego no le aceptan.
+const PATRON_NOMBRE = /^\p{L}+(?:[ '’-]\p{L}+)*$/u;
+
+// Sirve para el nombre y para el apellido. Regresa el texto ya limpio
+// ("  Ana   María " -> "Ana María"). normalize junta la letra con su acento,
+// porque algunos teclados los mandan separados.
+// Los mensajes van en inglés porque son los que ve el usuario en la app.
+// etiqueta es lo que lee el usuario; campo es para la app (ver errors.js).
+function limpiarNombre(valor, etiqueta, campo) {
+  const limpio = typeof valor === 'string'
+    ? valor.normalize('NFC').trim().replace(/\s+/g, ' ')
+    : '';
+
+  if (!limpio) throw new ErrorDeDominio(`${etiqueta} is required.`, campo);
+
+  if (limpio.length < LARGO_MINIMO_NOMBRE || limpio.length > LARGO_MAXIMO_NOMBRE) {
+    throw new ErrorDeDominio(
+      `${etiqueta} must be between ${LARGO_MINIMO_NOMBRE} and ${LARGO_MAXIMO_NOMBRE} characters.`,
+      campo
+    );
+  }
+  if (!PATRON_NOMBRE.test(limpio)) {
+    throw new ErrorDeDominio(`${etiqueta} can only contain letters.`, campo);
+  }
+  return limpio;
+}
+
+// Antes decía "Ya existe un usuario con esa matrícula o email" y no se sabía cuál
+// de los dos cambiar. Recibe el nombre del dato que se repitió.
+export function usuarioRepetido(dato) {
+  return dato === 'matricula'
+    ? new DatoRepetido('This student ID is already registered.', 'student_id')
+    : new DatoRepetido('This email is already registered.', 'email');
+}
+
+// Para mostrarlo en una lista. Los usuarios viejos no tienen apellido y sin el
+// trim les quedaría un espacio al final.
+export function nombreCompleto({ nombre, apellido }) {
+  return `${nombre} ${apellido ?? ''}`.trim();
+}
+
 export class Usuario {
-  constructor(id, matricula, nombre, email, rol) {
+  // apellido va al final para no mover los demás datos de lugar.
+  constructor(id, matricula, nombre, email, rol, apellido = '') {
     this.id = id;
     this.matricula = matricula;
     this.nombre = nombre;
     this.email = email;
     this.rol = rol;
+    this.apellido = apellido;
   }
 
-  // Regla de negocio: el nombre no puede venir vacío.
+  // Antes solo revisaba que no viniera vacío y aceptaba "123" o "@@@".
   validarNombre() {
-    if (typeof this.nombre !== 'string' || this.nombre.trim().length === 0) {
-      throw new ErrorDeDominio("El nombre es obligatorio.");
-    }
+    this.nombre = limpiarNombre(this.nombre, 'First name', 'first_name');
+  }
+
+  validarApellido() {
+    this.apellido = limpiarNombre(this.apellido, 'Last name', 'last_name');
   }
 
   // Regla de negocio: formato básico de correo (algo@algo.algo).
@@ -39,7 +90,7 @@ export class Usuario {
   validarEmail() {
     const formatoValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email);
     if (!formatoValido) {
-      throw new ErrorDeDominio("El email no tiene un formato válido.");
+      throw new ErrorDeDominio('Email is not valid.', 'email');
     }
   }
 
@@ -47,7 +98,7 @@ export class Usuario {
   // esta validación es estática: se revisa antes de hacer el hash.
   static validarPassword(password) {
     if (typeof password !== 'string' || password.length < PASSWORD_MIN_LENGTH) {
-      throw new ErrorDeDominio(`La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres.`);
+      throw new ErrorDeDominio(`Password must be at least ${PASSWORD_MIN_LENGTH} characters.`, 'password');
     }
   }
 
@@ -55,7 +106,7 @@ export class Usuario {
   validarMatricula() {
     const formatoValido = /^\d{6,10}$/.test(this.matricula);
     if (!formatoValido) {
-      throw new ErrorDeDominio("La matrícula debe contener solo dígitos, entre 6 y 10 caracteres.");
+      throw new ErrorDeDominio('Student ID must be 6 to 10 digits.', 'student_id');
     }
   }
 

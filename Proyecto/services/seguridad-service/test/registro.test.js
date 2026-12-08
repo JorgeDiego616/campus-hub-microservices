@@ -8,7 +8,8 @@ import {
   assertPuedeVerEntrenadores,
   assertPuedeVerUsuario
 } from '../src/domain/authorization.js';
-import { Usuario, normalizarEmail } from '../src/domain/entities.js';
+import { Usuario, nombreCompleto, normalizarEmail, usuarioRepetido } from '../src/domain/entities.js';
+import { UsuarioModel } from '../src/infrastructure/mongoose-models.js';
 
 // Estas pruebas no necesitan Mongo ni Redis: solo revisan las reglas del dominio.
 
@@ -57,11 +58,77 @@ test('validaciones de registro: email, nombre y contraseña', () => {
   assert.doesNotThrow(() => valido.validarEmail());
   assert.doesNotThrow(() => valido.validarNombre());
 
-  assert.throws(() => new Usuario(null, '20260001', 'Ana', 'hola', 'ESTUDIANTE').validarEmail(), /email/);
-  assert.throws(() => new Usuario(null, '20260001', '  ', 'a@b.com', 'ESTUDIANTE').validarNombre(), /nombre/);
+  assert.throws(() => new Usuario(null, '20260001', 'Ana', 'hola', 'ESTUDIANTE').validarEmail(), /Email is not valid/);
+  assert.throws(() => new Usuario(null, '20260001', '  ', 'a@b.com', 'ESTUDIANTE').validarNombre(), /First name/);
 
-  assert.throws(() => Usuario.validarPassword('12345'), /al menos 6/);
+  assert.throws(() => Usuario.validarPassword('12345'), /at least 6/);
   assert.doesNotThrow(() => Usuario.validarPassword('123456'));
+});
+
+// --------------------------------------------------
+// Nombre y apellido
+// --------------------------------------------------
+
+const persona = (nombre, apellido) => new Usuario(null, '20260001', nombre, 'a@b.com', 'ESTUDIANTE', apellido);
+
+test('nombre y apellido se limpian y aceptan acentos, ñ, guiones y apóstrofos', () => {
+  const usuario = persona('  Ana   María ', ' Núñez ');
+  usuario.validarNombre();
+  usuario.validarApellido();
+  assert.equal(usuario.nombre, 'Ana María');
+  assert.equal(usuario.apellido, 'Núñez');
+
+  for (const bueno of ['José', 'García-López', "O'Connor", 'De la Cruz', 'Li', 'a'.repeat(50)]) {
+    assert.doesNotThrow(() => persona(bueno, bueno).validarNombre());
+    assert.doesNotThrow(() => persona(bueno, bueno).validarApellido());
+  }
+});
+
+test('nombre y apellido vacíos, muy cortos, muy largos o con símbolos se rechazan', () => {
+  for (const malo of ['', '   ', null, undefined, 5, 'A', 'a'.repeat(51), 'Ana1', 'Ana@', '<b>Ana</b>', '---']) {
+    const esperado = (campo) => (e) => e.extensions.code === 'BAD_USER_INPUT' && e.message.startsWith(campo);
+    assert.throws(() => persona(malo, 'Núñez').validarNombre(), esperado('First name'), String(malo));
+    assert.throws(() => persona('Ana', malo).validarApellido(), esperado('Last name'), String(malo));
+  }
+});
+
+test('cada error de registro dice a qué campo del formulario pertenece', () => {
+  const malo = new Usuario(null, 'abc', '', 'hola', 'ESTUDIANTE', '');
+  const casos = [
+    [() => malo.validarMatricula(), 'student_id'],
+    [() => malo.validarNombre(), 'first_name'],
+    [() => malo.validarApellido(), 'last_name'],
+    [() => malo.validarEmail(), 'email'],
+    [() => Usuario.validarPassword('123'), 'password']
+  ];
+
+  for (const [validar, campo] of casos) {
+    assert.throws(validar, (e) => e.extensions.code === 'BAD_USER_INPUT' && e.extensions.field === campo, campo);
+  }
+});
+
+test('el repetido dice si fue la matrícula o el email', () => {
+  const matricula = usuarioRepetido('matricula');
+  assert.deepEqual({ ...matricula.extensions }, { code: 'CONFLICT', field: 'student_id' });
+  assert.match(matricula.message, /student ID/);
+
+  const email = usuarioRepetido('email');
+  assert.deepEqual({ ...email.extensions }, { code: 'CONFLICT', field: 'email' });
+  assert.match(email.message, /email/);
+});
+
+test('nombreCompleto junta nombre y apellido, y no deja espacios si falta', () => {
+  assert.equal(nombreCompleto({ nombre: 'Ana', apellido: 'Núñez' }), 'Ana Núñez');
+  assert.equal(nombreCompleto({ nombre: 'Ana', apellido: '' }), 'Ana');
+  assert.equal(nombreCompleto({ nombre: 'Ana' }), 'Ana');
+});
+
+test('los usuarios viejos, sin apellido, se siguen pudiendo leer y guardar', async () => {
+  const viejo = new UsuarioModel({
+    matricula: '20260001', nombre: 'Ana', email: 'a@b.com', passwordHash: 'x', rol: 'ESTUDIANTE'
+  });
+  assert.equal(viejo.apellido, '');
+  await assert.doesNotReject(() => viejo.validate());
 });
 
 // --------------------------------------------------
@@ -84,6 +151,6 @@ test('verUsuario: cada quien ve el suyo y el ADMIN ve cualquiera', () => {
 test('los errores de validación salen como BAD_USER_INPUT (antes INTERNAL_SERVER_ERROR)', () => {
   assert.throws(
     () => new Usuario(null, 'abc', 'Ana', 'ana@test.com', 'ESTUDIANTE').validarMatricula(),
-    (e) => e.extensions.code === 'BAD_USER_INPUT' && /matrícula/.test(e.message)
+    (e) => e.extensions.code === 'BAD_USER_INPUT' && /Student ID/.test(e.message)
   );
 });

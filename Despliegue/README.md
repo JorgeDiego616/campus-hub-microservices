@@ -118,7 +118,7 @@ Los usuarios entran con la misma contraseña que en mi PC.
 # En la VM
 URL=http://localhost:4000/
 curl -s $URL -H 'content-type: application/json' \
-  -d '{"query":"mutation { registrarUsuario(matricula:\"20260001\", nombre:\"Admin\", email:\"admin@ulsa.mx\", password:\"CambiaEsto123\") { id rol } }"}'
+  -d '{"query":"mutation { registrarUsuario(matricula:\"20260001\", nombre:\"Admin\", apellido:\"Sistema\", email:\"admin@ulsa.mx\", password:\"CambiaEsto123\") { id rol } }"}'
 
 source Docker/.env
 docker exec ulsa-mongodb mongosh -u admin -p "$MONGO_ROOT_PASSWORD" --authenticationDatabase admin seguridad \
@@ -129,10 +129,9 @@ pm2 restart seguridad      # copia el rol nuevo a Neo4j
 
 ## Paso 7. App Android (en Android Studio)
 
-1. En estos **3** archivos, cambiar `http://10.0.2.2:4000/` por `https://20-30-40-50.sslip.io/`:
-   - `AuthService.kt`
-   - `QrApi.kt`
-   - `MenuRepository.kt`
+1. Poner `https://20-30-40-50.sslip.io/` en estos **2** archivos:
+   - `ApiConfig.kt` (`DEV_GATEWAY_URL` y `PROD_GATEWAY_URL`). Con esto y los demás cambios de `GUIA_ANDROID_REGISTRO.md` funciona el registro.
+   - `QrApi.kt` (`BASE_URL`)
 2. En `QrDependencies.kt`, poner `USE_MOCK = false`.
 3. Compilar y probar: login → menú → crear QR → registrar asistente.
 

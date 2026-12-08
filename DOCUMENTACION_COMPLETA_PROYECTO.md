@@ -275,7 +275,7 @@ extend type Query {
 }
 extend type Mutation {
   # rol opcional: sin rol = ESTUDIANTE; otro rol solo lo puede pedir un ADMIN con sesión
-  registrarUsuario(matricula: String!, nombre: String!, email: String!, password: String!, rol: String): Usuario!
+  registrarUsuario(matricula: String!, nombre: String!, apellido: String!, email: String!, password: String!, rol: String): Usuario!
   cambiarRolUsuario(userId: ID!, nuevoRol: String!): Usuario!
   login(email: String!, password: String!): AuthPayload!
   logout: Boolean!

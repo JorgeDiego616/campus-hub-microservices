@@ -34,7 +34,9 @@ import { getDriver } from './infrastructure/database.js';
 import {
   Usuario,
   ROLES_POR_DEFECTO,
-  normalizarEmail
+  nombreCompleto,
+  normalizarEmail,
+  usuarioRepetido
 } from './domain/entities.js';
 
 import {
@@ -197,6 +199,7 @@ function aDTO(doc) {
     id: doc._id,
     matricula: doc.matricula,
     nombre: doc.nombre,
+    apellido: doc.apellido ?? '',
     email: doc.email,
     rol: doc.rol,
     activo: doc.activo
@@ -245,9 +248,10 @@ const resolvers = {
       assertPuedeVerEntrenadores(context.currentUser);
 
       const docs = await UsuarioModel.find({ rol: 'ENTRENADOR', activo: true })
-        .sort({ nombre: 1 });
+        .sort({ nombre: 1, apellido: 1 });
 
-      return docs.map((doc) => ({ id: doc._id.toString(), nombre: doc.nombre }));
+      // Con apellido, para no confundir a dos entrenadores que se llamen igual.
+      return docs.map((doc) => ({ id: doc._id.toString(), nombre: nombreCompleto(doc) }));
     },
 
     // Lista de roles con caché en Redis (5 minutos).
@@ -281,7 +285,7 @@ const resolvers = {
 
     validarAccesoRuta: async (_, { path }, context) => {
       if (!context.currentUser) {
-        throw new GraphQLError('No autenticado.', {
+        throw new GraphQLError('You need to log in first.', {
           extensions: {
             code: 'UNAUTHENTICATED',
             http: { status: 401 }
@@ -297,7 +301,7 @@ const resolvers = {
 
     menuUsuario: async (_, __, context) => {
       if (!context.currentUser) {
-        throw new GraphQLError('No autenticado.', {
+        throw new GraphQLError('You need to log in first.', {
           extensions: {
             code: 'UNAUTHENTICATED',
             http: { status: 401 }
@@ -319,7 +323,7 @@ const resolvers = {
 
     registrarUsuario: async (
       _,
-      { matricula, nombre, email, password, rol },
+      { matricula, nombre, apellido, email, password, rol },
       context
     ) => {
 
@@ -352,7 +356,7 @@ const resolvers = {
         });
 
         throw prohibido(
-          'Solo un ADMIN puede registrar usuarios con un rol distinto de ESTUDIANTE.'
+          'Only an ADMIN can register users with a role other than ESTUDIANTE.'
         );
       }
 
@@ -363,11 +367,13 @@ const resolvers = {
         matricula,
         nombre,
         emailNormalizado,
-        rolNormalizado
+        rolNormalizado,
+        apellido
       );
 
       usuarioDominio.validarMatricula();
       usuarioDominio.validarNombre();
+      usuarioDominio.validarApellido();
       usuarioDominio.validarEmail();
       usuarioDominio.validarRol();
       Usuario.validarPassword(password);
@@ -385,23 +391,12 @@ const resolvers = {
         });
       }
 
-      const yaExiste = await UsuarioModel.findOne({
-        $or: [
-          { matricula },
-          { email: emailNormalizado }
-        ]
-      });
-
-      if (yaExiste) {
-        throw new GraphQLError(
-          'Ya existe un usuario registrado con esa matrícula o email.',
-          {
-            extensions: {
-              code: 'BAD_REQUEST',
-              http: { status: 400 }
-            }
-          }
-        );
+      // Los busco por separado para poder decir cuál de los dos se repite.
+      if (await UsuarioModel.exists({ matricula })) {
+        throw usuarioRepetido('matricula');
+      }
+      if (await UsuarioModel.exists({ email: emailNormalizado })) {
+        throw usuarioRepetido('email');
       }
 
       // La contraseña se almacena únicamente como hash.
@@ -409,13 +404,23 @@ const resolvers = {
 
       const nuevoUsuario = new UsuarioModel({
         matricula,
-        nombre: nombre.trim(),
+        // De la entidad y no de los argumentos: ahí ya vienen limpios.
+        nombre: usuarioDominio.nombre,
+        apellido: usuarioDominio.apellido,
         email: emailNormalizado,
         passwordHash,
         rol: rolNormalizado
       });
 
-      const doc = await nuevoUsuario.save();
+      const doc = await nuevoUsuario.save().catch((error) => {
+        // 11000 = lo rechazó un índice único de Mongo. Pasa si tocan el botón dos
+        // veces: las dos peticiones pasan la revisión de arriba al mismo tiempo.
+        // Antes salía como error interno.
+        if (error.code === 11000) {
+          throw usuarioRepetido(error.keyPattern?.matricula ? 'matricula' : 'email');
+        }
+        throw error;
+      });
 
       try {
         await upsertUserGraph(driver, doc);
@@ -468,7 +473,7 @@ const resolvers = {
           }
         });
 
-        throw new GraphQLError('Credenciales inválidas.', {
+        throw new GraphQLError('Invalid email or password.', {
           extensions: {
             code: 'BAD_USER_INPUT',
             http: { status: 401 }
@@ -498,7 +503,7 @@ const resolvers = {
           }
         });
 
-        throw new GraphQLError('Credenciales inválidas.', {
+        throw new GraphQLError('Invalid email or password.', {
           extensions: {
             code: 'BAD_USER_INPUT',
             http: { status: 401 }
@@ -524,7 +529,7 @@ const resolvers = {
         });
 
         throw new GraphQLError(
-          'Este usuario está deshabilitado.',
+          'This account is disabled.',
           {
             extensions: {
               code: 'FORBIDDEN',
@@ -594,7 +599,7 @@ const resolvers = {
 
       if (!context.currentUser || !context.jti) {
         throw new GraphQLError(
-          'No hay sesión activa para cerrar.',
+          'There is no active session to close.',
           {
             extensions: {
               code: 'UNAUTHENTICATED',

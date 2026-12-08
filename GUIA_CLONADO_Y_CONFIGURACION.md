@@ -390,7 +390,7 @@ Por eso el **primer** ADMIN se crea en tres pasos: registrarlo normal, subirle e
 
 ```powershell
 # 1) Registro normal (queda ESTUDIANTE)
-$q = 'mutation { registrarUsuario(matricula:"20260001", nombre:"Admin", email:"admin@ulsa.mx", password:"Password123") { id rol } }'
+$q = 'mutation { registrarUsuario(matricula:"20260001", nombre:"Admin", apellido:"Sistema", email:"admin@ulsa.mx", password:"Password123") { id rol } }'
 $body = @{ query = $q } | ConvertTo-Json
 Invoke-RestMethod -Uri "http://localhost:4000/" -Method Post -ContentType "application/json" -Body $body | ConvertTo-Json -Depth 5
 
@@ -461,7 +461,7 @@ docker compose down
 | `Neo4j` conecta al 7687 y falla | La variable no está o usa el puerto equivocado | `NEO4J_URI=bolt://localhost:7688` |
 | El Gateway no arranca / composición falla | Un subgrafo está caído | Levantar los 5 subgrafos antes del Gateway |
 | `registrarUsuario` dice "El rol no existe" | Seguridad no arrancó o no sembró roles | Reiniciar `seguridad-service` y revisar su log |
-| `registrarUsuario` dice "Solo un ADMIN puede registrar usuarios con un rol distinto de ESTUDIANTE" | Se mandó `rol` sin token de ADMIN | Quitar `rol` (queda ESTUDIANTE) o mandar el token de un ADMIN; para el primer ADMIN ver el paso 8 |
+| `registrarUsuario` dice "Only an ADMIN can register users with a role other than ESTUDIANTE" | Se mandó `rol` sin token de ADMIN | Quitar `rol` (queda ESTUDIANTE) o mandar el token de un ADMIN; para el primer ADMIN ver el paso 8 |
 | Subí un usuario a ADMIN en Mongo y el Gateway le da `FORBIDDEN` | Neo4j todavía tiene el rol viejo | Reiniciar `seguridad-service` (sincroniza Mongo → Neo4j al arrancar) |
 | `allUsuarios` / `roles` dan `UNAUTHENTICATED` | Ya piden sesión (antes eran públicas) | Mandar `Authorization: Bearer <token>`; `allUsuarios` además exige ADMIN |
 | Redis rechaza la conexión | URL o contraseña | `redis://default:password123@localhost:6380` |
