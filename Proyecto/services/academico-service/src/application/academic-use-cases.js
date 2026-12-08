@@ -18,6 +18,7 @@ import {
   assertCanAssignCareer,
   assertCanManageCareers,
   assertCanManageCatalog,
+  assertCanManagePeriods,
   assertCanManageSubjects,
   assertCanRegisterHours,
   assertCanRegisterScholarshipHours,
@@ -103,9 +104,22 @@ export class AcademicUseCases {
   listarMaterias() { return this.repositories.materias.findAll(); }
 
   async crearPeriodo(actor, input) {
-    assertCanManageCatalog(actor);
+    assertCanManagePeriods(actor);
     const periodo = new Periodo(input);
-    return this.repositories.periodos.create(periodo);
+    const result = await this.repositories.periodos.crearSinRepetir(periodo);
+    if (!result) throw new ConflictoDeNegocio('That period already exists.');
+
+    await this.publish('PERIODO_CREADO', {
+      usuario_id: actor.id,
+      ip_origen: actor.ip_origen || 'UNKNOWN',
+      jti: actor.jti,
+      severidad: 'INFO',
+      operacion: 'crearPeriodo',
+      metadata: { rol: actor.rol },
+      id: result.id,
+      nombre: result.nombre
+    });
+    return result;
   }
 
   listarPeriodos() { return this.repositories.periodos.findAll(); }

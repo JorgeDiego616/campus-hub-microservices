@@ -72,7 +72,7 @@ test('acepta un rol dinámico autenticado, sin conceder permisos ADMIN', async (
     }
   }, testSecret);
   const useCases = new AcademicUseCases({
-    repositories: { periodos: { async create() {} } },
+    repositories: { asignaciones: { async create() {} } },
     eventPublisher: { async publish() {} }
   });
 
@@ -83,7 +83,7 @@ test('acepta un rol dinámico autenticado, sin conceder permisos ADMIN', async (
     jti: 'sesion-dinamica'
   });
   await assert.rejects(
-    () => useCases.crearPeriodo(actor, { nombre: 'Otoño', fechaInicio: '2027-01-01', fechaFin: '2027-06-01' }),
+    () => useCases.crearAsignacion(actor, { materiaId: 'm', profesorId: 'p', periodoId: 'x', grupo: 'A' }),
     /Solo ADMIN/
   );
 });

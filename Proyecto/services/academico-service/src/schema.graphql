@@ -40,6 +40,7 @@ type Mutation {
   actualizarMateriaDePlan(id: ID!, input: ActualizarMateriaDePlanInput!): PlanAcademico!
   quitarMateriaDePlan(id: ID!): PlanAcademico!
   actualizarLimiteMaterias(limite: Int!): Int!
+  # ADMIN y COORDINADOR.
   crearPeriodo(input: PeriodoInput!): Periodo!
   # ADMIN y COORDINADOR. Sirve para asignarla por primera vez y para cambiarla.
   asignarCarrera(alumnoId: ID!, carreraId: ID!): CarreraDeAlumno!

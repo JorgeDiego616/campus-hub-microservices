@@ -97,7 +97,7 @@ export function exigirTexto(peticion, campo) {
 
 // Igual, pero el campo puede faltar (o venir null): se manda null y
 // deportes-service decide qué hacer.
-function textoOpcional(peticion, campo) {
+export function textoOpcional(peticion, campo) {
   return peticion[campo] === undefined || peticion[campo] === null
     ? null
     : exigirTexto(peticion, campo);

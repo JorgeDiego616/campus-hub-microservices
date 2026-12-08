@@ -56,11 +56,12 @@ export class Materia {
 
 export class Periodo {
   constructor({ nombre, fechaInicio, fechaFin }) {
-    if (!nombre?.trim()) throw new ErrorDeDominio('El nombre del periodo es obligatorio.');
+    if (!nombre?.trim()) throw new ErrorDeDominio('Period name is required.');
+    if (nombre.trim().length > 60) throw new ErrorDeDominio('Period name must be 60 characters or less.');
     this.fechaInicio = new Date(fechaInicio);
     this.fechaFin = new Date(fechaFin);
     if (Number.isNaN(this.fechaInicio.valueOf()) || Number.isNaN(this.fechaFin.valueOf()) || this.fechaFin < this.fechaInicio) {
-      throw new ErrorDeDominio('El rango de fechas del periodo no es válido.');
+      throw new ErrorDeDominio('The end date must be after the start date.');
     }
     this.nombre = nombre.trim();
   }

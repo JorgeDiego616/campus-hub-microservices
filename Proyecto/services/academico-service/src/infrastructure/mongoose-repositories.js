@@ -121,7 +121,11 @@ const ajusteRepository = {
 export function createMongooseRepositories() {
   const carreras = carreraRepository;
   const materias = materiaRepository;
-  const periodos = collectionRepository(PeriodoModel);
+  const periodos = {
+    ...collectionRepository(PeriodoModel),
+    // null si ya hay un periodo con ese nombre. Antes salía como error interno.
+    async crearSinRepetir(periodo) { return siNoSeRepite(async () => dto(await PeriodoModel.create(periodo))); }
+  };
   return {
     carreras,
     materias,
