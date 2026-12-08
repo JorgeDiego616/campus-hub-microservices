@@ -5,6 +5,7 @@ import {
   rolSolicitadoEnRegistro,
   puedeRegistrarConRol,
   assertPuedeListarUsuarios,
+  assertPuedeVerEntrenadores,
   assertPuedeVerUsuario
 } from '../src/domain/authorization.js';
 import { Usuario, normalizarEmail } from '../src/domain/entities.js';
@@ -34,6 +35,16 @@ test('un ESTUDIANTE logueado tampoco puede dar de alta a un ADMIN', () => {
 test('un ADMIN sí puede registrar usuarios con cualquier rol', () => {
   assert.equal(puedeRegistrarConRol('PROFESOR', admin), true);
   assert.equal(puedeRegistrarConRol('ADMIN', admin), true);
+});
+
+test('la lista de entrenadores solo la ven ADMIN y COORDINADOR', () => {
+  assert.doesNotThrow(() => assertPuedeVerEntrenadores(admin));
+  assert.doesNotThrow(() => assertPuedeVerEntrenadores({ id: 'c-1', rol: 'COORDINADOR' }));
+
+  for (const rol of ['ENTRENADOR', 'PROFESOR', 'BECARIO', 'ESTUDIANTE']) {
+    assert.throws(() => assertPuedeVerEntrenadores({ id: 'x', rol }), (e) => e.extensions.code === 'FORBIDDEN');
+  }
+  assert.throws(() => assertPuedeVerEntrenadores(null), (e) => e.extensions.code === 'UNAUTHENTICATED');
 });
 
 test('el email se normaliza a minúsculas y sin espacios', () => {

@@ -21,6 +21,7 @@ import { createRabbitPublisher } from './infrastructure/rabbitmq-event-publisher
 import { createSportsUseCases } from './application/sports-use-cases.js';
 import { createEventosUseCases } from './application/eventos-use-cases.js';
 import { actorFromGatewayRequest } from './infrastructure/gateway-identity.js';
+import { createSeguridadClient } from './infrastructure/seguridad-client.js';
 import { estadoDelCupo, lugaresDelEquipo } from './domain/cupo.js';
 
 import {
@@ -73,11 +74,14 @@ async function main() {
     runtimeConfig.rabbitMqUrl
   );
 
+  const seguridadClient = createSeguridadClient({ url: runtimeConfig.seguridadUrl });
+
   const useCases = createSportsUseCases({
     repositories: {
       equipoRepository
     },
-    eventPublisher
+    eventPublisher,
+    buscarEntrenador: seguridadClient.buscarEntrenador
   });
 
   // Eventos y QR van en sus propios casos de uso (eventos-use-cases.js)
@@ -154,6 +158,16 @@ async function main() {
         return useCases.eliminarEquipo(actor, id);
       },
 
+      asignarEntrenador: async (_, { equipoId, entrenadorId }, { actor, authorization }) => {
+        assertCanManageTeams(actor);
+        return useCases.asignarEntrenador(actor, { equipoId, entrenadorId }, authorization);
+      },
+
+      quitarEntrenador: async (_, { equipoId }, { actor }) => {
+        assertCanManageTeams(actor);
+        return useCases.quitarEntrenador(actor, equipoId);
+      },
+
       registrarPractica: async (
         _,
         { equipoId, fecha, horaInicio, horaFin, ubicacionId },
@@ -220,7 +234,9 @@ async function main() {
       port
     },
     context: async ({ req }) => ({
-      actor: actorFromGatewayRequest(req, runtimeConfig.jwtSecret)
+      actor: actorFromGatewayRequest(req, runtimeConfig.jwtSecret),
+      // El token tal cual, para preguntarle a seguridad en nombre del usuario.
+      authorization: req.headers.authorization
     })
   });
 

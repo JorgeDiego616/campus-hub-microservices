@@ -13,6 +13,7 @@ function toDto(doc) {
     // Los equipos viejos no traen estos campos: regreso "" y no null, porque
     // en la app no aceptan null y tronaría al leerlos.
     entrenador: doc.entrenador ?? '',
+    entrenadorId: doc.entrenadorId || null,
     fotoUrl: doc.fotoUrl ?? '',
     cupo: doc.cupo,
     inscritos: doc.inscritos,
@@ -98,6 +99,19 @@ export function createEquipoRepository() {
         },
         // 'after' = regresarme el equipo ya editado, no como estaba antes.
         { returnDocument: 'after', runValidators: true }
+      );
+
+      return toDto(doc);
+    },
+
+    // Va aparte de update para que editar el equipo no cambie al entrenador.
+    async updateEntrenador(id, { entrenadorId, entrenador }) {
+      if (!mongoose.isValidObjectId(id)) return null;
+
+      const doc = await EquipoModel.findByIdAndUpdate(
+        id,
+        { $set: { entrenadorId, entrenador } },
+        { returnDocument: 'after' }
       );
 
       return toDto(doc);

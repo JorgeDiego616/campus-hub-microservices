@@ -1,5 +1,5 @@
 import { Equipo } from '../domain/entities.js';
-import { ConflictoDeNegocio, RecursoNoEncontrado } from '../domain/errors.js';
+import { ConflictoDeNegocio, ErrorDeDominio, RecursoNoEncontrado } from '../domain/errors.js';
 
 // Datos de "quién y desde dónde" que el worker de auditoría guarda en
 // columnas propias (usuario_id, ip_origen, severidad). Antes los eventos de
@@ -35,12 +35,13 @@ function equipoDesdeFormulario(id, { nombre, deporte, categoria, entrenador, fot
 }
 
 // Los datos del equipo que guardo en la auditoría. Antes los escribía en cada
-// evento; con 5 campos ya se repetía mucho.
-function resumenEquipo({ nombre, deporte, categoria, entrenador, fotoUrl }) {
-  return { nombre, deporte, categoria, entrenador, fotoUrl };
+// evento; con tantos campos ya se repetía mucho.
+function resumenEquipo({ nombre, deporte, categoria, entrenador, entrenadorId, fotoUrl }) {
+  return { nombre, deporte, categoria, entrenador, entrenadorId, fotoUrl };
 }
 
-export function createSportsUseCases({ repositories, eventPublisher }) {
+// buscarEntrenador(id, authorization) -> { id, nombre } o null (seguridad-client.js).
+export function createSportsUseCases({ repositories, eventPublisher, buscarEntrenador }) {
   const {
     equipoRepository
   } = repositories;
@@ -82,7 +83,11 @@ export function createSportsUseCases({ repositories, eventPublisher }) {
 
     const equipo = equipoDesdeFormulario(id, {
       ...datos,
-      entrenador: datos.entrenador ?? anterior.entrenador,
+      // Si hay un entrenador asignado, su nombre no se cambia a mano: diría uno
+      // y el permiso lo tendría otro. Para cambiarlo está asignarEntrenador.
+      entrenador: anterior.entrenadorId
+        ? anterior.entrenador
+        : datos.entrenador ?? anterior.entrenador,
       fotoUrl: datos.fotoUrl ?? anterior.fotoUrl
     });
 
@@ -120,6 +125,58 @@ export function createSportsUseCases({ repositories, eventPublisher }) {
     });
 
     return eliminado;
+  }
+
+  async function asignarEntrenador(actor, { equipoId, entrenadorId }, authorization) {
+    const anterior = await equipoRepository.findById(equipoId);
+    if (!anterior) throw new RecursoNoEncontrado('El equipo no existe.');
+
+    const entrenador = await buscarEntrenador(entrenadorId, authorization);
+    if (!entrenador) {
+      throw new ErrorDeDominio('El usuario elegido no es un entrenador activo.');
+    }
+
+    // Guardo también el nombre para no preguntarle a seguridad cada vez que
+    // alguien abre la lista de equipos.
+    const actualizado = await equipoRepository.updateEntrenador(equipoId, {
+      entrenadorId: entrenador.id,
+      entrenador: entrenador.nombre
+    });
+    if (!actualizado) throw new RecursoNoEncontrado('El equipo no existe.');
+
+    await eventPublisher.publish('ENTRENADOR_ASIGNADO', {
+      ...datosAuditoria(actor),
+      operacion: 'asignarEntrenador',
+      id: actualizado.id,
+      antes: resumenEquipo(anterior),
+      despues: resumenEquipo(actualizado)
+    });
+
+    return actualizado;
+  }
+
+  async function quitarEntrenador(actor, equipoId) {
+    const anterior = await equipoRepository.findById(equipoId);
+    if (!anterior) throw new RecursoNoEncontrado('El equipo no existe.');
+
+    // Si no tenía a nadie asignado ya está como lo quieren: no hago nada.
+    if (!anterior.entrenadorId) return anterior;
+
+    const actualizado = await equipoRepository.updateEntrenador(equipoId, {
+      entrenadorId: '',
+      entrenador: ''
+    });
+    if (!actualizado) throw new RecursoNoEncontrado('El equipo no existe.');
+
+    await eventPublisher.publish('ENTRENADOR_QUITADO', {
+      ...datosAuditoria(actor),
+      operacion: 'quitarEntrenador',
+      id: actualizado.id,
+      antes: resumenEquipo(anterior),
+      despues: resumenEquipo(actualizado)
+    });
+
+    return actualizado;
   }
 
   async function registrarPractica(actor, {
@@ -191,6 +248,8 @@ export function createSportsUseCases({ repositories, eventPublisher }) {
     registrarEquipo,
     actualizarEquipo,
     eliminarEquipo,
+    asignarEntrenador,
+    quitarEntrenador,
     registrarPractica,
     reportePracticasPorDeporte,
     verEquipo,

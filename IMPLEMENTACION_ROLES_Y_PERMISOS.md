@@ -410,6 +410,8 @@ export function assertAnyRole(actor, permitidos) { /* 403 si no está */ }
 | `registrarEquipo` | Mutation | `ADMIN`, `COORDINADOR` |
 | `actualizarEquipo` | Mutation | `ADMIN`, `COORDINADOR` |
 | `eliminarEquipo` | Mutation | `ADMIN`, `COORDINADOR` |
+| `asignarEntrenador` | Mutation | `ADMIN`, `COORDINADOR` |
+| `quitarEntrenador` | Mutation | `ADMIN`, `COORDINADOR` |
 | `registrarPractica` | Mutation | `ADMIN`, `ENTRENADOR` |
 
 ### Auditoría

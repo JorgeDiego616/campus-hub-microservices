@@ -3,6 +3,12 @@ type Rol {
   nombre: String!
 }
 
+# Solo id y nombre: quien asigna no necesita ver el email ni la matrícula.
+type Entrenador {
+  id: ID!
+  nombre: String!
+}
+
 type MenuNode {
   id: ID!
   title: String!
@@ -15,6 +21,8 @@ extend type Query {
   verUsuario(id: ID!): Usuario
   allUsuarios: [Usuario!]!
   roles: [Rol!]!
+  # Para la lista de la app donde se elige al entrenador de un equipo.
+  entrenadores: [Entrenador!]!
   validarAccesoRuta(path: String!): Boolean!
   menuUsuario: [MenuNode!]!
 }

@@ -27,6 +27,11 @@ extend type Mutation {
 
   # Solo ADMIN y COORDINADOR. Regresa el equipo que se borró (sus prácticas se van con él).
   eliminarEquipo(id: ID!): Equipo!
+
+  # Solo ADMIN y COORDINADOR. El entrenador debe ser un usuario con rol
+  # ENTRENADOR. Si el equipo ya tenía uno, lo reemplaza.
+  asignarEntrenador(equipoId: ID!, entrenadorId: ID!): Equipo!
+  quitarEntrenador(equipoId: ID!): Equipo!
 }
 
 type Equipo @key(fields: "id") {
@@ -36,6 +41,8 @@ type Equipo @key(fields: "id") {
   categoria: String!
   # Los muestra la pestaña Equipos de la app. "" = el equipo no lo tiene.
   entrenador: String!
+  # Usuario ENTRENADOR que tiene el equipo; null si no tiene a nadie asignado.
+  entrenadorId: ID
   fotoUrl: String!
   # Cupo de inscripciones. lugaresDisponibles y estadoCupo no se guardan, se
   # calculan con cupo e inscritos (domain/cupo.js).

@@ -34,6 +34,9 @@ const EquipoSchema = new mongoose.Schema({
   // Opcionales: los equipos que ya estaban guardados no los tienen.
   entrenador: { type: String, default: '' },
   fotoUrl: { type: String, default: '' },
+  // Id del usuario ENTRENADOR que tiene a cargo el equipo ("" = nadie). Como el
+  // id vive en el equipo, un entrenador puede tener varios equipos.
+  entrenadorId: { type: String, default: '' },
   // Cuántos alumnos caben y cuántos van. El default también aplica al leer
   // equipos viejos que no tienen estos campos guardados.
   cupo: { type: Number, default: CUPO_POR_DEFECTO, min: 1 },

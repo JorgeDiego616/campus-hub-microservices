@@ -38,6 +38,8 @@ export const runtimeConfig = {
   mongoUri: process.env.MONGODB_URI || profile.mongoUri,
   rabbitMqUrl: process.env.RABBITMQ_URL || profile.rabbitMqUrl,
   jwtSecret,
+  // Misma variable y mismo valor por defecto que usa el Gateway.
+  seguridadUrl: process.env.SEGURIDAD_URL || 'http://localhost:4005/',
   port:
     Number.isInteger(configuredPort) && configuredPort > 0
       ? configuredPort

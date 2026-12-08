@@ -52,6 +52,8 @@ const GRAPHQL_OPERATIONS = [
   // rechaza con 403 aunque el usuario sea ADMIN.
   { path: 'gql:actualizarEquipo', title: 'Actualizar equipo', public: false },
   { path: 'gql:eliminarEquipo', title: 'Eliminar equipo', public: false },
+  { path: 'gql:asignarEntrenador', title: 'Asignar entrenador a equipo', public: false },
+  { path: 'gql:quitarEntrenador', title: 'Quitar entrenador de equipo', public: false },
   { path: 'gql:registrarPractica', title: 'Registrar práctica', public: false },
   { path: 'gql:crearEspacio', title: 'Crear espacio', public: false },
   { path: 'gql:activarEspacio', title: 'Activar espacio', public: false },
@@ -98,6 +100,8 @@ const GRAPHQL_ACCESS = [
   { role: 'COORDINADOR', path: 'gql:registrarEquipo' },
   { role: 'COORDINADOR', path: 'gql:actualizarEquipo' },
   { role: 'COORDINADOR', path: 'gql:eliminarEquipo' },
+  { role: 'COORDINADOR', path: 'gql:asignarEntrenador' },
+  { role: 'COORDINADOR', path: 'gql:quitarEntrenador' },
   { role: 'ENTRENADOR', path: 'gql:registrarPractica' },
   { role: 'PROFESOR', path: 'gql:registrarCalificacion' },
   { role: 'PROFESOR', path: 'gql:registrarFalta' },

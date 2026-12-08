@@ -62,6 +62,15 @@ export function assertPuedeListarUsuarios(actor) {
   }
 }
 
+// La lista de entrenadores la ven los que pueden asignarles equipos. No uso
+// allUsuarios porque esa es solo de ADMIN y trae emails y matrículas de todos.
+export function assertPuedeVerEntrenadores(actor) {
+  requireActor(actor);
+  if (!esAdmin(actor) && actor.rol !== 'COORDINADOR') {
+    throw prohibido('Solo un ADMIN o COORDINADOR puede ver la lista de entrenadores.');
+  }
+}
+
 // Cada quien puede ver su propio perfil; el ADMIN puede ver el de cualquiera.
 export function assertPuedeVerUsuario(actor, usuarioId) {
   requireActor(actor);
