@@ -14,6 +14,8 @@ function toDto(doc) {
     // en la app no aceptan null y tronaría al leerlos.
     entrenador: doc.entrenador ?? '',
     fotoUrl: doc.fotoUrl ?? '',
+    cupo: doc.cupo,
+    inscritos: doc.inscritos,
     practicas: (doc.practicas ?? []).map((practica) => ({
       id: String(practica._id),
       fecha: practica.fecha,

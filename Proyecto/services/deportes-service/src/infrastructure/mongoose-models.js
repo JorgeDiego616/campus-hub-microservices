@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { CUPO_POR_DEFECTO } from '../domain/cupo.js';
 
 // 1. Definir el subesquema de Practica primero
 const PracticaSchema = new mongoose.Schema({
@@ -33,6 +34,10 @@ const EquipoSchema = new mongoose.Schema({
   // Opcionales: los equipos que ya estaban guardados no los tienen.
   entrenador: { type: String, default: '' },
   fotoUrl: { type: String, default: '' },
+  // Cuántos alumnos caben y cuántos van. El default también aplica al leer
+  // equipos viejos que no tienen estos campos guardados.
+  cupo: { type: Number, default: CUPO_POR_DEFECTO, min: 1 },
+  inscritos: { type: Number, default: 0, min: 0 },
   practicas: [PracticaSchema] // Incrustación NoSQL directa
 });
 

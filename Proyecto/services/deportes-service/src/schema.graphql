@@ -37,6 +37,18 @@ type Equipo @key(fields: "id") {
   # Los muestra la pestaña Equipos de la app. "" = el equipo no lo tiene.
   entrenador: String!
   fotoUrl: String!
+  # Cupo de inscripciones. lugaresDisponibles y estadoCupo no se guardan, se
+  # calculan con cupo e inscritos (domain/cupo.js).
+  cupo: Int!
+  inscritos: Int!
+  lugaresDisponibles: Int!
+  estadoCupo: EstadoCupo!
+}
+
+# En la app: DISPONIBLE = "Lugares disponibles" (verde), LLENO = "Cupo lleno" (rojo).
+enum EstadoCupo {
+  DISPONIBLE
+  LLENO
 }
 
 type Practica {

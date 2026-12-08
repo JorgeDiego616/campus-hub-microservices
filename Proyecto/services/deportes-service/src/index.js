@@ -21,6 +21,7 @@ import { createRabbitPublisher } from './infrastructure/rabbitmq-event-publisher
 import { createSportsUseCases } from './application/sports-use-cases.js';
 import { createEventosUseCases } from './application/eventos-use-cases.js';
 import { actorFromGatewayRequest } from './infrastructure/gateway-identity.js';
+import { estadoDelCupo, lugaresDelEquipo } from './domain/cupo.js';
 
 import {
   assertCanReadSports,
@@ -190,7 +191,12 @@ async function main() {
     Equipo: {
       __resolveReference: async (reference) => {
         return useCases.verEquipo(reference.id);
-      }
+      },
+
+      // Estos dos no están en Mongo: se calculan cada vez que se piden, así
+      // nunca se quedan atrasados.
+      lugaresDisponibles: (equipo) => lugaresDelEquipo(equipo),
+      estadoCupo: (equipo) => estadoDelCupo(equipo)
     }
   };
 
