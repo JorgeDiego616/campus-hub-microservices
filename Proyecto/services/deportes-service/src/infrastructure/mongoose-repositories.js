@@ -10,6 +10,10 @@ function toDto(doc) {
     nombre: doc.nombre,
     deporte: doc.deporte,
     categoria: doc.categoria,
+    // Los equipos viejos no traen estos campos: regreso "" y no null, porque
+    // en la app no aceptan null y tronaría al leerlos.
+    entrenador: doc.entrenador ?? '',
+    fotoUrl: doc.fotoUrl ?? '',
     practicas: (doc.practicas ?? []).map((practica) => ({
       id: String(practica._id),
       fecha: practica.fecha,
@@ -27,6 +31,8 @@ export function createEquipoRepository() {
         nombre: equipo.nombre,
         deporte: equipo.deporte,
         categoria: equipo.categoria,
+        entrenador: equipo.entrenador,
+        fotoUrl: equipo.fotoUrl,
         practicas: equipo.practicas ?? []
       });
 
@@ -56,6 +62,51 @@ export function createEquipoRepository() {
     async findAll() {
       const docs = await EquipoModel.find({});
       return docs.map(toDto);
+    },
+
+    // ¿Ya hay otro equipo igual? strength: 1 hace que Mongo compare sin
+    // fijarse en mayúsculas ni acentos ("Futbol" = "fútbol").
+    async existeRepetido({ id, nombre, deporte, categoria }) {
+      const filtro = { nombre, deporte, categoria };
+      // Al editar, me salto el propio equipo. Con un id mal formado no filtro
+      // nada (Mongoose tronaría); ese caso ya salió antes como NOT_FOUND.
+      if (id && mongoose.isValidObjectId(id)) filtro._id = { $ne: id };
+
+      const doc = await EquipoModel.findOne(filtro)
+        .collation({ locale: 'es', strength: 1 });
+
+      return doc !== null;
+    },
+
+    // Con $set solo cambio estos campos; las prácticas se quedan como están.
+    // Regresa null si el equipo no existe.
+    async update(equipo) {
+      if (!mongoose.isValidObjectId(equipo.id)) return null;
+
+      const doc = await EquipoModel.findByIdAndUpdate(
+        equipo.id,
+        {
+          $set: {
+            nombre: equipo.nombre,
+            deporte: equipo.deporte,
+            categoria: equipo.categoria,
+            entrenador: equipo.entrenador,
+            fotoUrl: equipo.fotoUrl
+          }
+        },
+        // 'after' = regresarme el equipo ya editado, no como estaba antes.
+        { returnDocument: 'after', runValidators: true }
+      );
+
+      return toDto(doc);
+    },
+
+    // Regresa el equipo borrado, o null si no existía.
+    async deleteById(id) {
+      if (!mongoose.isValidObjectId(id)) return null;
+
+      const doc = await EquipoModel.findByIdAndDelete(id);
+      return toDto(doc);
     },
 
     async addPractica(equipoId, practica) {

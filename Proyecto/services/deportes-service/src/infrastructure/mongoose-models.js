@@ -30,6 +30,9 @@ const EquipoSchema = new mongoose.Schema({
     required: true,
     enum: ['VARONIL', 'FEMENIL', 'MIXTO'] // Validación de catálogo
   },
+  // Opcionales: los equipos que ya estaban guardados no los tienen.
+  entrenador: { type: String, default: '' },
+  fotoUrl: { type: String, default: '' },
   practicas: [PracticaSchema] // Incrustación NoSQL directa
 });
 

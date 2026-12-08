@@ -408,6 +408,8 @@ export function assertAnyRole(actor, permitidos) { /* 403 si no está */ }
 | `allEquipos` | Query | Autenticado |
 | `reportePracticasPorDeporte` | Query | Autenticado |
 | `registrarEquipo` | Mutation | `ADMIN` |
+| `actualizarEquipo` | Mutation | `ADMIN` |
+| `eliminarEquipo` | Mutation | `ADMIN` |
 | `registrarPractica` | Mutation | `ADMIN`, `ENTRENADOR` |
 
 ### Auditoría

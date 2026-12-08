@@ -1,4 +1,5 @@
 import { ErrorHttp, leerCuerpoJson, responderJson } from './servidor-http.js';
+import { OPERACIONES_EQUIPOS, RUTAS_EQUIPOS } from './rest-equipos.js';
 
 // Adaptador REST para el módulo de eventos/QR de la app Android.
 //
@@ -18,6 +19,9 @@ import { ErrorHttp, leerCuerpoJson, responderJson } from './servidor-http.js';
 //   GET  /events/{id}                 -                 -> EventResponse
 //   GET  /events/{id}/registrations   -                 -> [RegistrationResponse]
 //   POST /registrations               RegistrationRequest -> RegistrationResponse
+//
+// Las rutas de equipos (/teams) están en rest-equipos.js; aquí solo las sumo a
+// la lista para que las atienda el mismo manejador.
 
 // ---------------- Catálogos app <-> GraphQL ----------------
 
@@ -61,6 +65,7 @@ const CAMPOS_EVENTO = `
 const CAMPOS_REGISTRO = 'id eventoId nombreAsistente emailAsistente qrToken estado registradoEn';
 
 const OPERACIONES = Object.freeze({
+  ...OPERACIONES_EQUIPOS,
   crearQR: `
     mutation CrearQR($input: CrearQRInput!) {
       crearQR(input: $input) {
@@ -303,8 +308,13 @@ const RUTAS = [
     variables: (_params, cuerpo) => ({ input: registrarAsistenteDesdeApp(cuerpo) }),
     respuesta: (data) => registroParaApp(data.registrarAsistente),
     status: 201
-  }
+  },
+  ...RUTAS_EQUIPOS
 ];
+
+// Métodos que traen JSON en el cuerpo. Antes solo era POST; agregué PUT para
+// editar equipos. DELETE no lleva cuerpo: el id va en la URL.
+const METODOS_CON_CUERPO = ['POST', 'PUT'];
 
 // "/events/abc/" -> "/events/abc". Retrofit no manda la diagonal final,
 // pero así no importa si alguien la pone a mano en Postman.
@@ -369,7 +379,7 @@ export function crearManejadorRest({ ejecutarOperacion, construirContexto }) {
 
     let variables;
     try {
-      const cuerpo = definicion.metodo === 'POST'
+      const cuerpo = METODOS_CON_CUERPO.includes(definicion.metodo)
         ? await leerCuerpoJson(req, { exigirJson: true })
         : undefined;
       variables = definicion.variables(params, cuerpo);
@@ -399,7 +409,8 @@ export function crearManejadorRest({ ejecutarOperacion, construirContexto }) {
 
     const cuerpoRespuesta = definicion.respuesta(data);
     if (cuerpoRespuesta === null) {
-      responderError(res, 404, 'NOT_FOUND', 'El evento no existe.');
+      // Antes siempre decía "evento"; ahora cada ruta puede poner su mensaje.
+      responderError(res, 404, 'NOT_FOUND', definicion.noExiste ?? 'El evento no existe.');
       return true;
     }
 

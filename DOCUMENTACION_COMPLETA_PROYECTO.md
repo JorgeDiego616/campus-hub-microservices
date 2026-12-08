@@ -90,8 +90,8 @@ rabbitmq:     5673/15673  (guest/guest)
 | Rol mínimo | Mutaciones |
 |------------|------------|
 | Públicas (`public: true`) | `login`, `registrarUsuario`, `logout` |
-| ADMIN | `crearRol`, `cambiarRolUsuario`, `crearEspacio`, `activarEspacio`, `desactivarEspacio`, `crearCarrera`, `crearMateria`, `crearPeriodo`, `crearAsignacionMateria`, `crearSesionHorario`, `actualizarSesionHorario`, `eliminarSesionHorario` |
-| ENTRENADOR | `registrarPractica` (`registrarEquipo` ahora es solo de ADMIN) |
+| ADMIN | `crearRol`, `cambiarRolUsuario`, `crearEspacio`, `activarEspacio`, `desactivarEspacio`, `crearCarrera`, `crearMateria`, `crearPeriodo`, `crearAsignacionMateria`, `crearSesionHorario`, `actualizarSesionHorario`, `eliminarSesionHorario`, `registrarEquipo`, `actualizarEquipo`, `eliminarEquipo` |
+| ENTRENADOR | `registrarPractica` (los equipos ahora son solo de ADMIN) |
 | PROFESOR | `registrarCalificacion`, `registrarFalta`, `registrarExamen` |
 | ESTUDIANTE | `inscribirAlumno`, `guardarPerfilAcademico`, `registrarHorasComplementarias` |
 | BECARIO (coordinador de becas) | `registrarHorasBecarias` (para cualquier estudiante; ADMIN lo hereda) |
@@ -299,7 +299,7 @@ extend type Mutation { crearEspacio(input: CrearEspacioInput!): Espacio!, desact
 ### 5.4 Deportes (`deportes-service/schema.graphql`)
 Equipos, prácticas, reporte por deporte.
 - **Queries:** `verEquipo(id)`, `allEquipos`
-- **Mutations:** `registrarEquipo(nombre, deporte, categoria)` (`categoria`: `VARONIL | FEMENIL | MIXTO`), `registrarPractica(equipoId, fecha, horaInicio, horaFin, ubicacionId)`
+- **Mutations:** `registrarEquipo(nombre, deporte, categoria, entrenador?, fotoUrl?)` (`categoria`: `VARONIL | FEMENIL | MIXTO`), `actualizarEquipo(id, ...)`, `eliminarEquipo(id)`, `registrarPractica(equipoId, fecha, horaInicio, horaFin, ubicacionId)`
 
 ### 5.5 Auditoría (`auditoria-service/schema.graphql`)
 ```graphql

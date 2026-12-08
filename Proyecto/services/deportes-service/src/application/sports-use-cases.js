@@ -1,4 +1,5 @@
 import { Equipo } from '../domain/entities.js';
+import { ConflictoDeNegocio, RecursoNoEncontrado } from '../domain/errors.js';
 
 // Datos de "quién y desde dónde" que el worker de auditoría guarda en
 // columnas propias (usuario_id, ip_origen, severidad). Antes los eventos de
@@ -15,24 +16,51 @@ export function datosAuditoria(actor) {
   };
 }
 
+// Crear y editar reciben los mismos datos del formulario, así que los limpio y
+// valido en un solo lugar (antes esto estaba dentro de registrarEquipo).
+function equipoDesdeFormulario(id, { nombre, deporte, categoria, entrenador, fotoUrl }) {
+  const equipo = new Equipo(
+    id,
+    nombre?.trim(),
+    deporte?.trim(),
+    // En la BD todas están en mayúsculas ("MIXTO"); así "mixto" también vale.
+    typeof categoria === 'string' ? categoria.trim().toUpperCase() : categoria,
+    [],
+    entrenador?.trim() ?? '',
+    fotoUrl?.trim() ?? ''
+  );
+
+  equipo.validarDatos();
+  return equipo;
+}
+
+// Los datos del equipo que guardo en la auditoría. Antes los escribía en cada
+// evento; con 5 campos ya se repetía mucho.
+function resumenEquipo({ nombre, deporte, categoria, entrenador, fotoUrl }) {
+  return { nombre, deporte, categoria, entrenador, fotoUrl };
+}
+
 export function createSportsUseCases({ repositories, eventPublisher }) {
   const {
     equipoRepository
   } = repositories;
 
+  // Dos equipos iguales (mismo nombre, deporte y categoría) confundirían al
+  // ADMIN en la lista de la app. Al editar, equipo.id trae su propio id para
+  // que no choque consigo mismo si lo guarda sin cambios.
+  async function rechazarRepetido(equipo) {
+    if (await equipoRepository.existeRepetido(equipo)) {
+      throw new ConflictoDeNegocio(
+        'Ya existe un equipo con ese nombre, deporte y categoría.'
+      );
+    }
+  }
+
   // Ahora recibo el actor primero (igual que los casos de uso de académico)
   // para poder decir en el evento quién hizo el registro.
-  async function registrarEquipo(actor, { nombre, deporte, categoria }) {
-    const equipo = new Equipo(
-      null,
-      nombre?.trim(),
-      deporte?.trim(),
-      // En la BD todas están en mayúsculas ("MIXTO"); así "mixto" también vale.
-      typeof categoria === 'string' ? categoria.trim().toUpperCase() : categoria,
-      []
-    );
-
-    equipo.validarDatos();
+  async function registrarEquipo(actor, datos) {
+    const equipo = equipoDesdeFormulario(null, datos);
+    await rechazarRepetido(equipo);
 
     const creado = await equipoRepository.create(equipo);
 
@@ -40,12 +68,58 @@ export function createSportsUseCases({ repositories, eventPublisher }) {
       ...datosAuditoria(actor),
       operacion: 'registrarEquipo',
       id: creado.id,
-      nombre: creado.nombre,
-      deporte: creado.deporte,
-      categoria: creado.categoria
+      ...resumenEquipo(creado)
     });
 
     return creado;
+  }
+
+  async function actualizarEquipo(actor, { id, ...datos }) {
+    // Leo cómo estaba antes para que la auditoría diga qué se cambió y para
+    // conservar el entrenador y la foto si no me los mandan.
+    const anterior = await equipoRepository.findById(id);
+    if (!anterior) throw new RecursoNoEncontrado('El equipo no existe.');
+
+    const equipo = equipoDesdeFormulario(id, {
+      ...datos,
+      entrenador: datos.entrenador ?? anterior.entrenador,
+      fotoUrl: datos.fotoUrl ?? anterior.fotoUrl
+    });
+
+    await rechazarRepetido(equipo);
+
+    const actualizado = await equipoRepository.update(equipo);
+    // Puede pasar si otro ADMIN lo borró justo mientras yo lo editaba.
+    if (!actualizado) throw new RecursoNoEncontrado('El equipo no existe.');
+
+    await eventPublisher.publish('EQUIPO_ACTUALIZADO', {
+      ...datosAuditoria(actor),
+      operacion: 'actualizarEquipo',
+      id: actualizado.id,
+      antes: resumenEquipo(anterior),
+      despues: resumenEquipo(actualizado)
+    });
+
+    return actualizado;
+  }
+
+  async function eliminarEquipo(actor, id) {
+    // Las prácticas viven dentro del documento del equipo, así que al borrarlo
+    // se borran solas; no hay que limpiar otra colección.
+    const eliminado = await equipoRepository.deleteById(id);
+    if (!eliminado) throw new RecursoNoEncontrado('El equipo no existe.');
+
+    // Va como WARNING (no INFO) porque no se puede deshacer.
+    await eventPublisher.publish('EQUIPO_ELIMINADO', {
+      ...datosAuditoria(actor),
+      severidad: 'WARNING',
+      operacion: 'eliminarEquipo',
+      id: eliminado.id,
+      ...resumenEquipo(eliminado),
+      practicasEliminadas: eliminado.practicas.length
+    });
+
+    return eliminado;
   }
 
   async function registrarPractica(actor, {
@@ -115,6 +189,8 @@ export function createSportsUseCases({ repositories, eventPublisher }) {
 
   return {
     registrarEquipo,
+    actualizarEquipo,
+    eliminarEquipo,
     registrarPractica,
     reportePracticasPorDeporte,
     verEquipo,

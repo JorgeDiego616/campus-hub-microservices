@@ -192,3 +192,4 @@ console.log(
 console.log(
   '[gateway] REST de eventos/QR para la app: POST /qr, GET /events/{id}/capacity, /events, /registrations'
 );
+console.log('[gateway] REST de equipos para la app: /teams y /teams/{id}');

@@ -137,10 +137,20 @@ async function main() {
     },
 
     Mutation: {
-      registrarEquipo: async (_, { nombre, deporte, categoria }, { actor }) => {
+      registrarEquipo: async (_, { nombre, deporte, categoria, entrenador, fotoUrl }, { actor }) => {
         assertCanManageTeams(actor); // antes assertCanManageSports (dejaba al ENTRENADOR)
         // Le paso el actor para que el evento de auditoría diga quién fue y su IP.
-        return useCases.registrarEquipo(actor, { nombre, deporte, categoria });
+        return useCases.registrarEquipo(actor, { nombre, deporte, categoria, entrenador, fotoUrl });
+      },
+
+      actualizarEquipo: async (_, { id, nombre, deporte, categoria, entrenador, fotoUrl }, { actor }) => {
+        assertCanManageTeams(actor);
+        return useCases.actualizarEquipo(actor, { id, nombre, deporte, categoria, entrenador, fotoUrl });
+      },
+
+      eliminarEquipo: async (_, { id }, { actor }) => {
+        assertCanManageTeams(actor);
+        return useCases.eliminarEquipo(actor, id);
       },
 
       registrarPractica: async (
