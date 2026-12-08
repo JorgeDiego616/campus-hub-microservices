@@ -61,6 +61,14 @@ export function assertCanManageSubjects(actor) {
   }
 }
 
+// Crear, editar y borrar planes, y cambiar el límite de materias.
+export function assertCanManagePlans(actor) {
+  requireActor(actor);
+  if (actor.rol !== Roles.ADMIN && actor.rol !== Roles.COORDINADOR) {
+    throw forbidden('Only an ADMIN or COORDINADOR can manage academic plans.');
+  }
+}
+
 // El alumno no se asigna su propia carrera.
 export function assertCanAssignCareer(actor) {
   requireActor(actor);

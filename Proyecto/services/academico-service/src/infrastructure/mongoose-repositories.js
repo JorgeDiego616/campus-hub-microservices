@@ -1,7 +1,7 @@
 import {
-  AsignacionMateriaModel, CalificacionModel, CarreraModel, ExamenModel, FaltaModel,
+  AjusteModel, AsignacionMateriaModel, CalificacionModel, CarreraModel, ExamenModel, FaltaModel,
   HorarioModel, HorasBecariasModel, HorasComplementariasModel, InscripcionModel, MateriaModel,
-  PerfilAcademicoModel, PeriodoModel
+  PerfilAcademicoModel, PeriodoModel, PlanAcademicoModel
 } from './mongoose-models.js';
 import mongoose from 'mongoose';
 import { RecursoNoEncontrado } from '../domain/errors.js'; // antes: new Error -> salía como 500
@@ -21,6 +21,7 @@ function collectionRepository(Model) {
   return {
     async create(data) { return dto(await Model.create(data)); },
     async findAll() { return (await Model.find({}).sort({ createdAt: -1 })).map(dto); },
+    async findById(id) { return idValido(id) ? dto(await Model.findById(id)) : null; },
     async findByIds(ids) { return (await Model.find({ _id: { $in: ids } })).map(dto); },
     async requireById(id) { const document = (idValido(id) ? await Model.findById(id) : null); if (!document) throw new RecursoNoEncontrado('El recurso solicitado no existe.'); return dto(document); }
   };
@@ -78,6 +79,44 @@ const materiaRepository = {
   }
 };
 
+// dto no toca las listas, y los ids que traen adentro deben salir como texto.
+function conCarreras(document) {
+  const value = dto(document);
+  return value && { ...value, carreraIds: (value.carreraIds ?? []).map(String) };
+}
+
+// Regresa null si Mongo lo rechaza por repetido.
+async function siNoSeRepite(guardar) {
+  try {
+    return await guardar();
+  } catch (error) {
+    if (error?.code === CLAVE_DUPLICADA) return null;
+    throw error;
+  }
+}
+
+const planRepository = {
+  async findAll(periodoId) {
+    if (periodoId && !idValido(periodoId)) return [];
+    return (await PlanAcademicoModel.find(periodoId ? { periodoId } : {}).sort({ nombre: 1 }).collation({ locale: 'es' })).map(conCarreras);
+  },
+  async findById(id) { return idValido(id) ? conCarreras(await PlanAcademicoModel.findById(id)) : null; },
+  async create(data) { return siNoSeRepite(async () => conCarreras(await PlanAcademicoModel.create(data))); },
+  async update(id, data) {
+    return siNoSeRepite(async () => conCarreras(
+      await PlanAcademicoModel.findByIdAndUpdate(id, data, { returnDocument: 'after', runValidators: true })
+    ));
+  }
+};
+
+const LIMITE_MATERIAS = 'limiteMaterias';
+
+const ajusteRepository = {
+  // null si nadie lo ha cambiado.
+  async leerLimite() { return (await AjusteModel.findById(LIMITE_MATERIAS))?.valor ?? null; },
+  async guardarLimite(valor) { await AjusteModel.findByIdAndUpdate(LIMITE_MATERIAS, { valor }, { upsert: true, runValidators: true }); }
+};
+
 export function createMongooseRepositories() {
   const carreras = carreraRepository;
   const materias = materiaRepository;
@@ -86,6 +125,8 @@ export function createMongooseRepositories() {
     carreras,
     materias,
     periodos,
+    planes: planRepository,
+    ajustes: ajusteRepository,
     perfiles: {
       async findAll() { return (await PerfilAcademicoModel.find({})).map(dto); },
       async upsertByUser(data) { return dto(await PerfilAcademicoModel.findOneAndUpdate({ usuarioId: data.usuarioId }, data, { returnDocument: 'after', upsert: true, runValidators: true })); },
@@ -101,6 +142,9 @@ export function createMongooseRepositories() {
       async findByUser(usuarioId) { return dto(await PerfilAcademicoModel.findOne({ usuarioId })); }
     },
     asignaciones: {
+      async findByPlan(planId) { return (await AsignacionMateriaModel.find({ planId })).map(conCarreras); },
+      // Solo las que vienen de algún plan.
+      async findDePlanes(periodoId) { return (await AsignacionMateriaModel.find({ periodoId, planId: { $ne: null } })).map(conCarreras); },
       async create(data) { return dto(await AsignacionMateriaModel.create(data)); },
       async requireById(id) { const document = (idValido(id) ? await AsignacionMateriaModel.findById(id) : null); if (!document) throw new RecursoNoEncontrado('La asignación solicitada no existe.'); return dto(document); },
       async findAll(periodoId) { return (await AsignacionMateriaModel.find(periodoId ? { periodoId } : {}).sort({ grupo: 1 })).map(dto); },

@@ -24,7 +24,7 @@
 - Eventos reales en el código:
   - Seguridad: `USER_REGISTERED`, `LOGIN_SUCCESS`, `LOGIN_FAILED`, `USUARIO_LOGOUT`, `ROL_CREADO`, `ROLE_CHANGED`
   - Gateway: `ACCESS_DENIED` (mutación bloqueada por RBAC)
-  - Académico: `CARRERA_CREADA`, `CARRERA_ASIGNADA`, `MATERIA_CREADA`, `INSCRIPCION_CREADA`, `CALIFICACION_REGISTRADA`, `FALTA_REGISTRADA`, `EXAMEN_REGISTRADO`, `SESION_HORARIO_CREADA/ACTUALIZADA/ELIMINADA`
+  - Académico: `CARRERA_CREADA`, `CARRERA_ASIGNADA`, `MATERIA_CREADA`, `PLAN_CREADO/ACTUALIZADO`, `LIMITE_MATERIAS_ACTUALIZADO`, `INSCRIPCION_CREADA`, `CALIFICACION_REGISTRADA`, `FALTA_REGISTRADA`, `EXAMEN_REGISTRADO`, `SESION_HORARIO_CREADA/ACTUALIZADA/ELIMINADA`
   - Deportes: `EQUIPO_REGISTRADO`, `PRACTICA_REGISTRADA`
   - Mapa: `ESPACIO_CREADO`, `ESPACIO_DESACTIVADO`, `ESPACIO_ACTIVADO`
 
@@ -91,7 +91,7 @@ rabbitmq:     5673/15673  (guest/guest)
 |------------|------------|
 | Públicas (`public: true`) | `login`, `registrarUsuario`, `logout` |
 | ADMIN | `crearRol`, `cambiarRolUsuario`, `crearEspacio`, `activarEspacio`, `desactivarEspacio`, `crearPeriodo`, `crearAsignacionMateria`, `crearSesionHorario`, `actualizarSesionHorario`, `eliminarSesionHorario`, `guardarPerfilAcademico` |
-| COORDINADOR | `registrarEquipo`, `actualizarEquipo`, `eliminarEquipo`, `asignarEntrenador`, `quitarEntrenador`, `actualizarCupo`, `crearCarrera`, `asignarCarrera`, `crearMateria` (ADMIN los hereda) |
+| COORDINADOR | `registrarEquipo`, `actualizarEquipo`, `eliminarEquipo`, `asignarEntrenador`, `quitarEntrenador`, `actualizarCupo`, `crearCarrera`, `asignarCarrera`, `crearMateria`, `crearPlanAcademico`, `actualizarPlanAcademico`, `actualizarLimiteMaterias` (ADMIN los hereda) |
 | ENTRENADOR | `registrarPractica`, `actualizarCupo` (solo de sus equipos) |
 | PROFESOR | `registrarCalificacion`, `registrarFalta`, `registrarExamen` |
 | ESTUDIANTE | `inscribirAlumno`, `registrarHorasComplementarias`, `darseDeBajaDeEquipo`, `inscribirseEnEquipo` (esta última solo ESTUDIANTE, la revisa deportes) |

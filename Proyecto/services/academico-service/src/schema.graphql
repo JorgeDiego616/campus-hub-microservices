@@ -7,6 +7,11 @@ type Query {
   carrerasDeAlumnos: [CarreraDeAlumno!]!
   materias: [Materia!]!
   periodos: [Periodo!]!
+  # Los planes y el límite los ve cualquiera con sesión.
+  planesAcademicos(periodoId: ID): [PlanAcademico!]!
+  planAcademico(id: ID!): PlanAcademico
+  # Cuántas materias puede llevar cada carrera en un periodo.
+  limiteMaterias: Int!
   perfilAcademico(usuarioId: ID!): PerfilAcademico
   asignaciones(periodoId: ID): [AsignacionMateria!]!
   inscripciones(alumnoId: ID!): [Inscripcion!]!
@@ -23,6 +28,10 @@ type Mutation {
   crearCarrera(input: CarreraInput!): Carrera!
   # ADMIN y COORDINADOR.
   crearMateria(input: MateriaInput!): Materia!
+  # Estas tres son de ADMIN y COORDINADOR.
+  crearPlanAcademico(input: PlanAcademicoInput!): PlanAcademico!
+  actualizarPlanAcademico(id: ID!, input: ActualizarPlanAcademicoInput!): PlanAcademico!
+  actualizarLimiteMaterias(limite: Int!): Int!
   crearPeriodo(input: PeriodoInput!): Periodo!
   # ADMIN y COORDINADOR. Sirve para asignarla por primera vez y para cambiarla.
   asignarCarrera(alumnoId: ID!, carreraId: ID!): CarreraDeAlumno!
@@ -43,6 +52,7 @@ type Carrera { id: ID!, nombre: String! }
 type CarreraDeAlumno { alumnoId: ID!, carrera: Carrera! }
 type Materia { id: ID!, nombre: String!, creditos: Float! }
 type Periodo { id: ID!, nombre: String!, fechaInicio: String!, fechaFin: String! }
+type PlanAcademico { id: ID!, nombre: String!, periodo: Periodo!, carreras: [Carrera!]! }
 type PerfilAcademico { id: ID!, usuarioId: ID!, carreraId: ID!, semestre: Int!, creditosAcumulados: Float! }
 type AsignacionMateria { id: ID!, materiaId: ID!, profesorId: ID!, periodoId: ID!, grupo: String! }
 type Inscripcion { id: ID!, alumnoId: ID!, asignacionMateriaId: ID!, estado: String! }
@@ -68,6 +78,9 @@ type SesionHorario {
 input CarreraInput { nombre: String! }
 input MateriaInput { nombre: String!, creditos: Float! }
 input PeriodoInput { nombre: String!, fechaInicio: String!, fechaFin: String! }
+input PlanAcademicoInput { nombre: String!, periodoId: ID!, carreraIds: [ID!]! }
+# Sin periodo: ese ya no se cambia.
+input ActualizarPlanAcademicoInput { nombre: String!, carreraIds: [ID!]! }
 input PerfilAcademicoInput { usuarioId: ID!, carreraId: ID!, semestre: Int!, creditosAcumulados: Float }
 input AsignacionMateriaInput { materiaId: ID!, profesorId: ID!, periodoId: ID!, grupo: String! }
 input InscripcionInput { alumnoId: ID!, asignacionMateriaId: ID!, estado: String }
