@@ -20,7 +20,7 @@ import { OPERACIONES_EQUIPOS, RUTAS_EQUIPOS } from './rest-equipos.js';
 //   GET  /events/{id}/registrations   -                 -> [RegistrationResponse]
 //   POST /registrations               RegistrationRequest -> RegistrationResponse
 //
-// Las rutas de equipos (/teams) están en rest-equipos.js; aquí solo las sumo a
+// Las rutas de equipos (/teams y /coaches) están en rest-equipos.js; aquí solo las sumo a
 // la lista para que las atienda el mismo manejador.
 
 // ---------------- Catálogos app <-> GraphQL ----------------

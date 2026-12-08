@@ -1,4 +1,4 @@
-// Qué hace este archivo: prueba las rutas /teams del Gateway con peticiones HTTP
+// Qué hace este archivo: prueba las rutas /teams y /coaches del Gateway con peticiones HTTP
 // de verdad, pero sin prender Apollo ni deportes-service (la respuesta de GraphQL
 // es inventada).
 //
@@ -14,9 +14,15 @@ import { crearServidorHttp, crearManejadorHttp } from '../src/servidor-http.js';
 
 const foto = 'https://fotos.com/h.jpg';
 const datosGraphQL = { nombre: 'Halcones', deporte: 'Fútbol', categoria: 'VARONIL', entrenador: 'Ana Ruiz', fotoUrl: foto };
-const formularioApp = { name: 'Halcones', sport: 'Fútbol', category: 'VARONIL', coach_name: 'Ana Ruiz', photo_url: foto };
-const equipoGraphQL = { id: 'eq-1', ...datosGraphQL };
-const equipoApp = { team_id: 'eq-1', ...formularioApp };
+const formularioApp = { name: 'Halcones', sport: 'Fútbol', category: 'MEN', coach_name: 'Ana Ruiz', photo_url: foto };
+const equipoGraphQL = {
+  id: 'eq-1', ...datosGraphQL, entrenadorId: 'coach-1',
+  cupo: 20, inscritos: 12, lugaresDisponibles: 8, estadoCupo: 'DISPONIBLE'
+};
+const equipoApp = {
+  team_id: 'eq-1', ...formularioApp, coach_id: 'coach-1',
+  capacity: 20, enrolled: 12, spots_left: 8, status: 'AVAILABLE'
+};
 
 // Prende un Gateway de mentiras, corre la prueba y lo apaga aunque falle.
 // pedir(metodo, ruta, cuerpo) -> { status, json }; llamadas = lo que se mandó a GraphQL.
@@ -92,7 +98,7 @@ test('POST /teams crea el equipo y responde 201', async () => {
 
 test('coach_name y photo_url pueden faltar, pero si vienen deben ser texto', async () => {
   await conGateway({ data: { registrarEquipo: equipoGraphQL } }, async ({ pedir, llamadas }) => {
-    const basico = { name: 'Halcones', sport: 'Fútbol', category: 'VARONIL' };
+    const basico = { name: 'Halcones', sport: 'Fútbol', category: 'MEN' };
     assert.equal((await pedir('POST', '/teams', basico)).status, 201);
     assert.equal(llamadas[0].variables.entrenador, null);
     assert.equal(llamadas[0].variables.fotoUrl, null);
@@ -128,7 +134,7 @@ test('DELETE /teams/{id} no necesita cuerpo y confirma qué se borró', async ()
 
 test('si falta un campo o el JSON no es objeto da 400 y no llega a GraphQL', async () => {
   await conGateway({ data: {} }, async ({ pedir, llamadas }) => {
-    const sinNombre = await pedir('POST', '/teams', { sport: 'Fútbol', category: 'MIXTO' });
+    const sinNombre = await pedir('POST', '/teams', { sport: 'Fútbol', category: 'MIXED' });
     assert.equal(sinNombre.status, 400);
     assert.match(sinNombre.json.error.message, /"name"/);
 
@@ -154,5 +160,86 @@ test('DELETE /teams sin id da 405: no se pueden borrar todos de un jalón', asyn
   await conGateway({ data: {} }, async ({ pedir, llamadas }) => {
     assert.equal((await pedir('DELETE', '/teams')).status, 405);
     assert.equal(llamadas.length, 0);
+  });
+});
+
+// ---------------- Categorías en inglés ----------------
+
+test('las categorías se traducen de ida y de regreso', async () => {
+  for (const [app, bd] of [['MEN', 'VARONIL'], ['WOMEN', 'FEMENIL'], ['MIXED', 'MIXTO']]) {
+    await conGateway({ data: { registrarEquipo: { ...equipoGraphQL, categoria: bd } } }, async ({ pedir, llamadas }) => {
+      const respuesta = await pedir('POST', '/teams', { ...formularioApp, category: app.toLowerCase() });
+      assert.equal(llamadas[0].variables.categoria, bd);
+      assert.equal(respuesta.json.category, app);
+    });
+  }
+});
+
+test('una categoría que no existe da 400 y dice cuáles valen', async () => {
+  await conGateway({ data: {} }, async ({ pedir, llamadas }) => {
+    for (const category of ['VARONIL', 'KIDS', '', 'toString']) {
+      const respuesta = await pedir('POST', '/teams', { ...formularioApp, category });
+      assert.equal(respuesta.status, 400);
+      assert.match(respuesta.json.error.message, /MEN, WOMEN, MIXED/);
+    }
+    assert.equal(llamadas.length, 0);
+  });
+});
+
+// ---------------- Cupo ----------------
+
+test('un equipo lleno sale como FULL y sin entrenador sale coach_id null', async () => {
+  const lleno = { ...equipoGraphQL, entrenadorId: null, inscritos: 20, lugaresDisponibles: 0, estadoCupo: 'LLENO' };
+  await conGateway({ data: { verEquipo: lleno } }, async ({ pedir }) => {
+    const { json } = await pedir('GET', '/teams/eq-1');
+    assert.equal(json.status, 'FULL');
+    assert.equal(json.spots_left, 0);
+    assert.equal(json.coach_id, null);
+  });
+});
+
+test('PUT /teams/{id}/capacity cambia el cupo', async () => {
+  await conGateway({ data: { actualizarCupo: equipoGraphQL } }, async ({ pedir, llamadas }) => {
+    assert.deepEqual(await pedir('PUT', '/teams/eq-1/capacity', { capacity: 20 }), { status: 200, json: equipoApp });
+    assert.match(llamadas[0].query, /actualizarCupo\(/);
+    assert.deepEqual(llamadas[0].variables, { id: 'eq-1', cupo: 20 });
+  });
+});
+
+test('si capacity falta o no es entero da 400 y no llega a GraphQL', async () => {
+  await conGateway({ data: {} }, async ({ pedir, llamadas }) => {
+    for (const cuerpo of [{}, { capacity: '20' }, { capacity: 20.5 }, { capacity: null }, [20]]) {
+      assert.equal((await pedir('PUT', '/teams/eq-1/capacity', cuerpo)).status, 400);
+    }
+    assert.equal(llamadas.length, 0);
+  });
+});
+
+// ---------------- Entrenadores ----------------
+
+test('GET /coaches regresa la lista con id y nombre', async () => {
+  await conGateway({ data: { entrenadores: [{ id: 'coach-1', nombre: 'Ana Ruiz' }] } }, async ({ pedir }) => {
+    assert.deepEqual(await pedir('GET', '/coaches'), { status: 200, json: [{ coach_id: 'coach-1', name: 'Ana Ruiz' }] });
+  });
+});
+
+test('PUT /teams/{id}/coach asigna y DELETE quita', async () => {
+  await conGateway({ data: { asignarEntrenador: equipoGraphQL } }, async ({ pedir, llamadas }) => {
+    assert.deepEqual(await pedir('PUT', '/teams/eq-1/coach', { coach_id: 'coach-1' }), { status: 200, json: equipoApp });
+    assert.match(llamadas[0].query, /asignarEntrenador\(/);
+    assert.deepEqual(llamadas[0].variables, { id: 'eq-1', entrenadorId: 'coach-1' });
+
+    assert.equal((await pedir('PUT', '/teams/eq-1/coach', {})).status, 400);
+    assert.equal(llamadas.length, 1);
+  });
+
+  const sinEntrenador = { ...equipoGraphQL, entrenador: '', entrenadorId: null };
+  await conGateway({ data: { quitarEntrenador: sinEntrenador } }, async ({ pedir, llamadas }) => {
+    assert.deepEqual(await pedir('DELETE', '/teams/eq-1/coach'), {
+      status: 200, json: { ...equipoApp, coach_name: '', coach_id: null }
+    });
+    // Que no se confunda con borrar el equipo.
+    assert.match(llamadas[0].query, /quitarEntrenador\(/);
+    assert.deepEqual(llamadas[0].variables, { id: 'eq-1' });
   });
 });
