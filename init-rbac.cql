@@ -111,6 +111,9 @@ UNWIND [
   {path: 'gql:darseDeBajaDeEquipo', title: 'Darse de baja de equipo', public: false},
   {path: 'gql:inscribirAlumnoEnEquipo', title: 'Inscribir alumno en equipo', public: false},
   {path: 'gql:darDeBajaAlumnoDeEquipo', title: 'Dar de baja alumno de equipo', public: false},
+  {path: 'gql:crearTarjetaNoticia', title: 'Crear tarjeta de noticia', public: false},
+  {path: 'gql:actualizarTarjetaNoticia', title: 'Actualizar tarjeta de noticia', public: false},
+  {path: 'gql:borrarTarjetaNoticia', title: 'Borrar tarjeta de noticia', public: false},
   {path: 'gql:registrarPractica', title: 'Registrar práctica', public: false},
   {path: 'gql:asignarBeneficiarioBeca', title: 'Asignar beneficiario de beca', public: false},
   {path: 'gql:crearEspacio', title: 'Crear espacio', public: false},
@@ -220,7 +223,10 @@ UNWIND [
   {permiso: 'ACADEMICO', path: 'gql:agregarMateriaAPlan'},
   {permiso: 'ACADEMICO', path: 'gql:actualizarMateriaDePlan'},
   {permiso: 'ACADEMICO', path: 'gql:quitarMateriaDePlan'},
-  {permiso: 'ACADEMICO', path: 'gql:actualizarLimiteMaterias'}
+  {permiso: 'ACADEMICO', path: 'gql:actualizarLimiteMaterias'},
+  {permiso: 'ACADEMICO', path: 'gql:crearTarjetaNoticia'},
+  {permiso: 'ACADEMICO', path: 'gql:actualizarTarjetaNoticia'},
+  {permiso: 'ACADEMICO', path: 'gql:borrarTarjetaNoticia'}
 ] AS acceso
 MATCH (p:Permission {name: acceso.permiso})
 MATCH (rt:Route {path: acceso.path})
