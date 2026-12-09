@@ -258,7 +258,7 @@ docker cp init-rbac.cql ulsa-neo4j:/tmp/init-rbac.cql
 docker exec ulsa-neo4j cypher-shell -u neo4j -p password123 -f /tmp/init-rbac.cql
 ```
 
-El script crea además 6 usuarios demo (`demo-admin`, `demo-profesor`, `demo-entrenador`, `demo-coordinador`, `demo-estudiante`, `demo-becario`) marcados con `demo: true`.
+El script crea además 5 usuarios demo (`demo-admin`, `demo-profesor`, `demo-entrenador`, `demo-coordinador`, `demo-estudiante`) marcados con `demo: true`. Si el grafo todavía tenía el rol BECARIO o `demo-becario` de antes, el script los borra (ese rol ya no existe).
 
 ### 7.1 Verificar el grafo
 

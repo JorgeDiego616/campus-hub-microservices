@@ -78,8 +78,8 @@ rabbitmq:     5673/15673  (guest/guest)
 - Nodos: `(:User {id})`, `(:Role {name, level})`, `(:Route {path, public, tipo})`, `(:MenuNode {id, title, order})`
 - Relaciones: `HAS_ROLE`, `INHERITS`, `CAN_ACCESS`, `CAN_VIEW_MENU`, `NAVIGATES_TO`, `HAS_CHILD`
 - Restricciones de unicidad: `unique_user_id`, `unique_role_name`, `unique_route_path`, `unique_menu_id`
-- Jerarquía: `ADMIN → PROFESOR | ENTRENADOR | COORDINADOR | BECARIO → ESTUDIANTE` (el superior hereda los permisos del inferior)
-- **BECARIO = Coordinador de becas** (nivel 2): administra las becas de todos los estudiantes becarios. **No es un alumno con beca.** Registra horas becarias de cualquier estudiante, ve Gestión → Crear evento / QR y, por mínimo privilegio, no consulta calificaciones, inscripciones ni faltas.
+- Jerarquía: `ADMIN → PROFESOR | ENTRENADOR | COORDINADOR → ESTUDIANTE` (el superior hereda los permisos del inferior)
+- **Becas:** las maneja **COORDINADOR** (y ADMIN lo hereda). Antes existía el rol BECARIO como coordinador de becas; se quitó el 9 de diciembre para que backend, web y Android usen los mismos 5 roles. Por mínimo privilegio, quien maneja becas no consulta calificaciones, inscripciones ni faltas.
 
 **Dónde se siembra:**
 - Automático al arrancar `seguridad-service` (`src/infrastructure/neo4j-*.js`, idempotente con `MERGE`). Los usuarios de MongoDB se sincronizan como `(:User)`.
@@ -91,11 +91,10 @@ rabbitmq:     5673/15673  (guest/guest)
 |------------|------------|
 | Públicas (`public: true`) | `login`, `registrarUsuario`, `logout` |
 | ADMIN | `crearRol`, `cambiarRolUsuario`, `crearEspacio`, `activarEspacio`, `desactivarEspacio`, `crearAsignacionMateria`, `crearSesionHorario`, `actualizarSesionHorario`, `eliminarSesionHorario`, `guardarPerfilAcademico` |
-| COORDINADOR | `registrarEquipo`, `actualizarEquipo`, `eliminarEquipo`, `asignarEntrenador`, `quitarEntrenador`, `actualizarCupo`, `crearCarrera`, `asignarCarrera`, `crearMateria`, `crearPeriodo`, `crearPlanAcademico`, `actualizarPlanAcademico`, `eliminarPlanAcademico`, `agregarMateriaAPlan`, `actualizarMateriaDePlan`, `quitarMateriaDePlan`, `actualizarLimiteMaterias` (ADMIN los hereda) |
+| COORDINADOR | `registrarEquipo`, `actualizarEquipo`, `eliminarEquipo`, `asignarEntrenador`, `quitarEntrenador`, `actualizarCupo`, `crearCarrera`, `asignarCarrera`, `crearMateria`, `crearPeriodo`, `crearPlanAcademico`, `actualizarPlanAcademico`, `eliminarPlanAcademico`, `agregarMateriaAPlan`, `actualizarMateriaDePlan`, `quitarMateriaDePlan`, `actualizarLimiteMaterias`, `registrarHorasBecarias`, `asignarBeneficiarioBeca` (ADMIN los hereda) |
 | ENTRENADOR | `registrarPractica`, `actualizarCupo` (solo de sus equipos) |
 | PROFESOR | `registrarCalificacion`, `registrarFalta`, `registrarExamen` |
 | ESTUDIANTE | `inscribirAlumno`, `registrarHorasComplementarias`, `darseDeBajaDeEquipo`, `inscribirseEnEquipo` (esta última solo ESTUDIANTE, la revisa deportes) |
-| BECARIO (coordinador de becas) | `registrarHorasBecarias` (para cualquier estudiante; ADMIN lo hereda) |
 
 **Consulta que decide el acceso** (`rbac.service.js` → `validarAccesoRuta`, y la misma en `gateway/src/rbac-neo4j.js`):
 ```cypher
@@ -112,7 +111,7 @@ RETURN count(rt) > 0 AS autorizado
 
 **Menú dinámico:** query `menuUsuario` (método `obtenerMenuUsuario`) devuelve solo los `MenuNode` visibles por los roles efectivos del usuario.
 - ESTUDIANTE: Inicio, Equipos, Noticias, Partidos, Perfil
-- PROFESOR / ENTRENADOR / COORDINADOR / BECARIO / ADMIN: lo anterior + Gestión → Crear evento / QR
+- PROFESOR / ENTRENADOR / COORDINADOR / ADMIN: lo anterior + Gestión → Crear evento / QR
 
 > Al agregar una mutación nueva hay que darla de alta en `neo4j-routes.js` y en `init-rbac.cql`; si no, el Gateway la bloquea con 403.
 

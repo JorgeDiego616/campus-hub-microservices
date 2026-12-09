@@ -38,7 +38,7 @@ mutation { registrarUsuario(matricula:"2024001", nombre:"Juan", apellido:"Prueba
 mutation { registrarUsuario(matricula:"2024900", nombre:"Admin", apellido:"Prueba", email:"admin@test.com", password:"123456") { id } }
 ```
 
-> `registrarUsuario` ya no deja que un anónimo pida `rol:"ADMIN"`. El primer ADMIN se sube en MongoDB y se reinicia `seguridad-service` para que Neo4j lo sepa (pasos en `GUIA_CLONADO_Y_CONFIGURACION.md`, paso 8). La matrícula debe ser de 6 a 10 dígitos (`ADMIN001` no pasa la validación).
+> `registrarUsuario` ya no deja que un anónimo pida `rol:"ADMIN"`. El primer ADMIN se sube en MongoDB y se reinicia `seguridad-service` para que Neo4j lo sepa (pasos en `GUIA_CLONADO_Y_CONFIGURACION.md`, paso 8). La matrícula debe ser de 4 a 6 dígitos (`ADMIN001` no pasa la validación).
 
 ### 2. Login y guardar tokens
 ```graphql
