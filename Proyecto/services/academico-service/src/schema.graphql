@@ -42,6 +42,10 @@ type Mutation {
   actualizarLimiteMaterias(limite: Int!): Int!
   # ADMIN y COORDINADOR con permiso académico.
   crearPeriodo(input: PeriodoInput!): Periodo!
+  # Las dos son de ADMIN y COORDINADOR con permiso académico.
+  actualizarPeriodo(id: ID!, input: PeriodoInput!): Periodo!
+  # Solo si nada lo usa. Regresa el id del que se borró.
+  eliminarPeriodo(id: ID!): ID!
   # ADMIN y COORDINADOR con permiso académico. Sirve para asignarla por primera vez y para cambiarla.
   asignarCarrera(alumnoId: ID!, carreraId: ID!): CarreraDeAlumno!
   guardarPerfilAcademico(input: PerfilAcademicoInput!): PerfilAcademico!

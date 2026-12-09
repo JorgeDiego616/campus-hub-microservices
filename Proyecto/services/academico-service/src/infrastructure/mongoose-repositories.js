@@ -124,7 +124,28 @@ export function createMongooseRepositories() {
   const periodos = {
     ...collectionRepository(PeriodoModel),
     // null si ya hay un periodo con ese nombre. Antes salía como error interno.
-    async crearSinRepetir(periodo) { return siNoSeRepite(async () => dto(await PeriodoModel.create(periodo))); }
+    async crearSinRepetir(periodo) { return siNoSeRepite(async () => dto(await PeriodoModel.create(periodo))); },
+    // Sin runValidators: el que compara las fechas no funciona al editar, porque ahí no ve
+    // el periodo completo. Las fechas ya las revisó la entidad Periodo.
+    async actualizarSinRepetir(id, data) {
+      return siNoSeRepite(async () => dto(await PeriodoModel.findByIdAndUpdate(id, data, { returnDocument: 'after' })));
+    },
+    async eliminar(id) { await PeriodoModel.findByIdAndDelete(id); },
+    async tieneExamenesFuera(periodoId, inicio, fin) {
+      return Boolean(await ExamenModel.exists({ periodoId, $or: [{ fecha: { $lt: inicio } }, { fecha: { $gt: fin } }] }));
+    },
+    // Lo primero que encuentre que lo esté usando, o null. El texto es para el usuario.
+    async queLoUsa(periodoId) {
+      const usos = [
+        [PlanAcademicoModel, 'academic plans'],
+        [AsignacionMateriaModel, 'assigned subjects'],
+        [ExamenModel, 'exams'],
+        [HorasBecariasModel, 'scholarship hours'],
+        [HorasComplementariasModel, 'complementary hours']
+      ];
+      for (const [Model, texto] of usos) if (await Model.exists({ periodoId })) return texto;
+      return null;
+    }
   };
   return {
     carreras,

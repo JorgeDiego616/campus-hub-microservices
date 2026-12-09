@@ -21,7 +21,7 @@ El código Kotlin es la base; todavía no lo he compilado. Los textos que ve el 
 |---|---|---|
 | **Schedule** | La tabla de la semana con las clases de una carrera | Todos |
 | **Students** | Lista de alumnos con buscador, para asignarles carrera | ADMIN y COORDINADOR con permiso académico |
-| **Academic plans** | Los planes con sus materias, para crear, editar y borrar | ADMIN y COORDINADOR con permiso académico |
+| **Academic plans** | Los planes con sus materias y la lista de periodos, para crear, editar y borrar | ADMIN y COORDINADOR con permiso académico |
 
 Las tres se abren con botones desde Profile. El horario se ve así:
 
@@ -45,6 +45,8 @@ Todas llevan el header `Authorization: Bearer <token del login>`.
 | Ver carreras | `GET /careers` | - | 200, lista |
 | Ver / crear materias | `GET` / `POST /subjects` | `{ "name", "credits" }` | 200 lista / 201 materia |
 | Ver / crear periodos | `GET` / `POST /periods` | `{ "name", "start_date", "end_date" }` | 200 lista / 201 periodo |
+| Editar periodo | `PUT /periods/{period_id}` | `{ "name", "start_date", "end_date" }` (los tres) | 200, periodo |
+| Borrar periodo | `DELETE /periods/{period_id}` | - | 200, `{ period_id, deleted }` |
 | Ver profesores | `GET /professors` | - | 200, lista |
 | Ver / cambiar límite | `GET` / `PUT /subject-limit` | `{ "limit" }` | 200, `{ limit }` |
 | Ver planes | `GET /plans` (opcional `?period_id=`) | - | 200, lista |
@@ -91,6 +93,9 @@ catálogo y `plan_subject_id` es esa materia dentro de un plan.
 | Nombre de materia | De 2 a 80 caracteres, empieza con letra, no se repite |
 | Créditos | 0 o más |
 | Nombre de plan | De 3 a 80 caracteres, no se repite en el mismo periodo |
+| Nombre de periodo | De 1 a 60 caracteres, no se repite |
+| Editar periodo | Se puede aunque tenga planes, pero sin dejar exámenes fuera de las fechas |
+| Borrar periodo | Solo si nada lo usa: ni planes, ni materias, ni exámenes, ni horas registradas |
 | Fechas | Como `2027-08-15`; la final no puede ser antes de la inicial |
 | Horas | De 24 horas y con dos dígitos: `08:00`, no `8:00` |
 | Salón | Opcional |
@@ -109,6 +114,7 @@ Llegan como `{ "error": { "code", "message" } }`, con el mensaje en inglés list
 | 403 | No es ADMIN ni COORDINADOR con permiso | `You don't have permission to manage academics.` |
 | 404 | No existe, o el alumno no tiene carrera | `You don't have a career assigned yet.` |
 | 409 | Cruce, repetido, límite, o tiene alumnos inscritos | `The professor already has a class at that time (Physics, Monday 08:00-10:00).` |
+| 409 | El periodo está en uso | `You cannot delete this period because it has academic plans.` |
 | 500 / 503 | Falla del servidor | Pedir que intente más tarde |
 
 ## 3. Archivos nuevos
@@ -163,6 +169,8 @@ data class Period(
     @SerializedName("start_date") val startDate: String,
     @SerializedName("end_date") val endDate: String
 )
+data class DeletePeriodResponse(@SerializedName("period_id") val periodId: String, val deleted: Boolean)
+
 data class PeriodRequest(
     val name: String,
     @SerializedName("start_date") val startDate: String,
@@ -268,6 +276,12 @@ interface AcademicApi {
 
     @POST("periods")
     suspend fun createPeriod(@Body request: PeriodRequest): Period
+
+    @PUT("periods/{id}")
+    suspend fun updatePeriod(@Path("id") id: String, @Body request: PeriodRequest): Period
+
+    @DELETE("periods/{id}")
+    suspend fun deletePeriod(@Path("id") id: String): DeletePeriodResponse
 
     @GET("professors")
     suspend fun getProfessors(): List<Professor>
@@ -421,9 +435,26 @@ class AcademicsViewModel(private val api: AcademicApi) : ViewModel() {
         _state.update { state -> state.copy(subjects = (state.subjects + subject).sortedBy { it.name }) }
     }
 
-    fun createPeriod(request: PeriodRequest, onSuccess: () -> Unit) = ejecutar(onSuccess) {
-        val period = api.createPeriod(request)
-        _state.update { it.copy(periods = listOf(period) + it.periods) }
+    // Sin id crea; con id edita.
+    fun savePeriod(id: String?, request: PeriodRequest, onSuccess: () -> Unit) = ejecutar(onSuccess) {
+        if (id == null) {
+            val period = api.createPeriod(request)
+            _state.update { it.copy(periods = listOf(period) + it.periods) }
+        } else {
+            val period = api.updatePeriod(id, request)
+            // Los planes traen su propia copia del periodo, así que también la cambio.
+            _state.update { state ->
+                state.copy(
+                    periods = state.periods.map { if (it.periodId == id) period else it },
+                    plans = state.plans.map { if (it.period.periodId == id) it.copy(period = period) else it }
+                )
+            }
+        }
+    }
+
+    fun deletePeriod(id: String) = ejecutar {
+        api.deletePeriod(id)
+        _state.update { state -> state.copy(periods = state.periods.filter { it.periodId != id }) }
     }
 
     fun updateLimit(limit: Int, onSuccess: () -> Unit) = ejecutar(onSuccess) {
@@ -780,7 +811,7 @@ fun StudentsView(onBack: () -> Unit, onSessionExpired: () -> Unit) {
 ### `view/PlansView.kt`
 
 ```kotlin
-// Qué hace: la lista de planes con sus materias, y los formularios para crearlos y editarlos.
+// Qué hace: la lista de planes con sus materias, la de periodos, y los formularios de los dos.
 // Por qué lo creé: es donde el ADMIN y los coordinadores arman los horarios.
 package com.ulsa.deportes.ui.academics.view
 
@@ -805,7 +836,8 @@ private sealed interface PlanScreen {
     data class EditPlan(val plan: Plan?) : PlanScreen // null = plan nuevo
     data class EditSubject(val plan: Plan, val subject: PlanSubject?) : PlanScreen // null = materia nueva
     data object NewSubject : PlanScreen
-    data object NewPeriod : PlanScreen
+    data object Periods : PlanScreen
+    data class EditPeriod(val period: Period?) : PlanScreen // null = periodo nuevo
     data object Limit : PlanScreen
 }
 
@@ -816,6 +848,7 @@ fun PlansView(onBack: () -> Unit, onSessionExpired: () -> Unit) {
     var screen by remember { mutableStateOf<PlanScreen>(PlanScreen.List) }
     val goTo: (PlanScreen) -> Unit = { vm.clearError(); screen = it }
     val close = { goTo(PlanScreen.List) }
+    val closePeriod = { goTo(PlanScreen.Periods) } // el formulario de periodo regresa a su lista
 
     LaunchedEffect(Unit) { vm.openPlans() }
     LaunchedEffect(state.sessionExpired) { if (state.sessionExpired) onSessionExpired() }
@@ -824,7 +857,13 @@ fun PlansView(onBack: () -> Unit, onSessionExpired: () -> Unit) {
         modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        TextButton(onClick = { if (screen == PlanScreen.List) onBack() else close() }) { Text("Back") }
+        TextButton(onClick = {
+            when (screen) {
+                PlanScreen.List -> onBack()
+                is PlanScreen.EditPeriod -> closePeriod()
+                else -> close()
+            }
+        }) { Text("Back") }
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (state.isLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
 
@@ -835,7 +874,10 @@ fun PlansView(onBack: () -> Unit, onSessionExpired: () -> Unit) {
                 vm.saveSubject(current.plan.planId, current.subject?.planSubjectId, it, close)
             }
             PlanScreen.NewSubject -> SubjectForm(state) { name, credits -> vm.createSubject(name, credits, close) }
-            PlanScreen.NewPeriod -> PeriodForm(state) { vm.createPeriod(it, close) }
+            PlanScreen.Periods -> PeriodList(state, vm, goTo)
+            is PlanScreen.EditPeriod -> PeriodForm(state, current.period) {
+                vm.savePeriod(current.period?.periodId, it, closePeriod)
+            }
             PlanScreen.Limit -> LimitForm(state) { vm.updateLimit(it, close) }
         }
     }
@@ -852,7 +894,7 @@ private fun PlanList(state: AcademicsUiState, vm: AcademicsViewModel, goTo: (Pla
     Button(onClick = { goTo(PlanScreen.EditPlan(null)) }, modifier = Modifier.fillMaxWidth()) { Text("New plan") }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton(onClick = { goTo(PlanScreen.NewSubject) }) { Text("New subject") }
-        TextButton(onClick = { goTo(PlanScreen.NewPeriod) }) { Text("New period") }
+        TextButton(onClick = { goTo(PlanScreen.Periods) }) { Text("Periods") }
     }
     TextButton(onClick = { goTo(PlanScreen.Limit) }) { Text("Subjects per career: ${state.limit ?: "-"}") }
 
@@ -892,6 +934,35 @@ private fun PlanList(state: AcademicsUiState, vm: AcademicsViewModel, goTo: (Pla
         ConfirmDialog(
             "Remove ${subject.subject.name} from this plan?",
             onConfirm = { vm.removeSubject(subject.planSubjectId) }, onDismiss = { subjectToRemove = null }
+        )
+    }
+}
+
+@Composable
+private fun PeriodList(state: AcademicsUiState, vm: AcademicsViewModel, goTo: (PlanScreen) -> Unit) {
+    var periodToDelete by remember { mutableStateOf<Period?>(null) }
+
+    Text("Periods", style = MaterialTheme.typography.headlineSmall)
+    Button(onClick = { goTo(PlanScreen.EditPeriod(null)) }, modifier = Modifier.fillMaxWidth()) { Text("New period") }
+
+    state.periods.forEach { period ->
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                Text(period.name, style = MaterialTheme.typography.titleMedium)
+                Text("${period.startDate} to ${period.endDate}")
+                Row {
+                    TextButton(onClick = { goTo(PlanScreen.EditPeriod(period)) }) { Text("Edit") }
+                    TextButton(onClick = { periodToDelete = period }) { Text("Delete") }
+                }
+            }
+        }
+    }
+
+    // Si está en uso, el backend no lo borra y el mensaje sale arriba.
+    periodToDelete?.let { period ->
+        ConfirmDialog(
+            "Delete ${period.name}? This can't be undone.",
+            onConfirm = { vm.deletePeriod(period.periodId) }, onDismiss = { periodToDelete = null }
         )
     }
 }
@@ -1002,17 +1073,17 @@ private fun SubjectForm(state: AcademicsUiState, onSave: (String, Double) -> Uni
 }
 
 @Composable
-private fun PeriodForm(state: AcademicsUiState, onSave: (PeriodRequest) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var start by remember { mutableStateOf("") }
-    var end by remember { mutableStateOf("") }
+private fun PeriodForm(state: AcademicsUiState, period: Period?, onSave: (PeriodRequest) -> Unit) {
+    var name by remember { mutableStateOf(period?.name.orEmpty()) }
+    var start by remember { mutableStateOf(period?.startDate.orEmpty()) }
+    var end by remember { mutableStateOf(period?.endDate.orEmpty()) }
     val dateRule = Regex("^\\d{4}-\\d{2}-\\d{2}$")
 
     OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Period name") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(value = start, onValueChange = { start = it.trim() }, label = { Text("Start date (2027-08-01)") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(value = end, onValueChange = { end = it.trim() }, label = { Text("End date (2027-12-15)") }, modifier = Modifier.fillMaxWidth())
     Button(
-        enabled = name.isNotBlank() && dateRule.matches(start) && dateRule.matches(end) && start <= end && !state.isLoading,
+        enabled = name.trim().length in 1..60 && dateRule.matches(start) && dateRule.matches(end) && start <= end && !state.isLoading,
         onClick = { onSave(PeriodRequest(name.trim(), start, end)) }
     ) { Text("Save") }
 }
@@ -1073,7 +1144,7 @@ Con los botones nuevos la pantalla crece: si no caben, a la `Column` hay que pon
 
 ## 5. Orden para usarlo la primera vez
 
-1. **New period:** las materias solo se agregan a un periodo que no haya terminado.
+1. **Periods > New period:** las materias solo se agregan a un periodo que no haya terminado.
 2. **New subject:** crear las materias que falten.
 3. Para que salga alguien en la lista de profesores, un ADMIN tiene que haberle puesto el rol PROFESOR
    (`GUIA_ANDROID_PERMISOS.md`).
@@ -1095,4 +1166,7 @@ Con los botones nuevos la pantalla crece: si no caben, a la `Column` hay que pon
 - [ ] Al cambiar el límite a 7, ya entra.
 - [ ] Editar una materia cambia su horario en **Schedule**.
 - [ ] Borrar un plan pide confirmación y sus clases desaparecen del horario.
+- [ ] Editar un periodo cambia su nombre en la lista y en los planes que lo usan.
+- [ ] Borrar un periodo sin planes pide confirmación y desaparece de la lista.
+- [ ] Borrar uno con planes muestra por qué no se puede, y sigue en la lista.
 - [ ] Sin internet muestra el error y la app no se cierra.
