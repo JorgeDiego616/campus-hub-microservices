@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 
 import { CoordinadoresUseCases } from '../src/application/coordinadores-use-cases.js';
 import { permisosDe } from '../src/domain/permisos.js';
+import { GRAPHQL_ACCESS, PERMISSION_ACCESS } from '../src/infrastructure/neo4j-routes.js';
 import { UsuarioModel } from '../src/infrastructure/mongoose-models.js';
 import { upsertUserGraph } from '../src/infrastructure/neo4j-users.js';
 
@@ -133,4 +134,20 @@ test('dos cambios a la vez dejan lo mismo en MongoDB y en Neo4j', async () => {
   const { cambiar, guardado, neo4j } = preparar();
   await Promise.all([cambiar(['ACADEMICO']), cambiar([]), cambiar(['DEPORTES', 'ACADEMICO'])]);
   assert.deepEqual(neo4j.at(-1), guardado.permisos);
+});
+
+// ---------------- Qué da cada permiso ----------------
+
+test('el rol COORDINADOR solo da crear eventos; lo demás necesita permiso', () => {
+  const delRol = GRAPHQL_ACCESS.filter(({ role }) => role === 'COORDINADOR').map(({ path }) => path);
+  assert.deepEqual(delRol, ['gql:crearEvento']);
+});
+
+test('un permiso no da lo del otro ni deja cambiar roles o permisos', () => {
+  const { DEPORTES, ACADEMICO } = PERMISSION_ACCESS;
+  assert.ok(!DEPORTES.some((path) => ACADEMICO.includes(path)));
+
+  for (const path of ['gql:cambiarPermisosCoordinador', 'gql:cambiarRolUsuario', 'gql:crearRol']) {
+    assert.ok(![...DEPORTES, ...ACADEMICO].includes(path));
+  }
 });

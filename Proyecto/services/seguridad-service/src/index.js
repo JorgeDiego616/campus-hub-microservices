@@ -1036,14 +1036,14 @@ async function main() {
 
   console.log('🌳 Jerarquía de roles sembrada en Neo4j.');
 
-  await seedRoutesAndAccess(driver);
-
-  console.log('🧭 Rutas y accesos sembrados en Neo4j.');
-
-  // Va antes de sincronizar usuarios, porque ahí ya se unen a sus permisos.
+  // Va antes que las rutas y los usuarios, porque los dos se unen a los permisos.
   await seedPermissions(driver);
 
   console.log('🎫 Permisos sembrados en Neo4j.');
+
+  await seedRoutesAndAccess(driver);
+
+  console.log('🧭 Rutas y accesos sembrados en Neo4j.');
 
   await clearMenuTree(driver);
 
