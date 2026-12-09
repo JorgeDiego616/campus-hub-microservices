@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  accesoParaApp,
   crearQRDesdeApp,
+  tokenDesdeApp,
   crearEventoDesdeApp,
   ticketParaApp,
   eventoParaApp,
@@ -342,5 +344,21 @@ test('CORS como antes: preflight 204 con los headers pedidos y allow-origin en t
     assert.equal(normal.headers.get('access-control-allow-origin'), '*');
   } finally {
     await cerrar();
+  }
+});
+
+test('POST /events/{id}/check-in: manda el código y regresa quién entró', () => {
+  const { definicion, params } = buscarRuta('POST', '/events/evt-1/check-in');
+
+  assert.equal(definicion.operacion, 'registrarAcceso');
+  assert.deepEqual(definicion.variables(params, { qr_token: 'tok' }), { eventoId: 'evt-1', token: 'tok' });
+  assert.deepEqual(
+    accesoParaApp({ registroId: 'r-1', nombreAsistente: 'Ana', entroEn: '2027-03-11T00:05:00.000Z', puerta: 'Puerta principal' }),
+    { registration_id: 'r-1', attendee_name: 'Ana', checked_in_at: '2027-03-11T00:05:00.000Z', gate: 'Puerta principal' }
+  );
+  assert.deepEqual(buscarRuta('GET', '/events/evt-1/check-in'), { permitidos: ['POST'] });
+
+  for (const malo of [null, [], {}, { qr_token: 5 }, { qr_token: ' ' }]) {
+    assert.throws(() => tokenDesdeApp(malo), (error) => error.status === 400);
   }
 });
