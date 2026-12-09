@@ -2,6 +2,7 @@ import { ErrorHttp, leerCuerpoJson, responderJson } from './servidor-http.js';
 import { OPERACIONES_ALUMNOS, RUTAS_ALUMNOS } from './rest-alumnos.js';
 import { OPERACIONES_EQUIPOS, RUTAS_EQUIPOS } from './rest-equipos.js';
 import { OPERACIONES_INSCRIPCIONES, RUTAS_INSCRIPCIONES } from './rest-inscripciones.js';
+import { OPERACIONES_NOTICIAS, RUTAS_NOTICIAS } from './rest-noticias.js';
 import { OPERACIONES_PERMISOS, RUTAS_PERMISOS } from './rest-permisos.js';
 import { OPERACIONES_PLANES, RUTAS_PLANES } from './rest-planes.js';
 import { OPERACIONES_USUARIOS, RUTAS_USUARIOS } from './rest-usuarios.js';
@@ -75,6 +76,7 @@ const CAMPOS_REGISTRO = 'id eventoId nombreAsistente emailAsistente qrToken esta
 const OPERACIONES = Object.freeze({
   ...OPERACIONES_EQUIPOS,
   ...OPERACIONES_INSCRIPCIONES,
+  ...OPERACIONES_NOTICIAS,
   ...OPERACIONES_ALUMNOS,
   ...OPERACIONES_PLANES,
   ...OPERACIONES_PERMISOS,
@@ -353,6 +355,7 @@ const RUTAS = [
   },
   ...RUTAS_EQUIPOS,
   ...RUTAS_INSCRIPCIONES,
+  ...RUTAS_NOTICIAS,
   ...RUTAS_ALUMNOS,
   ...RUTAS_PLANES,
   ...RUTAS_PERMISOS,
