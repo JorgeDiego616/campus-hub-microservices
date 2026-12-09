@@ -21,6 +21,7 @@ import {
 import { createRabbitPublisher } from './infrastructure/rabbitmq-event-publisher.js';
 import { createSportsUseCases } from './application/sports-use-cases.js';
 import { createEventosUseCases } from './application/eventos-use-cases.js';
+import { createAccesoUseCases } from './application/acceso-use-cases.js';
 import { createInscripcionesUseCases } from './application/inscripciones-use-cases.js';
 import { actorFromGatewayRequest } from './infrastructure/gateway-identity.js';
 import { createSeguridadClient } from './infrastructure/seguridad-client.js';
@@ -105,13 +106,12 @@ async function main() {
 
   // Eventos y QR van en sus propios casos de uso (eventos-use-cases.js)
   // para no revolverlos con equipos y prácticas. Comparten el publicador.
-  const eventosUseCases = createEventosUseCases({
-    repositories: {
-      eventoRepository: createEventoRepository(),
-      registroEventoRepository: createRegistroEventoRepository()
-    },
-    eventPublisher
-  });
+  const repositoriosDeEventos = {
+    eventoRepository: createEventoRepository(),
+    registroEventoRepository: createRegistroEventoRepository()
+  };
+  const eventosUseCases = createEventosUseCases({ repositories: repositoriosDeEventos, eventPublisher });
+  const accesoUseCases = createAccesoUseCases({ repositories: repositoriosDeEventos, eventPublisher });
 
   // ------------------------------------------------
   // GraphQL
@@ -242,6 +242,12 @@ async function main() {
       crearQR: async (_, { input }, { actor }) => {
         assertCanReadEvents(actor);
         return eventosUseCases.crearQR(actor, input);
+      },
+
+      // Quién puede escanear lo revisa el caso de uso, porque depende de quién creó el evento.
+      registrarAcceso: async (_, { eventoId, token }, { actor }) => {
+        assertCanReadEvents(actor);
+        return accesoUseCases.registrarAcceso(actor, { eventoId, token });
       }
     },
 

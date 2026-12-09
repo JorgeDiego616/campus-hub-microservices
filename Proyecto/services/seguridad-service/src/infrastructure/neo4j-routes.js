@@ -92,7 +92,8 @@ const GRAPHQL_OPERATIONS = [
   // las bloquea con 403 porque cierra todo lo que no está en el catálogo.
   { path: 'gql:crearEvento', title: 'Crear evento', public: false },
   { path: 'gql:registrarAsistente', title: 'Registrar asistente a evento', public: false },
-  { path: 'gql:crearQR', title: 'Generar código QR', public: false }
+  { path: 'gql:crearQR', title: 'Generar código QR', public: false },
+  { path: 'gql:registrarAcceso', title: 'Escanear QR de evento', public: false }
 ];
 
 // Solo le doy el permiso al rol más bajo que lo necesita.
@@ -132,6 +133,11 @@ export const GRAPHQL_ACCESS = [
   { role: 'PROFESOR', path: 'gql:crearEvento' },
   { role: 'COORDINADOR', path: 'gql:crearEvento' },
   { role: 'BECARIO', path: 'gql:crearEvento' },
+  // Escanean los mismos que crean eventos. Que sea su evento lo revisa deportes-service.
+  { role: 'ENTRENADOR', path: 'gql:registrarAcceso' },
+  { role: 'PROFESOR', path: 'gql:registrarAcceso' },
+  { role: 'COORDINADOR', path: 'gql:registrarAcceso' },
+  { role: 'BECARIO', path: 'gql:registrarAcceso' },
   // Registrarse y pedir su QR lo hace el estudiante (registration_screen);
   // todos los demás roles heredan ESTUDIANTE. Que solo un gestor pueda dar
   // de alta un evento nuevo desde crearQR lo revisa deportes-service,
