@@ -34,8 +34,9 @@ const ACCESS = [
   { role: 'ESTUDIANTE', path: 'registration_screen/{eventId}' },
   { role: 'ENTRENADOR', path: 'qr_screen' },
   { role: 'PROFESOR', path: 'qr_screen' },
-  { role: 'COORDINADOR', path: 'qr_screen' },
-  { role: 'BECARIO', path: 'qr_screen' }
+  { role: 'COORDINADOR', path: 'qr_screen' }
+  // Antes BECARIO también entraba aquí. Ya no existe ese rol: lo que hacía
+  // (las becas) ahora lo hace COORDINADOR, que ya tiene qr_screen.
 ];
 
 // Las mutaciones de GraphQL también las guardo como (:Route), pero con el
@@ -163,29 +164,25 @@ export const GRAPHQL_ACCESS = [
   // Era de ESTUDIANTE, pero académico ya solo se lo permitía al ADMIN.
   { role: 'ADMIN', path: 'gql:guardarPerfilAcademico' },
   { role: 'ESTUDIANTE', path: 'gql:registrarHorasComplementarias' },
-  // BECARIO = coordinador de becas: él registra las horas de los estudiantes
-  // becarios. El estudiante no se las registra solo. ADMIN lo hereda.
+  // Las becas ahora las maneja COORDINADOR (antes era BECARIO, que ya quité).
+  // El estudiante no se registra sus horas solo. ADMIN lo hereda.
   { role: 'COORDINADOR', path: 'gql:registrarHorasBecarias' },
   { role: 'COORDINADOR', path: 'gql:asignarBeneficiarioBeca' },
-  // Crear eventos: los mismos 4 roles que ven la pantalla qr_screen
+  // Crear eventos: los mismos 3 roles que ven la pantalla qr_screen
   // (ACCESS de arriba). ADMIN los hereda a todos.
   { role: 'ENTRENADOR', path: 'gql:crearEvento' },
   { role: 'PROFESOR', path: 'gql:crearEvento' },
   { role: 'COORDINADOR', path: 'gql:crearEvento' },
-  { role: 'BECARIO', path: 'gql:crearEvento' },
   { role: 'ENTRENADOR', path: 'gql:actualizarEvento' },
   { role: 'PROFESOR', path: 'gql:actualizarEvento' },
   { role: 'COORDINADOR', path: 'gql:actualizarEvento' },
-  { role: 'BECARIO', path: 'gql:actualizarEvento' },
   { role: 'ENTRENADOR', path: 'gql:cancelarEvento' },
   { role: 'PROFESOR', path: 'gql:cancelarEvento' },
   { role: 'COORDINADOR', path: 'gql:cancelarEvento' },
-  { role: 'BECARIO', path: 'gql:cancelarEvento' },
   // Escanean los mismos que crean eventos. Que sea su evento lo revisa deportes-service.
   { role: 'ENTRENADOR', path: 'gql:registrarAcceso' },
   { role: 'PROFESOR', path: 'gql:registrarAcceso' },
   { role: 'COORDINADOR', path: 'gql:registrarAcceso' },
-  { role: 'BECARIO', path: 'gql:registrarAcceso' },
   // Registrarse y pedir su QR lo hace el estudiante (registration_screen);
   // todos los demás roles heredan ESTUDIANTE. Que solo un gestor pueda dar
   // de alta un evento nuevo desde crearQR lo revisa deportes-service,

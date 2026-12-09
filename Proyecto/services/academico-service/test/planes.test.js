@@ -101,7 +101,7 @@ test('los demás roles no crean, no editan y no cambian el límite', async () =>
     () => useCases.actualizarLimite(actor, 8)
   ];
 
-  for (const rol of ['ENTRENADOR', 'PROFESOR', 'BECARIO', 'ESTUDIANTE']) {
+  for (const rol of ['ENTRENADOR', 'PROFESOR', 'ESTUDIANTE']) {
     for (const intento of intentos({ id: 'x', rol })) await assert.rejects(intento, conCodigo('FORBIDDEN'), rol);
   }
   for (const intento of [...intentos(null), () => useCases.planes(null), () => useCases.plan(null, 'x'), () => useCases.limite(null)]) {

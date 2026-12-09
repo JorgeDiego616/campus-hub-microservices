@@ -45,7 +45,7 @@ test('ADMIN y COORDINADOR crean periodos, sin repetir el nombre', async () => {
 test('los demás roles no pueden, y los datos se validan', async () => {
   const { useCases, guardados } = preparar();
 
-  for (const rol of ['ENTRENADOR', 'PROFESOR', 'BECARIO', 'ESTUDIANTE']) {
+  for (const rol of ['ENTRENADOR', 'PROFESOR', 'ESTUDIANTE']) {
     await assert.rejects(() => useCases.crearPeriodo({ id: 'x', rol }, datos), conCodigo('FORBIDDEN'), rol);
   }
   await assert.rejects(() => useCases.crearPeriodo(null, datos), conCodigo('UNAUTHENTICATED'));
@@ -141,7 +141,7 @@ test('editar o borrar uno que no existe: NOT_FOUND', async () => {
 test('editar y borrar solo lo hacen el ADMIN y el COORDINADOR con permiso', async () => {
   const { casos, guardados } = conPeriodo();
   const sinPermiso = [
-    ...['ENTRENADOR', 'PROFESOR', 'BECARIO', 'ESTUDIANTE'].map((rol) => ({ id: 'x', rol })),
+    ...['ENTRENADOR', 'PROFESOR', 'ESTUDIANTE'].map((rol) => ({ id: 'x', rol })),
     { id: 'c', rol: 'COORDINADOR', permisos: ['DEPORTES'] }
   ];
 

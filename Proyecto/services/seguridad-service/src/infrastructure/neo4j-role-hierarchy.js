@@ -3,8 +3,8 @@ const ROLES = [
   { name: 'PROFESOR', level: 2, description: 'Docente' },
   { name: 'ENTRENADOR', level: 2, description: 'Entrenador deportivo' },
   { name: 'COORDINADOR', level: 2, description: 'Coordinador de actividades' },
-  // BECARIO NO es un alumno con beca: es el coordinador que administra las becas
-  // de todos los estudiantes becarios. Por eso va en nivel 2, como COORDINADOR.
+  // Aquí estaba BECARIO (coordinador de becas). Lo quité: las becas ahora las
+  // maneja COORDINADOR, así que ya no hace falta un rol aparte.
   { name: 'ESTUDIANTE', level: 3, description: 'Alumno regular' }
 ];
 
@@ -12,7 +12,6 @@ const INHERITS = [
   ['ADMIN', 'PROFESOR'],
   ['ADMIN', 'ENTRENADOR'],
   ['ADMIN', 'COORDINADOR'],
-  // ADMIN también hereda lo del coordinador de becas (registrar horas becarias).
   ['PROFESOR', 'ESTUDIANTE'],
   ['ENTRENADOR', 'ESTUDIANTE'],
   ['COORDINADOR', 'ESTUDIANTE'],

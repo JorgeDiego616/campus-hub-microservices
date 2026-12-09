@@ -14,7 +14,7 @@ for (const [kind, input] of [['carreras', { nombre: 'Ingeniería' }], ['materias
   });
   test(`${kind}: rechaza roles antes de acceder al repositorio`, async () => {
     const { useCases, calls } = fixture();
-    for (const rol of ['ESTUDIANTE', 'PROFESOR', 'COORDINADOR', 'BECARIO', 'ENTRENADOR']) await assert.rejects(useCases.actualizarCatalogo({ id: 'u', rol }, kind, 'id', input), (e) => e.extensions.code === 'FORBIDDEN');
+    for (const rol of ['ESTUDIANTE', 'PROFESOR', 'COORDINADOR', 'ENTRENADOR']) await assert.rejects(useCases.actualizarCatalogo({ id: 'u', rol }, kind, 'id', input), (e) => e.extensions.code === 'FORBIDDEN');
     assert.equal(calls.length, 0);
   });
   test(`${kind}: valida datos, duplicados y errores de persistencia`, async () => {

@@ -68,7 +68,7 @@ test('los demás roles no pueden, ni el alumno a sí mismo', async () => {
   const { useCases, perfiles, tokens } = preparar();
   const datos = { alumnoId: 'alumno-1', carreraId: 'car-1' };
 
-  for (const rol of ['ENTRENADOR', 'PROFESOR', 'BECARIO', 'ESTUDIANTE']) {
+  for (const rol of ['ENTRENADOR', 'PROFESOR', 'ESTUDIANTE']) {
     await assert.rejects(() => useCases.asignarCarrera({ id: 'alumno-1', rol }, datos), conCodigo('FORBIDDEN'), rol);
   }
   await assert.rejects(() => useCases.asignarCarrera(null, datos), conCodigo('UNAUTHENTICATED'));
@@ -96,7 +96,7 @@ test('carrerasDeAlumnos trae la carrera de cada alumno, aunque sea una vieja', a
   const lista = await useCases.carrerasDeAlumnos(coordinador);
   assert.deepEqual(lista.map(({ alumnoId, carrera }) => [alumnoId, carrera.nombre]), [['a', 'Law'], ['b', 'Old career']]);
 
-  for (const rol of ['ENTRENADOR', 'PROFESOR', 'BECARIO', 'ESTUDIANTE']) {
+  for (const rol of ['ENTRENADOR', 'PROFESOR', 'ESTUDIANTE']) {
     await assert.rejects(() => useCases.carrerasDeAlumnos({ id: 'a', rol }), conCodigo('FORBIDDEN'), rol);
   }
   await assert.rejects(() => useCases.carrerasDeAlumnos(null), conCodigo('UNAUTHENTICATED'));

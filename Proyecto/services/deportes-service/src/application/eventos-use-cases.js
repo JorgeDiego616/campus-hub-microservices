@@ -476,7 +476,7 @@ export function createEventosUseCases({
     const usuarioId = textoObligatorio(input.usuarioId, 'usuarioId', 100);
 
     // Un estudiante solo puede sacar su propio pase; para otra persona
-    // tiene que ser un gestor (igual que BECARIO con las horas becarias).
+    // tiene que ser un gestor (igual que COORDINADOR con las horas becarias).
     if (usuarioId !== actor.id) assertCanManageEvents(actor);
 
     let registro = await inscribir(actor, evento, {

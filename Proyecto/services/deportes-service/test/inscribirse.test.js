@@ -224,7 +224,7 @@ test('listarCarreras regresa solo los nombres y no manda token', async () => {
 test('solo un ESTUDIANTE se puede inscribir, aunque los demás hereden su rol', () => {
   assert.doesNotThrow(() => assertCanEnroll(alumno(1)));
 
-  for (const rol of ['ADMIN', 'COORDINADOR', 'ENTRENADOR', 'PROFESOR', 'BECARIO']) {
+  for (const rol of ['ADMIN', 'COORDINADOR', 'ENTRENADOR', 'PROFESOR']) {
     assert.throws(() => assertCanEnroll({ id: 'x', rol }), (e) => e.extensions.code === 'FORBIDDEN');
   }
   assert.throws(() => assertCanEnroll(null), (e) => e.extensions.code === 'UNAUTHENTICATED');

@@ -43,7 +43,7 @@ test('leer deportes requiere sesión; registrar prácticas requiere ADMIN o ENTR
 test('administrar equipos es solo de ADMIN y COORDINADOR con permiso', () => {
   assert.throws(() => assertCanManageTeams(null), (e) => e.extensions.code === 'UNAUTHENTICATED');
 
-  for (const rol of ['ENTRENADOR', 'PROFESOR', 'BECARIO', 'ESTUDIANTE']) {
+  for (const rol of ['ENTRENADOR', 'PROFESOR', 'ESTUDIANTE']) {
     assert.throws(() => assertCanManageTeams({ id: 'a', rol }), (e) => e.extensions.code === 'FORBIDDEN');
   }
 

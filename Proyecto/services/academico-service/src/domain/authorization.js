@@ -2,7 +2,6 @@ import { GraphQLError } from 'graphql';
 
 export const Roles = Object.freeze({
   ESTUDIANTE: 'ESTUDIANTE',
-  BECARIO: 'BECARIO',
   PROFESOR: 'PROFESOR',
   COORDINADOR: 'COORDINADOR',
   ADMIN: 'ADMIN'
@@ -30,8 +29,8 @@ export function requireActor(actor) {
 }
 
 // Solo el propio ESTUDIANTE (o ADMIN) ve/modifica sus datos académicos.
-// BECARIO ya no entra aquí: es el coordinador de becas, no un alumno, y por
-// mínimo privilegio no consulta calificaciones, inscripciones ni faltas.
+// Por mínimo privilegio, quien maneja becas (COORDINADOR) tampoco entra aquí:
+// no consulta calificaciones, inscripciones ni faltas.
 export function assertCanAccessStudent(actor, alumnoId) {
   requireActor(actor);
   if (actor.rol === Roles.ADMIN) return;
@@ -96,10 +95,10 @@ export function assertCanRegisterHours(actor, alumnoId) {
   assertCanAccessStudent(actor, alumnoId);
 }
 
-// BECARIO = coordinador de becas. Él registra las horas becarias de cualquier
+// COORDINADOR (antes era BECARIO) registra las horas becarias de cualquier
 // estudiante (por eso aquí NO comparo actor.id con alumnoId). ADMIN también.
 // El estudiante no puede registrarse sus propias horas becarias.
-// En Neo4j el permiso gql:registrarHorasBecarias es de BECARIO; esto es la segunda capa.
+// En Neo4j el permiso gql:registrarHorasBecarias es de COORDINADOR; esto es la segunda capa.
 export function assertCanRegisterScholarshipHours(actor) {
   requireActor(actor);
   if (![Roles.ADMIN, Roles.COORDINADOR].includes(actor.rol)) {

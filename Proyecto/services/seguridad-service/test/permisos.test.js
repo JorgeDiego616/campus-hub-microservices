@@ -21,7 +21,7 @@ test('un coordinador que no tiene el campo empieza sin permisos', () => {
 });
 
 test('los permisos no cuentan si no es coordinador', () => {
-  for (const rol of ['ADMIN', 'PROFESOR', 'ENTRENADOR', 'BECARIO', 'ESTUDIANTE']) {
+  for (const rol of ['ADMIN', 'PROFESOR', 'ENTRENADOR', 'ESTUDIANTE']) {
     assert.deepEqual(permisosDe({ rol, permisos: ['DEPORTES', 'ACADEMICO'] }), []);
   }
 });
@@ -98,7 +98,7 @@ test('el ADMIN ve a los coordinadores con sus permisos', async () => {
 });
 
 test('solo el ADMIN ve a los coordinadores y les cambia permisos', async () => {
-  for (const rol of ['COORDINADOR', 'PROFESOR', 'ENTRENADOR', 'BECARIO', 'ESTUDIANTE']) {
+  for (const rol of ['COORDINADOR', 'PROFESOR', 'ENTRENADOR', 'ESTUDIANTE']) {
     const { casos, cambiar, guardado } = preparar();
     // El id es el de la coordinadora: ni a ella misma se los puede dar.
     const actor = { id: 'c1', rol };

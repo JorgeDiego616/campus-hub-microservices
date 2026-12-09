@@ -46,7 +46,7 @@ test('los demás roles no pueden crear materias', async () => {
   const { useCases, guardadas } = preparar();
   const datos = { nombre: 'Calculus', creditos: 8 };
 
-  for (const rol of ['ENTRENADOR', 'PROFESOR', 'BECARIO', 'ESTUDIANTE']) {
+  for (const rol of ['ENTRENADOR', 'PROFESOR', 'ESTUDIANTE']) {
     await assert.rejects(() => useCases.crearMateria({ id: 'x', rol }, datos), conCodigo('FORBIDDEN'), rol);
   }
   await assert.rejects(() => useCases.crearMateria(null, datos), conCodigo('UNAUTHENTICATED'));

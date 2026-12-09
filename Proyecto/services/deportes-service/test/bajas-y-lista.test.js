@@ -102,7 +102,7 @@ test('los estudiantes y los entrenadores de otro equipo no ven la lista', async 
   const { useCases, eventos } = preparar();
   const negados = [
     ana, // aunque esté inscrita
-    { id: 'coach-2', rol: 'ENTRENADOR' }, { id: 'x', rol: 'PROFESOR' }, { id: 'x', rol: 'BECARIO' }
+    { id: 'coach-2', rol: 'ENTRENADOR' }, { id: 'x', rol: 'PROFESOR' }
   ];
 
   for (const actor of negados) {

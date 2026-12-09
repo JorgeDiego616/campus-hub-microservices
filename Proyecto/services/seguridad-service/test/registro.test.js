@@ -49,7 +49,7 @@ test('los estudiantes y los profesores solo los ven ADMIN y COORDINADOR con perm
       assert.throws(() => revisar({ id: 'c-1', rol: 'COORDINADOR', permisos }), /manage academics/);
     }
 
-    for (const rol of ['ESTUDIANTE', 'PROFESOR', 'ENTRENADOR', 'BECARIO']) {
+    for (const rol of ['ESTUDIANTE', 'PROFESOR', 'ENTRENADOR']) {
       assert.throws(() => revisar({ id: 'x', rol }), (e) => e.extensions.code === 'FORBIDDEN');
     }
     assert.throws(() => revisar(null), (e) => e.extensions.code === 'UNAUTHENTICATED');
@@ -64,7 +64,7 @@ test('la lista de entrenadores solo la ven ADMIN y COORDINADOR con permiso de de
     assert.throws(() => assertPuedeVerEntrenadores({ id: 'c-1', rol: 'COORDINADOR', permisos }), /manage sports/);
   }
 
-  for (const rol of ['ENTRENADOR', 'PROFESOR', 'BECARIO', 'ESTUDIANTE']) {
+  for (const rol of ['ENTRENADOR', 'PROFESOR', 'ESTUDIANTE']) {
     assert.throws(() => assertPuedeVerEntrenadores({ id: 'x', rol }), (e) => e.extensions.code === 'FORBIDDEN');
   }
   assert.throws(() => assertPuedeVerEntrenadores(null), (e) => e.extensions.code === 'UNAUTHENTICATED');
