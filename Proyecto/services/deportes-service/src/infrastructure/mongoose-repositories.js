@@ -255,6 +255,7 @@ function inscripcionToDto(doc) {
     id: String(doc._id),
     equipoId: doc.equipoId,
     usuarioId: doc.usuarioId,
+    posicion: doc.posicion ?? '',
     nombre: doc.nombre,
     apellido: doc.apellido,
     matricula: doc.matricula,
@@ -266,6 +267,10 @@ function inscripcionToDto(doc) {
 
 export function createInscripcionRepository() {
   return {
+    async updatePosition(equipoId, id, posicion) {
+      if (!mongoose.isValidObjectId(id)) return null;
+      return inscripcionToDto(await InscripcionModel.findOneAndUpdate({ _id: id, equipoId }, { $set: { posicion } }, { new: true, runValidators: true }));
+    },
     async findByEquipoYUsuario(equipoId, usuarioId) {
       return inscripcionToDto(await InscripcionModel.findOne({ equipoId, usuarioId }));
     },
@@ -342,6 +347,8 @@ function eventoToDto(doc) {
     },
     capacidad: doc.capacidad,
     inscritos: doc.inscritos ?? 0,
+    estado: doc.estado ?? 'ACTIVO',
+    canceladoEn: doc.canceladoEn ?? null,
     qrToken: doc.qrToken,
     puertaEntrada: doc.puertaEntrada,
     validoDesde: doc.validoDesde,
@@ -396,6 +403,7 @@ export function createEventoRepository() {
           horaFin: evento.horaFin,
           organizador: evento.organizador,
           capacidad: evento.capacidad,
+          estado: 'ACTIVO',
           inscritos: 0,
           qrToken: evento.qrToken,
           puertaEntrada: evento.puertaEntrada,
@@ -432,15 +440,25 @@ export function createEventoRepository() {
       return docs.map(eventoToDto);
     },
 
-    // Solo los datos que se ven en el ticket. La capacidad, el token y la
-    // vigencia no se tocan aquí.
-    async actualizarDatos(id, { titulo, categoria, sede }) {
+    // La edición general conserva el id, el organizador, el QR y los lugares
+    // ya ocupados. No permite reducir la capacidad bajo las inscripciones.
+    async actualizarDatos(id, cambios) {
+      const filtro = { eventoId: id };
+      if (cambios.capacidad !== undefined) filtro.inscritos = { $lte: cambios.capacidad };
       const doc = await EventoModel.findOneAndUpdate(
-        { eventoId: id },
-        { $set: { titulo, categoria, sede } },
+        filtro,
+        { $set: cambios },
         { returnDocument: 'after', runValidators: true }
       );
       return eventoToDto(doc);
+    },
+
+    async cancelar(id, cuando) {
+      return eventoToDto(await EventoModel.findOneAndUpdate(
+        { eventoId: id, estado: 'ACTIVO' },
+        { $set: { estado: 'CANCELADO', canceladoEn: cuando } },
+        { returnDocument: 'after' }
+      ));
     },
 
     // Revisa que haya lugar y lo ocupa en UNA sola operación atómica.
@@ -492,6 +510,19 @@ export function createRegistroEventoRepository() {
       if (!idValido(eventoId)) return [];
       const docs = await RegistroEventoModel.find({ eventoId }).sort({ createdAt: 1 });
       return docs.map(registroToDto);
+    },
+
+    async findByUsuario(usuarioId) {
+      const docs = await RegistroEventoModel.find({ usuarioId }).sort({ createdAt: -1 });
+      return docs.map(registroToDto);
+    },
+
+    async cancelarPropio(registroId, usuarioId) {
+      return registroToDto(await RegistroEventoModel.findOneAndUpdate(
+        { registroId, usuarioId, estado: 'ACTIVO' },
+        { $set: { estado: 'CANCELADO' } },
+        { returnDocument: 'after' }
+      ));
     },
 
     // Regresa null si la persona ya estaba registrada en ese evento (el

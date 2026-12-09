@@ -128,6 +128,12 @@ export function rbacPlugin({ consultarPermiso, onAccessDenied = () => {} }) {
           }
 
           const actor = contextValue?.authentication?.actor ?? null;
+          console.log('[gateway-rbac] mutation authorization input', {
+            fields: mutationFieldNames(operation, fragments),
+            hasActor: Boolean(actor),
+            actorProperties: actor && typeof actor === 'object' ? Object.keys(actor) : [],
+            roleType: actor?.rol === undefined ? 'absent' : typeof actor.rol
+          });
 
           for (const fieldName of mutationFieldNames(operation, fragments)) {
             const path = `${GQL_PREFIX}${fieldName}`;

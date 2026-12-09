@@ -6,7 +6,7 @@ import { DatoRepetido, ErrorDeDominio } from './errors.js';
 // Entidad de Dominio (Modelo de Negocio Puro - DDD)
 
 // Roles que se crean automáticamente al arrancar el servicio.
-export const ROLES_POR_DEFECTO = ['ESTUDIANTE', 'ENTRENADOR', 'PROFESOR', 'COORDINADOR', 'ADMIN', 'BECARIO'];
+export const ROLES_POR_DEFECTO = ['ESTUDIANTE', 'ENTRENADOR', 'PROFESOR', 'COORDINADOR', 'ADMIN'];
 
 // Mismo mínimo que pide la app Android en RegisterViewModel (password.length < 6).
 export const PASSWORD_MIN_LENGTH = 6;
@@ -104,9 +104,9 @@ export class Usuario {
 
   // Regla de negocio: la matrícula debe tener entre 6 y 10 dígitos numéricos.
   validarMatricula() {
-    const formatoValido = /^\d{6,10}$/.test(this.matricula);
+    const formatoValido = /^\d{4,6}$/.test(this.matricula);
     if (!formatoValido) {
-      throw new ErrorDeDominio('Student ID must be 6 to 10 digits.', 'student_id');
+      throw new ErrorDeDominio('Student ID must be 4 to 6 digits.', 'student_id');
     }
   }
 

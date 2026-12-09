@@ -24,9 +24,9 @@ test('el ADMIN sí ve los logs', () => {
   assert.doesNotThrow(() => assertCanViewAudit({ id: 'admin', rol: 'ADMIN' }));
 });
 
-test('la herencia es igual a la de Neo4j: ADMIN hereda a BECARIO y ESTUDIANTE', () => {
+test('la herencia activa conserva ADMIN y los roles de plataforma', () => {
   const roles = effectiveRoles({ id: 'admin', rol: 'ADMIN' });
-  assert.ok(roles.has('BECARIO'));
+  assert.ok(!roles.has('BECARIO'));
   assert.ok(roles.has('ESTUDIANTE'));
   // Y al revés no: un ESTUDIANTE no hereda nada.
   assert.deepEqual([...effectiveRoles({ id: 'a', rol: 'ESTUDIANTE' })], ['ESTUDIANTE']);

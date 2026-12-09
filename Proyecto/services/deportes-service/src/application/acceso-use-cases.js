@@ -37,6 +37,10 @@ export function createAccesoUseCases({ repositories, eventPublisher, ahora = () 
     const evento = await eventoRepository.findById(eventoId);
     if (!evento) throw new RecursoNoEncontrado('That event does not exist.');
     assertPuedeEscanear(actor, evento);
+    if (evento.estado === 'CANCELADO') {
+      await auditar('QR_RECHAZADO', actor, { severidad: 'WARNING', resultado: 'rechazado', motivo: 'EVENTO_CANCELADO', eventoId: evento.id, registroId: null });
+      throw new ConflictoDeNegocio('El evento fue cancelado.');
+    }
 
     // El del organizador se parece mucho, así que le digo cuál debe escanear.
     if (codigo === evento.qrToken) {

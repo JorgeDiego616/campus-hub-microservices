@@ -14,7 +14,7 @@ const entrenador = { id: 'coach-1', rol: 'ENTRENADOR', ip_origen: '189.2.3.4', j
 
 function crearCasosDeUso() {
   const eventos = [];
-  const equipo = { id: 'eq-1', nombre: 'Halcones', deporte: 'Fútbol', categoria: 'Varonil', practicas: [] };
+  const equipo = { id: 'eq-1', nombre: 'Halcones', deporte: 'Fútbol', categoria: 'Varonil', entrenadorId: 'coach-1', practicas: [] };
 
   const useCases = createSportsUseCases({
     repositories: {

@@ -5,7 +5,6 @@ export const Roles = Object.freeze({
   PROFESOR: 'PROFESOR',
   ENTRENADOR: 'ENTRENADOR',
   COORDINADOR: 'COORDINADOR',
-  BECARIO: 'BECARIO',
   ESTUDIANTE: 'ESTUDIANTE'
 });
 
@@ -14,11 +13,10 @@ export const Roles = Object.freeze({
 // capa por si alguien llama al subgrafo directo. Le faltaba COORDINADOR.
 // BECARIO = coordinador de becas (nivel 2), ADMIN también lo hereda.
 const ROLE_INHERITANCE = Object.freeze({
-  ADMIN: ['PROFESOR', 'ENTRENADOR', 'COORDINADOR', 'BECARIO'],
+  ADMIN: ['PROFESOR', 'ENTRENADOR', 'COORDINADOR'],
   PROFESOR: ['ESTUDIANTE'],
   ENTRENADOR: ['ESTUDIANTE'],
   COORDINADOR: ['ESTUDIANTE'],
-  BECARIO: ['ESTUDIANTE'],
   ESTUDIANTE: []
 });
 
@@ -83,6 +81,20 @@ export function assertCanManageTeams(actor) {
   assertTienePermiso(actor);
 }
 
+export function assertCanManageCompetitions(actor) {
+  assertAnyRole(actor, [Roles.ADMIN, Roles.COORDINADOR]);
+  assertTienePermiso(actor);
+}
+
+export function assertCanReadCompetitions(actor) {
+  requireActor(actor);
+}
+
+export function assertCanManageCompetitionResult(actor) {
+  assertAnyRole(actor, [Roles.ADMIN, Roles.COORDINADOR, Roles.ENTRENADOR]);
+  assertTienePermiso(actor);
+}
+
 // ¿Está a cargo de este equipo? ADMIN y COORDINADOR con permiso, de cualquiera; el
 // ENTRENADOR solo de los que le asignaron. Esto Neo4j no lo puede revisar, porque él
 // sabe el rol pero no de quién es cada equipo.
@@ -137,7 +149,6 @@ export const GESTORES_EVENTOS = Object.freeze([
   Roles.ENTRENADOR,
   Roles.PROFESOR,
   Roles.COORDINADOR,
-  Roles.BECARIO
 ]);
 
 export function puedeGestionarEventos(actor) {
@@ -179,6 +190,18 @@ export function assertPuedeVerAsistentes(actor, evento) {
   requireActor(actor);
   if (!esDuenoDelEvento(actor, evento)) {
     throw new GraphQLError('Solo quien creó el evento o un ADMIN puede ver sus asistentes.', {
+      extensions: { code: 'FORBIDDEN', http: { status: 403 } }
+    });
+  }
+}
+
+// Editar o cancelar cambia el ciclo de vida completo del evento, no solo un
+// ticket. Por eso el creador debe seguir siendo un gestor; ADMIN puede actuar
+// como respaldo operativo.
+export function assertPuedeGestionarEvento(actor, evento) {
+  assertCanManageEvents(actor);
+  if (!esDuenoDelEvento(actor, evento)) {
+    throw new GraphQLError('Solo quien creó el evento o un ADMIN puede administrarlo.', {
       extensions: { code: 'FORBIDDEN', http: { status: 403 } }
     });
   }

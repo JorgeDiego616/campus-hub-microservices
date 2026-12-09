@@ -52,6 +52,7 @@ export class Equipo {
   // Lógica y reglas de negocio del dominio:
   // Un equipo no puede tener dos prácticas que se traslapen en el mismo horario.
   validarHorarioPractica(nuevaPractica) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(nuevaPractica.fecha) || !Number.isFinite(Date.parse(`${nuevaPractica.fecha}T00:00:00Z`)) || new Date(`${nuevaPractica.fecha}T00:00:00Z`).toISOString().slice(0, 10) !== nuevaPractica.fecha || ![nuevaPractica.horaInicio, nuevaPractica.horaFin].every((time) => /^([01]\d|2[0-3]):[0-5]\d$/.test(time))) throw new ErrorDeDominio('Fecha u horario de práctica inválidos.');
     const nuevoInicio = new Date(`${nuevaPractica.fecha}T${nuevaPractica.horaInicio}`);
     const nuevoFin = new Date(`${nuevaPractica.fecha}T${nuevaPractica.horaFin}`);
 

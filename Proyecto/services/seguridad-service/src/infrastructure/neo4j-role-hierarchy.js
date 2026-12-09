@@ -5,7 +5,6 @@ const ROLES = [
   { name: 'COORDINADOR', level: 2, description: 'Coordinador de actividades' },
   // BECARIO NO es un alumno con beca: es el coordinador que administra las becas
   // de todos los estudiantes becarios. Por eso va en nivel 2, como COORDINADOR.
-  { name: 'BECARIO', level: 2, description: 'Coordinador de becas' },
   { name: 'ESTUDIANTE', level: 3, description: 'Alumno regular' }
 ];
 
@@ -14,11 +13,9 @@ const INHERITS = [
   ['ADMIN', 'ENTRENADOR'],
   ['ADMIN', 'COORDINADOR'],
   // ADMIN también hereda lo del coordinador de becas (registrar horas becarias).
-  ['ADMIN', 'BECARIO'],
   ['PROFESOR', 'ESTUDIANTE'],
   ['ENTRENADOR', 'ESTUDIANTE'],
   ['COORDINADOR', 'ESTUDIANTE'],
-  ['BECARIO', 'ESTUDIANTE']
 ];
 
 export async function seedRoleHierarchy(driver) {

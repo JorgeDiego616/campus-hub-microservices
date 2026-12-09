@@ -18,11 +18,21 @@ import {
   createInscripcionRepository,
   createRegistroEventoRepository
 } from './infrastructure/mongoose-repositories.js';
+import { createCompetitionRepository } from './infrastructure/competition-repository.js';
 import { createRabbitPublisher } from './infrastructure/rabbitmq-event-publisher.js';
 import { createSportsUseCases } from './application/sports-use-cases.js';
 import { createEventosUseCases } from './application/eventos-use-cases.js';
 import { createAccesoUseCases } from './application/acceso-use-cases.js';
 import { createInscripcionesUseCases } from './application/inscripciones-use-cases.js';
+import { createTeamActivityUseCases } from './application/team-activity-use-cases.js';
+import { createTeamActivityRepository } from './infrastructure/team-activity-repository.js';
+import { createCompetitionUseCases } from './application/competition-use-cases.js';
+import { createNewsRepository } from './infrastructure/news-repository.js';
+import { createNewsUseCases } from './application/news-use-cases.js';
+import { createShopRepository } from './infrastructure/shop-repository.js';
+import { createShopUseCases } from './application/shop-use-cases.js';
+import { createActivitiesRepository } from './infrastructure/activities-repository.js';
+import { createActivitiesUseCases } from './application/activities-use-cases.js';
 import { actorFromGatewayRequest } from './infrastructure/gateway-identity.js';
 import { createSeguridadClient } from './infrastructure/seguridad-client.js';
 import { createAcademicoClient } from './infrastructure/academico-client.js';
@@ -84,6 +94,11 @@ async function main() {
   // Para que las reglas sepan si un coordinador tiene el permiso de deportes.
   const { conPermisos } = seguridadClient;
   const academicoClient = createAcademicoClient({ url: runtimeConfig.academicoUrl });
+  const teamActivity = createTeamActivityUseCases({ equipoRepository, inscripcionRepository, activityRepository: createTeamActivityRepository(), eventPublisher });
+  const competition = createCompetitionUseCases({ repository: createCompetitionRepository(), equipoRepository, eventPublisher });
+  const news = createNewsUseCases({ repository: createNewsRepository(), eventPublisher });
+  const shop = createShopUseCases({ repository: createShopRepository(), eventPublisher });
+  const activities = createActivitiesUseCases({ repository: createActivitiesRepository() });
 
   const useCases = createSportsUseCases({
     repositories: {
@@ -119,6 +134,20 @@ async function main() {
 
   const resolvers = {
     Query: {
+      productos: () => shop.products(), producto: (_, { id }) => shop.product(id), productosAdmin: (_, __, { actor }) => shop.adminProducts(actor), pedidos: (_, __, { actor }) => shop.orders(actor), pedido: (_, { id }, { actor }) => shop.order(actor, id),
+      noticiasPublicadas: (_, { categoria }) => news.publicNews(categoria),
+      noticiaPublicada: (_, { id }) => news.publicDetail(id),
+      noticias: (_, __, { actor }) => news.all(actor),
+      actividadesPublicadas: (_, { categoria }) => activities.publicActivities(categoria),
+      actividades: (_, __, { actor }) => activities.all(actor),
+      torneos: (_, __, { actor }) => competition.tournaments(actor),
+      torneo: (_, { id }, { actor }) => competition.tournament(actor, id),
+      participantesDeTorneo: (_, { torneoId }, { actor }) => competition.participants(actor, torneoId),
+      partidosDeTorneo: (_, { torneoId }, { actor }) => competition.matches(actor, torneoId),
+      resultadosDeTorneo: (_, { torneoId, equipoId }, { actor }) => competition.results(actor, torneoId, equipoId),
+      misEquiposDeportivos: (_, __, { actor }) => teamActivity.misEquipos(actor),
+      misFavoritosDeportivos: (_, __, { actor }) => teamActivity.favoritos(actor),
+      asistenciasDeEquipo: async (_, { equipoId }, { actor, authorization }) => teamActivity.asistencias(await conPermisos(actor, authorization), equipoId),
       verEquipo: async (_, { id }, { actor }) => {
         assertCanReadSports(actor);
         return useCases.verEquipo(id);
@@ -163,10 +192,34 @@ async function main() {
       registrosDeEvento: async (_, { eventoId }, { actor }) => {
         assertCanReadEvents(actor);
         return eventosUseCases.registrosDeEvento(actor, eventoId);
+      },
+
+      misRegistrosDeEventos: async (_, __, { actor }) => {
+        assertCanReadEvents(actor);
+        return eventosUseCases.misRegistros(actor);
       }
     },
 
     Mutation: {
+      guardarProducto: (_, { input }, { actor }) => shop.saveProduct(actor, input), crearPedido: (_, { input }, { actor }) => shop.createOrder(actor, input), cambiarEstadoPedido: (_, { id, estado }, { actor }) => shop.state(actor, id, estado),
+      crearNoticia: (_, { input }, { actor }) => news.create(actor, input),
+      actualizarNoticia: (_, { input }, { actor }) => news.update(actor, input),
+      cambiarEstadoNoticia: (_, { id, estado }, { actor }) => news.state(actor, id, estado),
+      archivarNoticia: (_, { id }, { actor }) => news.archive(actor, id),
+      crearActividad: (_, { input }, { actor }) => activities.create(actor, input),
+      actualizarActividad: (_, { input }, { actor }) => activities.update(actor, input),
+      cambiarEstadoActividad: (_, { id, estado }, { actor }) => activities.state(actor, id, estado),
+      crearTorneo: async (_, { input }, { actor, authorization }) => competition.createTournament(await conPermisos(actor, authorization), input),
+      actualizarTorneo: async (_, { input }, { actor, authorization }) => competition.updateTournament(await conPermisos(actor, authorization), input),
+      cambiarEstadoTorneo: async (_, { torneoId, estado }, { actor, authorization }) => competition.setTournamentState(await conPermisos(actor, authorization), torneoId, estado),
+      registrarParticipanteTorneo: async (_, { torneoId, equipoId }, { actor, authorization }) => competition.addParticipant(await conPermisos(actor, authorization), torneoId, equipoId),
+      retirarParticipanteTorneo: async (_, { torneoId, equipoId }, { actor, authorization }) => competition.removeParticipant(await conPermisos(actor, authorization), torneoId, equipoId),
+      crearPartido: async (_, { input }, { actor, authorization }) => competition.createMatch(await conPermisos(actor, authorization), input),
+      actualizarPartido: async (_, { input }, { actor, authorization }) => competition.updateMatch(await conPermisos(actor, authorization), input),
+      registrarResultado: async (_, { input }, { actor, authorization }) => competition.recordResult(await conPermisos(actor, authorization), input),
+      actualizarFichaJugador: async (_, input, { actor, authorization }) => teamActivity.ficha(await conPermisos(actor, authorization), input),
+      cambiarFavoritoDeportivo: (_, { equipoId, activo }, { actor }) => teamActivity.favorito(actor, equipoId, activo),
+      registrarAsistenciaPractica: async (_, { input }, { actor, authorization }) => teamActivity.asistencia(await conPermisos(actor, authorization), input),
       registrarEquipo: async (_, { nombre, deporte, categoria, entrenador, fotoUrl }, { actor, authorization }) => {
         assertCanManageTeams(await conPermisos(actor, authorization));
         // Le paso el actor para que el evento de auditoría diga quién fue y su IP.
@@ -234,9 +287,24 @@ async function main() {
         return eventosUseCases.crearEvento(actor, input);
       },
 
+      actualizarEvento: async (_, { input }, { actor }) => {
+        assertCanReadEvents(actor);
+        return eventosUseCases.actualizarEvento(actor, input);
+      },
+
+      cancelarEvento: async (_, { eventoId }, { actor }) => {
+        assertCanReadEvents(actor);
+        return eventosUseCases.cancelarEvento(actor, eventoId);
+      },
+
       registrarAsistente: async (_, { input }, { actor }) => {
         assertCanReadEvents(actor);
         return eventosUseCases.registrarAsistente(actor, input);
+      },
+
+      cancelarMiRegistroEvento: async (_, { registroId }, { actor }) => {
+        assertCanReadEvents(actor);
+        return eventosUseCases.cancelarMiRegistro(actor, registroId);
       },
 
       crearQR: async (_, { input }, { actor }) => {
@@ -273,7 +341,15 @@ async function main() {
     InscripcionEquipo: {
       inscritoEn: ({ inscritoEn }) => inscritoEn.toISOString(),
       equipo: ({ equipoId }) => useCases.verEquipo(equipoId)
-    }
+    },
+    Torneo: {
+      iniciaEn: ({ iniciaEn }) => new Date(iniciaEn).toISOString(),
+      terminaEn: ({ terminaEn }) => new Date(terminaEn).toISOString()
+    },
+    Partido: { iniciaEn: ({ iniciaEn }) => new Date(iniciaEn).toISOString() },
+    Noticia: { fechaPublicacion: ({ fechaPublicacion }) => fechaPublicacion ? new Date(fechaPublicacion).toISOString() : null },
+    Pedido: { creadoEn: ({ createdAt }) => new Date(createdAt).toISOString() },
+    HistorialPedido: { cambiadoEn: ({ cambiadoEn }) => new Date(cambiadoEn).toISOString() }
   };
 
   // ------------------------------------------------
@@ -296,6 +372,9 @@ async function main() {
       port
     },
     context: async ({ req }) => ({
+      // Instrumentación temporal segura: nunca imprime tokens ni valores de identidad.
+      // eslint-disable-next-line no-console
+      // instrumentacion temporal omitida durante la construccion del contexto
       actor: actorFromGatewayRequest(req, runtimeConfig.jwtSecret),
       // El token tal cual, para preguntarle a seguridad en nombre del usuario.
       authorization: req.headers.authorization

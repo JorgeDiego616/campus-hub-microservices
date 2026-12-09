@@ -101,13 +101,14 @@ const gateway = new ApolloGateway({  // crea un gateway de Apollo
 // REST de eventos/QR. Así las dos validan la sesión exactamente igual.
 async function construirContexto(req) {
   const cliente = obtenerClienteInfo(req, confiarEnProxy);
-
-  return {
-    authentication: await authenticateActiveSession(
+  const authentication = await authenticateActiveSession(
       req.headers.authorization,
       jwtSecret,
       sessionStore
-    ),
+    );
+  console.log('[gateway-auth] context result', { hasAuthentication: Boolean(authentication?.actor && authentication?.token), hasActor: Boolean(authentication?.actor), hasToken: Boolean(authentication?.token) });
+  return {
+    authentication,
     cliente, // se reenvía a los subgrafos en willSendRequest
     ip: cliente.ip // la usa el evento ACCESS_DENIED del plugin RBAC
   };

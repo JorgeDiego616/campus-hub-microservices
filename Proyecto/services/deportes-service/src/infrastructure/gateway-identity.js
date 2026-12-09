@@ -16,12 +16,14 @@ function bearerToken(authorization) {
  */
 export function actorFromGatewayRequest(request, jwtSecret) {
   const headers = request.headers ?? {};
-  const userId = headers['x-user-id'];
-  const userRole = headers['x-user-role'];
-  const token = bearerToken(headers.authorization);
+  const readHeader = (name) => typeof headers.get === 'function' ? headers.get(name) : headers[name];
+  console.log('[deportes-auth] actorFromGatewayRequest', { requestType: typeof request, headersType: headers?.constructor?.name, headersExists: Boolean(request.headers), hasGet: typeof headers.get === 'function', hasUserId: Boolean(readHeader('x-user-id')), hasUserRole: Boolean(readHeader('x-user-role')), hasAuthorization: Boolean(readHeader('authorization')) });
+  const userId = readHeader('x-user-id');
+  const userRole = readHeader('x-user-role');
+  const token = bearerToken(readHeader('authorization'));
   // La IP real del cliente la manda el Gateway en x-forwarded-for
   // (gateway/src/client-info.js). Igual que en académico.
-  const ipOrigen = headers['x-forwarded-for'] || request.socket?.remoteAddress || 'UNKNOWN';
+  const ipOrigen = readHeader('x-forwarded-for') || request.socket?.remoteAddress || 'UNKNOWN';
 
   if (
     typeof userId !== 'string' ||

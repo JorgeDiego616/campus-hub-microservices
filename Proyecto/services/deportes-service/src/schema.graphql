@@ -1,4 +1,22 @@
 extend type Query {
+  productos: [Producto!]!
+  producto(id: ID!): Producto
+  productosAdmin: [Producto!]!
+  pedidos: [Pedido!]!
+  pedido(id: ID!): Pedido
+  noticiasPublicadas(categoria: String): [Noticia!]!
+  noticiaPublicada(id: ID!): Noticia
+  noticias: [Noticia!]!
+  actividadesPublicadas(categoria: String): [Actividad!]!
+  actividades: [Actividad!]!
+  torneos: [Torneo!]!
+  torneo(id: ID!): Torneo
+  participantesDeTorneo(torneoId: ID!): [ParticipanteTorneo!]!
+  partidosDeTorneo(torneoId: ID!): [Partido!]!
+  resultadosDeTorneo(torneoId: ID!, equipoId: ID): [Partido!]!
+  misEquiposDeportivos: [Equipo!]!
+  misFavoritosDeportivos: [FavoritoDeportivo!]!
+  asistenciasDeEquipo(equipoId: ID!): [AsistenciaPractica!]!
   verEquipo(id: ID!): Equipo
   allEquipos: [Equipo!]!
   # ADMIN y COORDINADOR con permiso de deportes en cualquier equipo; ENTRENADOR solo en los suyos.
@@ -6,6 +24,27 @@ extend type Query {
 }
 
 extend type Mutation {
+  guardarProducto(input: ProductoInput!): Producto!
+  crearPedido(input: CrearPedidoInput!): Pedido!
+  cambiarEstadoPedido(id: ID!, estado: EstadoPedido!): Pedido!
+  crearNoticia(input: NoticiaInput!): Noticia!
+  actualizarNoticia(input: ActualizarNoticiaInput!): Noticia!
+  cambiarEstadoNoticia(id: ID!, estado: EstadoNoticia!): Noticia!
+  archivarNoticia(id: ID!): Noticia!
+  crearActividad(input: ActividadInput!): Actividad!
+  actualizarActividad(input: ActualizarActividadInput!): Actividad!
+  cambiarEstadoActividad(id: ID!, estado: EstadoActividad!): Actividad!
+  crearTorneo(input: CrearTorneoInput!): Torneo!
+  actualizarTorneo(input: ActualizarTorneoInput!): Torneo!
+  cambiarEstadoTorneo(torneoId: ID!, estado: EstadoTorneo!): Torneo!
+  registrarParticipanteTorneo(torneoId: ID!, equipoId: ID!): ParticipanteTorneo!
+  retirarParticipanteTorneo(torneoId: ID!, equipoId: ID!): ParticipanteTorneo!
+  crearPartido(input: CrearPartidoInput!): Partido!
+  actualizarPartido(input: ActualizarPartidoInput!): Partido!
+  registrarResultado(input: ResultadoPartidoInput!): Partido!
+  cambiarFavoritoDeportivo(equipoId: ID!, activo: Boolean!): [FavoritoDeportivo!]!
+  registrarAsistenciaPractica(input: AsistenciaPracticaInput!): AsistenciaPractica!
+  actualizarFichaJugador(equipoId: ID!, inscripcionId: ID!, posicion: String!): InscripcionEquipo!
   # entrenador y fotoUrl son opcionales para no romper a quien ya la usaba.
   registrarEquipo(
     nombre: String!
@@ -45,6 +84,38 @@ extend type Mutation {
   darseDeBajaDeEquipo(equipoId: ID!): Equipo!
 }
 
+enum EstadoPedido { CREADO EN_PREPARACION LISTO ENTREGADO CANCELADO }
+type VarianteProducto { nombre: String!, precioCentavos: Int!, inventario: Int!, disponible: Boolean! }
+type Producto { id: ID!, nombre: String!, descripcion: String!, categoria: String!, imagen: String!, activo: Boolean!, variantes: [VarianteProducto!]! }
+type PedidoItem { productoId: ID!, productoNombre: String!, variante: String!, cantidad: Int!, precioUnitarioCentavos: Int!, subtotalCentavos: Int! }
+type HistorialPedido { estado: EstadoPedido!, cambiadoPor: ID!, cambiadoEn: String! }
+type Pedido { id: ID!, alumnoId: ID!, estado: EstadoPedido!, items: [PedidoItem!]!, totalCentavos: Int!, historial: [HistorialPedido!]!, creadoEn: String! }
+input VarianteProductoInput { nombre: String!, precioCentavos: Int!, inventario: Int!, disponible: Boolean }
+input ProductoInput { id: ID!, nombre: String!, descripcion: String, categoria: String!, imagen: String, activo: Boolean, variantes: [VarianteProductoInput!]! }
+input PedidoItemInput { productoId: ID!, variante: String!, cantidad: Int! }
+input CrearPedidoInput { id: ID!, items: [PedidoItemInput!]! }
+
+enum EstadoNoticia { BORRADOR PUBLICADA ARCHIVADA }
+type Noticia { id: ID!, titulo: String!, resumen: String!, contenido: String!, categoria: String!, imagen: String!, estado: EstadoNoticia!, destacada: Boolean!, autorId: ID!, fechaNoticia: String!, fechaPublicacion: String }
+input NoticiaInput { id: ID!, titulo: String!, resumen: String!, contenido: String!, categoria: String!, imagen: String, fechaNoticia: String!, destacada: Boolean }
+input ActualizarNoticiaInput { id: ID!, titulo: String!, resumen: String!, contenido: String!, categoria: String!, imagen: String, fechaNoticia: String!, destacada: Boolean }
+
+enum EstadoActividad { BORRADOR PUBLICADA ARCHIVADA }
+type Actividad { id: ID!, titulo: String!, descripcion: String!, categoria: String!, fechaInicio: String!, fechaFin: String!, estado: EstadoActividad!, otorgaHorasBecarias: Boolean!, horasBecarias: Float! }
+input ActividadInput { id: ID!, titulo: String!, descripcion: String!, categoria: String!, fechaInicio: String!, fechaFin: String!, otorgaHorasBecarias: Boolean!, horasBecarias: Float }
+input ActualizarActividadInput { id: ID!, titulo: String!, descripcion: String!, categoria: String!, fechaInicio: String!, fechaFin: String!, otorgaHorasBecarias: Boolean!, horasBecarias: Float }
+
+enum EstadoTorneo { BORRADOR ACTIVO FINALIZADO CANCELADO }
+enum EstadoPartido { PROGRAMADO EN_CURSO FINALIZADO CANCELADO }
+type Torneo { id: ID!, torneoId: ID!, nombre: String!, deporte: String!, categoria: String!, descripcion: String!, estado: EstadoTorneo!, iniciaEn: String!, terminaEn: String!, sede: String!, creadoPor: ID!, participantes: [ParticipanteTorneo!], partidos: [Partido!]! }
+type ParticipanteTorneo { id: ID!, torneoId: ID!, equipoId: ID!, registradoPor: ID! }
+type Partido { id: ID!, partidoId: ID!, torneoId: ID!, equipoLocalId: ID!, equipoVisitanteId: ID!, iniciaEn: String!, sede: String!, estado: EstadoPartido!, marcadorLocal: Int, marcadorVisitante: Int, resultadoRegistradoPor: ID }
+input CrearTorneoInput { id: ID!, nombre: String!, deporte: String!, categoria: String!, descripcion: String, estado: EstadoTorneo, iniciaEn: String!, terminaEn: String!, sede: String }
+input ActualizarTorneoInput { id: ID!, nombre: String!, deporte: String!, categoria: String!, descripcion: String, estado: EstadoTorneo!, iniciaEn: String!, terminaEn: String!, sede: String }
+input CrearPartidoInput { id: ID!, torneoId: ID!, equipoLocalId: ID!, equipoVisitanteId: ID!, iniciaEn: String!, sede: String! }
+input ActualizarPartidoInput { id: ID!, equipoLocalId: ID!, equipoVisitanteId: ID!, iniciaEn: String!, sede: String!, estado: EstadoPartido }
+input ResultadoPartidoInput { partidoId: ID!, marcadorLocal: Int!, marcadorVisitante: Int! }
+
 # No se llaman Inscripcion porque ese nombre ya lo usa academico-service (para las
 # materias) y en la federación no se puede repetir.
 input InscripcionEquipoInput {
@@ -55,7 +126,13 @@ input InscripcionEquipoInput {
   semestre: Int!
 }
 
+type FavoritoDeportivo { id: ID!, equipoId: ID! }
+type AsistenciaPractica { id: ID!, equipoId: ID!, practicaId: ID!, inscripcionId: ID!, fecha: String!, estado: String! }
+input AsistenciaPracticaInput { equipoId: ID!, practicaId: ID!, inscripcionId: ID!, estado: String! }
+
 type InscripcionEquipo {
+  usuarioId: ID!
+  posicion: String
   id: ID!
   nombre: String!
   apellido: String!
@@ -169,10 +246,13 @@ type Evento {
   organizador: Organizador!
   capacidad: Int!
   lugaresDisponibles: Int!
+  estado: EstadoEvento!
   # Solo lo ve quien creó el evento o un ADMIN; para los demás es null.
   qrToken: String
   creadoEn: String!
 }
+
+enum EstadoEvento { ACTIVO CANCELADO }
 
 type CapacidadEvento {
   capacidad: Int!
@@ -254,6 +334,17 @@ input CrearEventoInput {
   capacidad: Int
 }
 
+input ActualizarEventoInput {
+  id: ID!
+  titulo: String!
+  categoria: String!
+  sede: String!
+  fecha: String!
+  horaInicio: String!
+  horaFin: String!
+  capacidad: Int!
+}
+
 input RegistrarAsistenteInput {
   eventoId: ID!
   nombre: String!
@@ -293,11 +384,15 @@ extend type Query {
   evento(id: ID!): Evento
   capacidadDeEvento(eventoId: ID!): CapacidadEvento!
   registrosDeEvento(eventoId: ID!): [RegistroEvento!]!
+  misRegistrosDeEventos: [RegistroEvento!]!
 }
 
 extend type Mutation {
   crearEvento(input: CrearEventoInput!): Evento!
+  actualizarEvento(input: ActualizarEventoInput!): Evento!
+  cancelarEvento(eventoId: ID!): Evento!
   registrarAsistente(input: RegistrarAsistenteInput!): RegistroEvento!
+  cancelarMiRegistroEvento(registroId: ID!): RegistroEvento!
   crearQR(input: CrearQRInput!): TicketQR!
   # Escanear un QR en la entrada. Solo quien creó el evento o un ADMIN.
   registrarAcceso(eventoId: ID!, token: String!): AccesoEvento!

@@ -201,8 +201,8 @@ test('las fechas se manejan en hora de CDMX (para que la app no vea el día sigu
   assert.equal(inicioDelEvento({ fecha: '2026-12-01', horaInicio: '18:00' }), '2026-12-01T18:00:00-06:00');
 });
 
-test('crear eventos es de ENTRENADOR, PROFESOR, COORDINADOR, BECARIO y ADMIN', () => {
-  for (const rol of ['ENTRENADOR', 'PROFESOR', 'COORDINADOR', 'BECARIO', 'ADMIN']) {
+test('crear eventos es de ENTRENADOR, PROFESOR, COORDINADOR y ADMIN', () => {
+  for (const rol of ['ENTRENADOR', 'PROFESOR', 'COORDINADOR', 'ADMIN']) {
     assert.doesNotThrow(() => assertCanManageEvents({ id: 'x', rol }));
   }
   assert.throws(() => assertCanManageEvents(estudiante), (e) => e.extensions.code === 'FORBIDDEN');

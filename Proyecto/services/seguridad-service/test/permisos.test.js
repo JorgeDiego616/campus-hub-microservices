@@ -1,12 +1,12 @@
-// Qué hace este archivo: prueba los permisos de los coordinadores sin prender las bases.
+// QuÃ© hace este archivo: prueba los permisos de los coordinadores sin prender las bases.
 //
-// Por qué lo creé: si esto falla, alguien podría manejar deportes o académico sin permiso.
+// Por quÃ© lo creÃ©: si esto falla, alguien podrÃ­a manejar deportes o acadÃ©mico sin permiso.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { CoordinadoresUseCases } from '../src/application/coordinadores-use-cases.js';
 import { loQueManeja, permisosDe } from '../src/domain/permisos.js';
-import { GRAPHQL_ACCESS, PERMISSION_ACCESS } from '../src/infrastructure/neo4j-routes.js';
+import { GRAPHQL_ACCESS, GRAPHQL_OPERATIONS, PERMISSION_ACCESS } from '../src/infrastructure/neo4j-routes.js';
 import { UsuarioModel } from '../src/infrastructure/mongoose-models.js';
 import { upsertUserGraph } from '../src/infrastructure/neo4j-users.js';
 
@@ -26,7 +26,7 @@ test('los permisos no cuentan si no es coordinador', () => {
   }
 });
 
-test('el ADMIN maneja todo, el coordinador lo que le dieron y los demás nada', () => {
+test('el ADMIN maneja todo, el coordinador lo que le dieron y los demÃ¡s nada', () => {
   assert.deepEqual(loQueManeja({ rol: 'ADMIN' }), ['DEPORTES', 'ACADEMICO']);
   assert.deepEqual(loQueManeja({ rol: 'COORDINADOR', permisos: ['DEPORTES'] }), ['DEPORTES']);
   assert.deepEqual(loQueManeja({ rol: 'PROFESOR', permisos: ['DEPORTES'] }), []);
@@ -81,7 +81,7 @@ function preparar({ neo4jCaido = false } = {}) {
     }
   };
   const copiarANeo4j = async (usuario) => {
-    if (neo4jCaido) throw new Error('caído');
+    if (neo4jCaido) throw new Error('caÃ­do');
     neo4j.push(usuario.permisos);
   };
 
@@ -120,7 +120,7 @@ test('los permisos nuevos reemplazan a los anteriores, sin repetirse', async () 
   assert.deepEqual(eventos, [{ usuarioAfectado: 'c1', anteriores: ['DEPORTES'], nuevos: ['ACADEMICO'] }]);
 });
 
-test('con una lista vacía se queda sin permisos', async () => {
+test('con una lista vacÃ­a se queda sin permisos', async () => {
   const { cambiar, guardado } = preparar();
   assert.deepEqual((await cambiar([])).permisos, []);
   assert.deepEqual(guardado.permisos, []);
@@ -151,11 +151,16 @@ test('dos cambios a la vez dejan lo mismo en MongoDB y en Neo4j', async () => {
   assert.deepEqual(neo4j.at(-1), guardado.permisos);
 });
 
-// ---------------- Qué da cada permiso ----------------
+// ---------------- QuÃ© da cada permiso ----------------
 
-test('el rol COORDINADOR solo da crear eventos y escanear sus QR; lo demás necesita permiso', () => {
+test('el rol COORDINADOR solo da crear eventos y escanear sus QR; lo demÃ¡s necesita permiso', () => {
   const delRol = GRAPHQL_ACCESS.filter(({ role }) => role === 'COORDINADOR').map(({ path }) => path);
-  assert.deepEqual(delRol, ['gql:crearEvento', 'gql:registrarAcceso']);
+  assert.deepEqual(delRol, [
+    'gql:crearActividad', 'gql:actualizarActividad', 'gql:cambiarEstadoActividad', 'gql:registrarHorasBecarias', 'gql:asignarBeneficiarioBeca', 'gql:crearEvento', 'gql:actualizarEvento', 'gql:cancelarEvento', 'gql:registrarAcceso',
+    'gql:crearTorneo', 'gql:actualizarTorneo', 'gql:cambiarEstadoTorneo',
+    'gql:registrarParticipanteTorneo', 'gql:retirarParticipanteTorneo',
+    'gql:crearPartido', 'gql:actualizarPartido', 'gql:registrarResultado'
+  ]);
 });
 
 test('un permiso no da lo del otro ni deja cambiar roles o permisos', () => {
@@ -165,4 +170,10 @@ test('un permiso no da lo del otro ni deja cambiar roles o permisos', () => {
   for (const path of ['gql:cambiarPermisosCoordinador', 'gql:cambiarRolUsuario', 'gql:crearRol']) {
     assert.ok(![...DEPORTES, ...ACADEMICO].includes(path));
   }
+});
+
+test('crearPedido solo estÃ¡ autorizado para ESTUDIANTE', () => {
+  assert.ok(GRAPHQL_OPERATIONS.some(({ path }) => path === 'gql:crearPedido'));
+  assert.ok(GRAPHQL_ACCESS.some(({ role, path }) => role === 'ESTUDIANTE' && path === 'gql:crearPedido'));
+  assert.ok(!GRAPHQL_ACCESS.some(({ role, path }) => role !== 'ESTUDIANTE' && path === 'gql:crearPedido'));
 });

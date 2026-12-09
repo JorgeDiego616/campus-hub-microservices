@@ -292,6 +292,24 @@ const resolvers = {
       return doc ? aEstudiante(doc) : null;
     },
 
+    // Académico decide qué inscripciones puede consultar este actor; nunca se
+    // aceptan IDs de alumnos suministrados por el cliente.
+    alumnosDeAsignacion: async (_, { asignacionMateriaId }, context) => {
+      requireActor(context.currentUser);
+      if (!['ADMIN', 'PROFESOR'].includes(context.currentUser.rol)) throw prohibido('Only an assigned professor or ADMIN can view students.');
+      const response = await fetch(process.env.ACADEMICO_URL || 'http://localhost:4004/', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: context.authorization, 'x-user-id': context.currentUser.id, 'x-user-role': context.currentUser.rol },
+        body: JSON.stringify({ query: 'query Grupo($id: ID!) { inscripcionesDeAsignacion(asignacionMateriaId: $id) { alumnoId } }', variables: { id: asignacionMateriaId } }),
+        signal: AbortSignal.timeout(5000)
+      });
+      const result = await response.json();
+      if (!response.ok || result.errors?.length || !Array.isArray(result.data?.inscripcionesDeAsignacion)) throw prohibido('Could not verify access to this group.');
+      const ids = result.data.inscripcionesDeAsignacion.map(({ alumnoId }) => alumnoId).filter((id) => mongoose.isValidObjectId(id));
+      const docs = await UsuarioModel.find({ _id: { $in: ids }, rol: 'ESTUDIANTE' });
+      return docs.map(aEstudiante);
+    },
+
     // Para la lista de la app. collation ordena bien los acentos ("Álvaro" con la A).
     estudiantes: async (_, __, context) => {
       assertPuedeVerEstudiantes(await coordinadores.conPermisos(context.currentUser));
@@ -1056,6 +1074,7 @@ async function main() {
                 id: decoded.id,
                 rol: decoded.rol
               },
+              authorization: authHeader,
               jti: decoded.jti,
               ip,
               userAgent

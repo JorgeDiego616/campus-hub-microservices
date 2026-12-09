@@ -50,6 +50,7 @@ export const EquipoModel = mongoose.model('Equipo', EquipoSchema);
 // Va en su propia colección y no dentro del equipo (como las prácticas) porque
 // tiene datos personales: así no se leen cada vez que alguien abre los equipos.
 const InscripcionSchema = new mongoose.Schema({
+  posicion: { type: String, default: '', maxlength: 80 },
   equipoId: { type: String, required: true },
   usuarioId: { type: String, required: true }, // id del usuario (seguridad)
   nombre: { type: String, required: true },
@@ -103,6 +104,8 @@ const EventoSchema = new mongoose.Schema({
   horaFin: { type: String, required: true },
   organizador: { type: PersonaSchema, required: true },
   capacidad: { type: Number, required: true, min: 1 },
+  estado: { type: String, enum: ['ACTIVO', 'CANCELADO'], default: 'ACTIVO' },
+  canceladoEn: { type: Date, default: null },
   // Contador de lugares ocupados. Lo subo con $inc en la misma operación que
   // revisa la capacidad, así dos registros al mismo tiempo no pueden pasarse
   // del cupo (ver reservarLugar en mongoose-repositories.js).
@@ -149,6 +152,74 @@ const RegistroEventoSchema = new mongoose.Schema({
 // llegan dos peticiones iguales al mismo tiempo, Mongo rechaza la segunda
 // (error 11000) aunque las dos hayan pasado la revisión de "ya existe".
 RegistroEventoSchema.index({ eventoId: 1, clavePortador: 1 }, { unique: true });
+RegistroEventoSchema.index({ usuarioId: 1, createdAt: -1 });
 
 export const EventoModel = mongoose.model('Evento', EventoSchema);
 export const RegistroEventoModel = mongoose.model('RegistroEvento', RegistroEventoSchema);
+
+const TorneoSchema = new mongoose.Schema({
+  torneoId: { type: String, required: true, unique: true },
+  nombre: { type: String, required: true, maxlength: 160 },
+  deporte: { type: String, required: true, maxlength: 80 },
+  categoria: { type: String, required: true, maxlength: 80 },
+  descripcion: { type: String, default: '', maxlength: 1000 },
+  estado: { type: String, enum: ['BORRADOR', 'ACTIVO', 'FINALIZADO', 'CANCELADO'], default: 'BORRADOR' },
+  iniciaEn: { type: Date, required: true },
+  terminaEn: { type: Date, required: true },
+  sede: { type: String, default: '', maxlength: 160 },
+  creadoPor: { type: String, required: true }
+}, { timestamps: true });
+
+const ParticipanteTorneoSchema = new mongoose.Schema({
+  torneoId: { type: String, required: true }, equipoId: { type: String, required: true },
+  registradoPor: { type: String, required: true }
+}, { timestamps: true });
+ParticipanteTorneoSchema.index({ torneoId: 1, equipoId: 1 }, { unique: true });
+
+const PartidoSchema = new mongoose.Schema({
+  partidoId: { type: String, required: true, unique: true }, torneoId: { type: String, required: true },
+  equipoLocalId: { type: String, required: true }, equipoVisitanteId: { type: String, required: true },
+  iniciaEn: { type: Date, required: true }, sede: { type: String, required: true, maxlength: 160 },
+  estado: { type: String, enum: ['PROGRAMADO', 'EN_CURSO', 'FINALIZADO', 'CANCELADO'], default: 'PROGRAMADO' },
+  marcadorLocal: { type: Number, default: null, min: 0 }, marcadorVisitante: { type: Number, default: null, min: 0 },
+  resultadoRegistradoPor: { type: String, default: null }
+}, { timestamps: true });
+PartidoSchema.index({ torneoId: 1, iniciaEn: 1 });
+PartidoSchema.index({ equipoLocalId: 1, iniciaEn: 1 });
+PartidoSchema.index({ equipoVisitanteId: 1, iniciaEn: 1 });
+
+export const TorneoModel = mongoose.model('Torneo', TorneoSchema);
+export const ParticipanteTorneoModel = mongoose.model('ParticipanteTorneo', ParticipanteTorneoSchema);
+export const PartidoModel = mongoose.model('Partido', PartidoSchema);
+
+const NoticiaSchema = new mongoose.Schema({
+  noticiaId: { type: String, required: true, unique: true }, titulo: { type: String, required: true, maxlength: 180 },
+  resumen: { type: String, required: true, maxlength: 400 }, contenido: { type: String, required: true, maxlength: 20000 },
+  categoria: { type: String, required: true, maxlength: 80 }, imagen: { type: String, default: '', maxlength: 300 },
+  estado: { type: String, enum: ['BORRADOR', 'PUBLICADA', 'ARCHIVADA'], default: 'BORRADOR' }, destacada: { type: Boolean, default: false },
+  autorId: { type: String, required: true }, fechaNoticia: { type: String, required: true }, fechaPublicacion: { type: Date, default: null }
+}, { timestamps: true });
+NoticiaSchema.index({ estado: 1, categoria: 1, fechaPublicacion: -1 });
+export const NoticiaModel = mongoose.model('Noticia', NoticiaSchema);
+
+const VarianteProductoSchema = new mongoose.Schema({ nombre: { type: String, required: true }, precioCentavos: { type: Number, required: true, min: 0 }, inventario: { type: Number, required: true, min: 0 }, disponible: { type: Boolean, default: true } }, { _id: false });
+const ProductoSchema = new mongoose.Schema({ productoId: { type: String, required: true, unique: true }, nombre: { type: String, required: true, maxlength: 160 }, descripcion: { type: String, default: '', maxlength: 2000 }, categoria: { type: String, required: true, maxlength: 80 }, imagen: { type: String, default: '' }, activo: { type: Boolean, default: true }, variantes: { type: [VarianteProductoSchema], required: true } }, { timestamps: true });
+const PedidoSchema = new mongoose.Schema({ pedidoId: { type: String, required: true, unique: true }, alumnoId: { type: String, required: true }, estado: { type: String, enum: ['CREADO', 'EN_PREPARACION', 'LISTO', 'ENTREGADO', 'CANCELADO'], default: 'CREADO' }, items: [{ productoId: String, productoNombre: String, variante: String, cantidad: Number, precioUnitarioCentavos: Number, subtotalCentavos: Number }], totalCentavos: { type: Number, required: true, min: 0 }, historial: [{ estado: String, cambiadoPor: String, cambiadoEn: Date }] }, { timestamps: true });
+PedidoSchema.index({ alumnoId: 1, createdAt: -1 });
+export const ProductoModel = mongoose.model('Producto', ProductoSchema);
+export const PedidoModel = mongoose.model('Pedido', PedidoSchema);
+
+const ActividadSchema = new mongoose.Schema({
+  actividadId: { type: String, required: true, unique: true },
+  titulo: { type: String, required: true, maxlength: 180 },
+  descripcion: { type: String, required: true, maxlength: 20000 },
+  categoria: { type: String, required: true, maxlength: 80 },
+  fechaInicio: { type: String, required: true },
+  fechaFin: { type: String, required: true },
+  estado: { type: String, enum: ['BORRADOR', 'PUBLICADA', 'ARCHIVADA'], default: 'BORRADOR' },
+  otorgaHorasBecarias: { type: Boolean, required: true, default: false },
+  horasBecarias: { type: Number, min: 0, default: 0 },
+  creadoPor: { type: String, required: true }
+}, { timestamps: true });
+ActividadSchema.index({ estado: 1, categoria: 1, fechaInicio: 1 });
+export const ActividadModel = mongoose.model('Actividad', ActividadSchema);

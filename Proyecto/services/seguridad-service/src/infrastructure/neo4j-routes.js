@@ -43,7 +43,10 @@ const ACCESS = [
 // Así el Gateway puede usar la misma consulta [:INHERITS*0..] que ya tengo
 // en validarAccesoRuta para saber si un usuario puede ejecutar una mutación.
 // Las públicas (login, registro, logout) no se revisan por rol.
-const GRAPHQL_OPERATIONS = [
+export const GRAPHQL_OPERATIONS = [
+  { path: 'gql:actualizarFichaJugador', title: 'Actualizar ficha deportiva', public: false },
+  { path: 'gql:cambiarFavoritoDeportivo', title: 'Cambiar favorito deportivo', public: false },
+  { path: 'gql:registrarAsistenciaPractica', title: 'Registrar asistencia deportiva', public: false },
   { path: 'gql:login', title: 'Iniciar sesión', public: true },
   { path: 'gql:registrarUsuario', title: 'Registrar usuario', public: true },
   { path: 'gql:logout', title: 'Cerrar sesión', public: true },
@@ -65,6 +68,8 @@ const GRAPHQL_OPERATIONS = [
   { path: 'gql:activarEspacio', title: 'Activar espacio', public: false },
   { path: 'gql:desactivarEspacio', title: 'Desactivar espacio', public: false },
   { path: 'gql:crearCarrera', title: 'Crear carrera', public: false },
+  { path: 'gql:actualizarCarrera', title: 'Editar carrera', public: false },
+  { path: 'gql:actualizarMateria', title: 'Editar materia', public: false },
   { path: 'gql:asignarCarrera', title: 'Asignar carrera a un alumno', public: false },
   { path: 'gql:crearMateria', title: 'Crear materia', public: false },
   { path: 'gql:crearPlanAcademico', title: 'Crear plan académico', public: false },
@@ -78,20 +83,44 @@ const GRAPHQL_OPERATIONS = [
   { path: 'gql:actualizarPeriodo', title: 'Actualizar periodo', public: false },
   { path: 'gql:eliminarPeriodo', title: 'Eliminar periodo', public: false },
   { path: 'gql:crearAsignacionMateria', title: 'Asignar materia', public: false },
+  { path: 'gql:cambiarProfesorAsignacion', title: 'Cambiar profesor de asignación', public: false },
   { path: 'gql:crearSesionHorario', title: 'Crear sesión de horario', public: false },
   { path: 'gql:actualizarSesionHorario', title: 'Actualizar sesión de horario', public: false },
   { path: 'gql:eliminarSesionHorario', title: 'Eliminar sesión de horario', public: false },
   { path: 'gql:registrarCalificacion', title: 'Registrar calificación', public: false },
   { path: 'gql:registrarFalta', title: 'Registrar falta', public: false },
+  { path: 'gql:registrarAsistenciaClase', title: 'Registrar asistencia de clase', public: false },
   { path: 'gql:registrarExamen', title: 'Registrar examen', public: false },
   { path: 'gql:inscribirAlumno', title: 'Inscribir alumno', public: false },
   { path: 'gql:guardarPerfilAcademico', title: 'Guardar perfil académico', public: false },
   { path: 'gql:registrarHorasComplementarias', title: 'Registrar horas complementarias', public: false },
   { path: 'gql:registrarHorasBecarias', title: 'Registrar horas becarias', public: false },
+  { path: 'gql:asignarBeneficiarioBeca', title: 'Asignar beneficiario de beca', public: false },
   // Eventos y QR (deportes-service). Si no las doy de alta aquí, el Gateway
   // las bloquea con 403 porque cierra todo lo que no está en el catálogo.
   { path: 'gql:crearEvento', title: 'Crear evento', public: false },
+  { path: 'gql:actualizarEvento', title: 'Actualizar evento', public: false },
+  { path: 'gql:cancelarEvento', title: 'Cancelar evento', public: false },
   { path: 'gql:registrarAsistente', title: 'Registrar asistente a evento', public: false },
+  { path: 'gql:cancelarMiRegistroEvento', title: 'Cancelar registro propio de evento', public: false },
+  { path: 'gql:crearTorneo', title: 'Crear torneo', public: false },
+  { path: 'gql:actualizarTorneo', title: 'Actualizar torneo', public: false },
+  { path: 'gql:cambiarEstadoTorneo', title: 'Cambiar estado de torneo', public: false },
+  { path: 'gql:registrarParticipanteTorneo', title: 'Registrar participante de torneo', public: false },
+  { path: 'gql:retirarParticipanteTorneo', title: 'Retirar participante de torneo', public: false },
+  { path: 'gql:crearPartido', title: 'Crear partido', public: false },
+  { path: 'gql:actualizarPartido', title: 'Actualizar partido', public: false },
+  { path: 'gql:registrarResultado', title: 'Registrar resultado', public: false },
+  { path: 'gql:crearActividad', title: 'Crear actividad', public: false },
+  { path: 'gql:actualizarActividad', title: 'Actualizar actividad', public: false },
+  { path: 'gql:cambiarEstadoActividad', title: 'Cambiar estado de actividad', public: false },
+  { path: 'gql:crearNoticia', title: 'Crear noticia', public: false },
+  { path: 'gql:actualizarNoticia', title: 'Actualizar noticia', public: false },
+  { path: 'gql:cambiarEstadoNoticia', title: 'Cambiar estado de noticia', public: false },
+  { path: 'gql:archivarNoticia', title: 'Archivar noticia', public: false },
+  { path: 'gql:guardarProducto', title: 'Administrar productos', public: false },
+  { path: 'gql:crearPedido', title: 'Crear pedido de tienda', public: false },
+  { path: 'gql:cambiarEstadoPedido', title: 'Gestionar pedidos', public: false },
   { path: 'gql:crearQR', title: 'Generar código QR', public: false },
   { path: 'gql:registrarAcceso', title: 'Escanear QR de evento', public: false }
 ];
@@ -100,6 +129,14 @@ const GRAPHQL_OPERATIONS = [
 // Los roles de arriba lo reciben solos por la herencia, por ejemplo
 // ADMIN -> ENTRENADOR, entonces ADMIN también puede registrarPractica.
 export const GRAPHQL_ACCESS = [
+  { role: 'COORDINADOR', path: 'gql:crearActividad' },
+  { role: 'COORDINADOR', path: 'gql:actualizarActividad' },
+  { role: 'COORDINADOR', path: 'gql:cambiarEstadoActividad' },
+  { role: 'ENTRENADOR', path: 'gql:actualizarFichaJugador' },
+  { role: 'ESTUDIANTE', path: 'gql:cambiarFavoritoDeportivo' },
+  { role: 'ENTRENADOR', path: 'gql:registrarAsistenciaPractica' },
+  { role: 'ADMIN', path: 'gql:actualizarCarrera' },
+  { role: 'ADMIN', path: 'gql:actualizarMateria' },
   { role: 'ADMIN', path: 'gql:crearRol' },
   { role: 'ADMIN', path: 'gql:cambiarRolUsuario' },
   { role: 'ADMIN', path: 'gql:cambiarPermisosCoordinador' },
@@ -107,6 +144,7 @@ export const GRAPHQL_ACCESS = [
   { role: 'ADMIN', path: 'gql:activarEspacio' },
   { role: 'ADMIN', path: 'gql:desactivarEspacio' },
   { role: 'ADMIN', path: 'gql:crearAsignacionMateria' },
+  { role: 'ADMIN', path: 'gql:cambiarProfesorAsignacion' },
   { role: 'ADMIN', path: 'gql:crearSesionHorario' },
   { role: 'ADMIN', path: 'gql:actualizarSesionHorario' },
   { role: 'ADMIN', path: 'gql:eliminarSesionHorario' },
@@ -119,6 +157,7 @@ export const GRAPHQL_ACCESS = [
   { role: 'ENTRENADOR', path: 'gql:registrarPractica' },
   { role: 'PROFESOR', path: 'gql:registrarCalificacion' },
   { role: 'PROFESOR', path: 'gql:registrarFalta' },
+  { role: 'PROFESOR', path: 'gql:registrarAsistenciaClase' },
   { role: 'PROFESOR', path: 'gql:registrarExamen' },
   { role: 'ESTUDIANTE', path: 'gql:inscribirAlumno' },
   // Era de ESTUDIANTE, pero académico ya solo se lo permitía al ADMIN.
@@ -126,13 +165,22 @@ export const GRAPHQL_ACCESS = [
   { role: 'ESTUDIANTE', path: 'gql:registrarHorasComplementarias' },
   // BECARIO = coordinador de becas: él registra las horas de los estudiantes
   // becarios. El estudiante no se las registra solo. ADMIN lo hereda.
-  { role: 'BECARIO', path: 'gql:registrarHorasBecarias' },
+  { role: 'COORDINADOR', path: 'gql:registrarHorasBecarias' },
+  { role: 'COORDINADOR', path: 'gql:asignarBeneficiarioBeca' },
   // Crear eventos: los mismos 4 roles que ven la pantalla qr_screen
   // (ACCESS de arriba). ADMIN los hereda a todos.
   { role: 'ENTRENADOR', path: 'gql:crearEvento' },
   { role: 'PROFESOR', path: 'gql:crearEvento' },
   { role: 'COORDINADOR', path: 'gql:crearEvento' },
   { role: 'BECARIO', path: 'gql:crearEvento' },
+  { role: 'ENTRENADOR', path: 'gql:actualizarEvento' },
+  { role: 'PROFESOR', path: 'gql:actualizarEvento' },
+  { role: 'COORDINADOR', path: 'gql:actualizarEvento' },
+  { role: 'BECARIO', path: 'gql:actualizarEvento' },
+  { role: 'ENTRENADOR', path: 'gql:cancelarEvento' },
+  { role: 'PROFESOR', path: 'gql:cancelarEvento' },
+  { role: 'COORDINADOR', path: 'gql:cancelarEvento' },
+  { role: 'BECARIO', path: 'gql:cancelarEvento' },
   // Escanean los mismos que crean eventos. Que sea su evento lo revisa deportes-service.
   { role: 'ENTRENADOR', path: 'gql:registrarAcceso' },
   { role: 'PROFESOR', path: 'gql:registrarAcceso' },
@@ -143,6 +191,23 @@ export const GRAPHQL_ACCESS = [
   // de alta un evento nuevo desde crearQR lo revisa deportes-service,
   // porque depende de si el evento ya existe (Neo4j no lo sabe).
   { role: 'ESTUDIANTE', path: 'gql:registrarAsistente' },
+  { role: 'ESTUDIANTE', path: 'gql:cancelarMiRegistroEvento' },
+  { role: 'COORDINADOR', path: 'gql:crearTorneo' },
+  { role: 'COORDINADOR', path: 'gql:actualizarTorneo' },
+  { role: 'COORDINADOR', path: 'gql:cambiarEstadoTorneo' },
+  { role: 'COORDINADOR', path: 'gql:registrarParticipanteTorneo' },
+  { role: 'COORDINADOR', path: 'gql:retirarParticipanteTorneo' },
+  { role: 'COORDINADOR', path: 'gql:crearPartido' },
+  { role: 'COORDINADOR', path: 'gql:actualizarPartido' },
+  { role: 'COORDINADOR', path: 'gql:registrarResultado' },
+  { role: 'ENTRENADOR', path: 'gql:registrarResultado' },
+  { role: 'ADMIN', path: 'gql:crearNoticia' },
+  { role: 'ADMIN', path: 'gql:actualizarNoticia' },
+  { role: 'ADMIN', path: 'gql:cambiarEstadoNoticia' },
+  { role: 'ADMIN', path: 'gql:archivarNoticia' },
+  { role: 'ADMIN', path: 'gql:guardarProducto' },
+  { role: 'ADMIN', path: 'gql:cambiarEstadoPedido' },
+  { role: 'ESTUDIANTE', path: 'gql:crearPedido' },
   { role: 'ESTUDIANTE', path: 'gql:crearQR' }
 ];
 

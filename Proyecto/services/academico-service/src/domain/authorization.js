@@ -102,7 +102,18 @@ export function assertCanRegisterHours(actor, alumnoId) {
 // En Neo4j el permiso gql:registrarHorasBecarias es de BECARIO; esto es la segunda capa.
 export function assertCanRegisterScholarshipHours(actor) {
   requireActor(actor);
-  if (actor.rol !== Roles.ADMIN && actor.rol !== Roles.BECARIO) {
-    throw forbidden('Solo el coordinador de becas (BECARIO) o ADMIN puede registrar horas becarias.');
+  if (![Roles.ADMIN, Roles.COORDINADOR].includes(actor.rol)) {
+    throw forbidden('Solo ADMIN o COORDINADOR puede registrar horas becarias.');
   }
+}
+
+export function assertCanReadScholarshipFile(actor, alumnoId) {
+  requireActor(actor);
+  if (actor.rol === Roles.ESTUDIANTE && String(actor.id) !== String(alumnoId)) throw forbidden('Solo puedes consultar tu expediente de becas.');
+  if (![Roles.ESTUDIANTE, Roles.COORDINADOR, Roles.ADMIN].includes(actor.rol)) throw forbidden('No tienes permiso para consultar becas.');
+}
+
+export function assertCanManageScholarshipBeneficiaries(actor) {
+  requireActor(actor);
+  if (![Roles.COORDINADOR, Roles.ADMIN].includes(actor.rol)) throw forbidden('Solo COORDINADOR o ADMIN puede administrar beneficiarios.');
 }

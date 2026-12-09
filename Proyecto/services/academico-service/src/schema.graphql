@@ -23,11 +23,18 @@ type Query {
   horarios(periodoId: ID!): [SesionHorario!]!
   miHorario(periodoId: ID!): [SesionHorario!]!
   horarioAlumno(alumnoId: ID!, periodoId: ID!): [SesionHorario!]!
+  inscripcionesDeAsignacion(asignacionMateriaId: ID!): [Inscripcion!]!
+  sesionesDeAsignacion(asignacionMateriaId: ID!): [SesionClase!]!
+  asistenciasDeInscripcion(inscripcionId: ID!): [AsistenciaClase!]!
+  expedienteBeca(alumnoId: ID!): ExpedienteBeca!
+  beneficiariosBeca: [BeneficiarioBeca!]!
 }
 
 type Mutation {
   # ADMIN y COORDINADOR con permiso académico. La agrega al catálogo.
   crearCarrera(input: CarreraInput!): Carrera!
+  actualizarCarrera(id: ID!, input: CarreraInput!): Carrera!
+  actualizarMateria(id: ID!, input: MateriaInput!): Materia!
   # ADMIN y COORDINADOR con permiso académico.
   crearMateria(input: MateriaInput!): Materia!
   # Estas siete son de ADMIN y COORDINADOR con permiso académico.
@@ -50,16 +57,24 @@ type Mutation {
   asignarCarrera(alumnoId: ID!, carreraId: ID!): CarreraDeAlumno!
   guardarPerfilAcademico(input: PerfilAcademicoInput!): PerfilAcademico!
   crearAsignacionMateria(input: AsignacionMateriaInput!): AsignacionMateria!
+  cambiarProfesorAsignacion(id: ID!, profesorId: ID!): AsignacionMateria!
   inscribirAlumno(input: InscripcionInput!): Inscripcion!
   registrarCalificacion(input: CalificacionInput!): Calificacion!
   registrarFalta(input: FaltaInput!): Falta!
   registrarExamen(input: ExamenInput!): Examen!
   registrarHorasBecarias(input: HorasInput!): HorasBecarias!
+  asignarBeneficiarioBeca(input: BeneficiarioBecaInput!): BeneficiarioBeca!
   registrarHorasComplementarias(input: HorasInput!): HorasComplementarias!
   crearSesionHorario(input: SesionHorarioInput!): SesionHorario!
   actualizarSesionHorario(id: ID!, input: ActualizarSesionHorarioInput!): SesionHorario!
   eliminarSesionHorario(id: ID!): Boolean!
+  registrarAsistenciaClase(input: AsistenciaClaseInput!): AsistenciaClase!
 }
+
+type SesionClase { id: ID!, asignacionMateriaId: ID!, fecha: String! }
+type AsistenciaClase { id: ID!, sesionId: ID!, inscripcionId: ID!, estado: EstadoAsistencia!, fecha: String! }
+enum EstadoAsistencia { PRESENTE AUSENTE RETARDO JUSTIFICADA }
+input AsistenciaClaseInput { asignacionMateriaId: ID!, fecha: String!, inscripcionId: ID!, estado: EstadoAsistencia! }
 
 type Carrera { id: ID!, nombre: String! }
 type CarreraDeAlumno { alumnoId: ID!, carrera: Carrera! }
@@ -73,13 +88,17 @@ type BloqueHorario { diaSemana: Int!, horaInicio: String!, horaFin: String!, aul
 type HorarioDeCarrera { carrera: Carrera!, periodo: Periodo!, dias: [DiaDeHorario!]! }
 type DiaDeHorario { diaSemana: Int!, clases: [ClaseDeHorario!]! }
 type ClaseDeHorario { materiaDePlanId: ID!, materia: String!, profesor: String!, horaInicio: String!, horaFin: String!, aula: String }
-type PerfilAcademico { id: ID!, usuarioId: ID!, carreraId: ID!, semestre: Int!, creditosAcumulados: Float! }
+type PerfilAcademico { id: ID!, usuarioId: ID!, carreraId: ID!, semestre: Int!, creditosAcumulados: Float!, calificacionGeneral: Float }
 type AsignacionMateria { id: ID!, materiaId: ID!, profesorId: ID!, periodoId: ID!, grupo: String! }
 type Inscripcion { id: ID!, alumnoId: ID!, asignacionMateriaId: ID!, estado: String! }
 type Calificacion { id: ID!, inscripcionId: ID!, valor: Float!, fechaRegistro: String! }
 type Falta { id: ID!, inscripcionId: ID!, fecha: String!, tipo: String!, observacion: String }
 type Examen { id: ID!, asignacionMateriaId: ID!, periodoId: ID!, fecha: String!, ubicacionId: ID! }
 type HorasBecarias { id: ID!, alumnoId: ID!, periodoId: ID!, horas: Float!, concepto: String! }
+type BeneficiarioBeca { id: ID!, alumnoId: ID!, periodoId: ID!, metaHoras: Float!, estado: EstadoBeneficiarioBeca!, asignadoPor: ID! }
+type ExpedienteBeca { beneficiario: BeneficiarioBeca, horas: [HorasBecarias!]!, totalHoras: Float! }
+enum EstadoBeneficiarioBeca { ACTIVO SUSPENDIDO FINALIZADO }
+input BeneficiarioBecaInput { alumnoId: ID!, periodoId: ID!, metaHoras: Float!, estado: EstadoBeneficiarioBeca }
 type HorasComplementarias { id: ID!, alumnoId: ID!, periodoId: ID!, horas: Float!, concepto: String! }
 
 type SesionHorario {
@@ -105,7 +124,7 @@ input MateriaDePlanInput { materiaId: ID!, profesorId: ID!, carreraIds: [ID!]!, 
 # Sin materia: para cambiarla se quita y se agrega la otra.
 input ActualizarMateriaDePlanInput { profesorId: ID!, carreraIds: [ID!]!, bloques: [BloqueHorarioInput!]! }
 input BloqueHorarioInput { diaSemana: Int!, horaInicio: String!, horaFin: String!, aula: String }
-input PerfilAcademicoInput { usuarioId: ID!, carreraId: ID!, semestre: Int!, creditosAcumulados: Float }
+input PerfilAcademicoInput { usuarioId: ID!, carreraId: ID!, semestre: Int!, creditosAcumulados: Float, calificacionGeneral: Float }
 input AsignacionMateriaInput { materiaId: ID!, profesorId: ID!, periodoId: ID!, grupo: String! }
 input InscripcionInput { alumnoId: ID!, asignacionMateriaId: ID!, estado: String }
 input CalificacionInput { inscripcionId: ID!, valor: Float!, fechaRegistro: String }

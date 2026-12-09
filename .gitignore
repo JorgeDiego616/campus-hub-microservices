@@ -28,3 +28,6 @@ build/
 # Respaldo de MongoDB para pasarlo a la nube: trae emails y datos de los
 # usuarios, nunca se sube a git (se pasa a la VM con scp).
 Despliegue/respaldo/
+
+# Volcados locales de variables/configuración (nunca publicar)
+variables-entorno.txt

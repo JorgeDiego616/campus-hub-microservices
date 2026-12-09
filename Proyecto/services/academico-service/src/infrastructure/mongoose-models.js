@@ -11,7 +11,7 @@ const CarreraSchema = new Schema({ nombre: { type: String, required: true, trim:
 const MateriaSchema = new Schema({ nombre: { type: String, required: true, trim: true }, clave: { type: String, unique: true, sparse: true }, creditos: { type: Number, required: true, min: 0 } }, { timestamps: true });
 const PeriodoSchema = new Schema({ nombre: { type: String, required: true, trim: true, unique: true }, fechaInicio: { type: Date, required: true }, fechaFin: { type: Date, required: true } }, { timestamps: true });
 PeriodoSchema.path('fechaFin').validate(function validateEndDate(value) { return value >= this.fechaInicio; }, 'La fecha final debe ser posterior a la inicial.');
-const PerfilAcademicoSchema = new Schema({ usuarioId: { ...requiredReference, unique: true }, carreraId: { ...requiredReference, ref: 'Carrera' }, semestre: { type: Number, required: true, min: 1, validate: Number.isInteger }, creditosAcumulados: { type: Number, default: 0, min: 0 } }, { timestamps: true });
+const PerfilAcademicoSchema = new Schema({ usuarioId: { ...requiredReference, unique: true }, carreraId: { ...requiredReference, ref: 'Carrera' }, semestre: { type: Number, required: true, min: 1, validate: Number.isInteger }, creditosAcumulados: { type: Number, default: 0, min: 0 }, calificacionGeneral: { type: Number, default: null, min: 0, max: 10 } }, { timestamps: true });
 // planId, carreraIds y profesorNombre solo los llevan las materias que se agregan desde un
 // plan académico. Guardo el nombre del profesor porque un alumno no puede pedírselo a seguridad.
 const AsignacionMateriaSchema = new Schema({ materiaId: { ...requiredReference, ref: 'Materia' }, profesorId: requiredReference, periodoId: { ...requiredReference, ref: 'Periodo' }, grupo: { type: String, required: true, trim: true }, planId: { type: Schema.Types.ObjectId, ref: 'PlanAcademico', default: null }, profesorNombre: { type: String, default: null }, carreraIds: [{ type: Schema.Types.ObjectId, ref: 'Carrera' }] }, { timestamps: true });
@@ -29,9 +29,19 @@ const InscripcionSchema = new Schema({ alumnoId: requiredReference, asignacionMa
 InscripcionSchema.index({ alumnoId: 1, asignacionMateriaId: 1 }, { unique: true });
 const CalificacionSchema = new Schema({ inscripcionId: { ...requiredReference, ref: 'Inscripcion' }, valor: { type: Number, required: true, min: 0, max: 10 }, fechaRegistro: { type: Date, required: true, default: Date.now } }, { timestamps: true });
 const FaltaSchema = new Schema({ inscripcionId: { ...requiredReference, ref: 'Inscripcion' }, fecha: { type: Date, required: true }, tipo: { type: String, required: true, trim: true }, observacion: { type: String, default: null, trim: true } }, { timestamps: true });
+const SesionClaseSchema = new Schema({ asignacionMateriaId: { ...requiredReference, ref: 'AsignacionMateria' }, fecha: { type: String, required: true } }, { timestamps: true });
+SesionClaseSchema.index({ asignacionMateriaId: 1, fecha: 1 }, { unique: true });
+const AsistenciaClaseSchema = new Schema({ sesionId: { ...requiredReference, ref: 'SesionClase' }, inscripcionId: { ...requiredReference, ref: 'Inscripcion' }, estado: { type: String, required: true, enum: ['PRESENTE', 'AUSENTE', 'RETARDO', 'JUSTIFICADA'] } }, { timestamps: true });
+AsistenciaClaseSchema.index({ sesionId: 1, inscripcionId: 1 }, { unique: true });
 const ExamenSchema = new Schema({ asignacionMateriaId: { ...requiredReference, ref: 'AsignacionMateria' }, periodoId: { ...requiredReference, ref: 'Periodo' }, fecha: { type: Date, required: true }, ubicacionId: { type: Schema.Types.ObjectId, required: true } }, { timestamps: true });
 const horasSchema = { alumnoId: requiredReference, periodoId: { ...requiredReference, ref: 'Periodo' }, horas: { type: Number, required: true, min: 0 }, concepto: { type: String, required: true, trim: true } };
 const HorasBecariasSchema = new Schema(horasSchema, { timestamps: true });
+HorasBecariasSchema.index({ alumnoId: 1, periodoId: 1, concepto: 1 }, { unique: true });
+const BeneficiarioBecaSchema = new Schema({
+  alumnoId: { ...requiredReference, unique: true }, periodoId: { ...requiredReference, ref: 'Periodo' },
+  metaHoras: { type: Number, required: true, min: 0 }, estado: { type: String, enum: ['ACTIVO', 'SUSPENDIDO', 'FINALIZADO'], default: 'ACTIVO' },
+  asignadoPor: { type: Schema.Types.ObjectId, required: true }
+}, { timestamps: true });
 const HorasComplementariasSchema = new Schema(horasSchema, { timestamps: true });
 
 // Sesión de horario: un bloque semanal de una asignación (materia + grupo + profesor + periodo)
@@ -56,7 +66,10 @@ export const AjusteModel = mongoose.model('Ajuste', AjusteSchema);
 export const InscripcionModel = mongoose.model('Inscripcion', InscripcionSchema);
 export const CalificacionModel = mongoose.model('Calificacion', CalificacionSchema);
 export const FaltaModel = mongoose.model('Falta', FaltaSchema);
+export const SesionClaseModel = mongoose.model('SesionClase', SesionClaseSchema);
+export const AsistenciaClaseModel = mongoose.model('AsistenciaClase', AsistenciaClaseSchema);
 export const ExamenModel = mongoose.model('Examen', ExamenSchema);
 export const HorasBecariasModel = mongoose.model('HorasBecarias', HorasBecariasSchema);
+export const BeneficiarioBecaModel = mongoose.model('BeneficiarioBeca', BeneficiarioBecaSchema);
 export const HorasComplementariasModel = mongoose.model('HorasComplementarias', HorasComplementariasSchema);
 export const HorarioModel = mongoose.model('Horario', HorarioSchema);

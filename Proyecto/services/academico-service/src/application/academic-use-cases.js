@@ -5,7 +5,6 @@ import {
   CARRERAS_INICIALES,
   Examen,
   Falta,
-  HorasBecarias,
   HorasComplementarias,
   Inscripcion,
   Materia,
@@ -22,6 +21,8 @@ import {
   assertCanManageSubjects,
   assertCanRegisterHours,
   assertCanRegisterScholarshipHours,
+  assertCanReadScholarshipFile,
+  assertCanManageScholarshipBeneficiaries,
   assertProfessorOwnsAssignment,
   forbidden,
   requireActor,
@@ -34,10 +35,11 @@ const CACHE_VACIA = { get: async () => null, set: async () => {}, del: async () 
 
 export class AcademicUseCases {
   // buscarEstudiante(id, authorization) -> estudiante o null (seguridad-client.js)
-  constructor({ repositories, eventPublisher, buscarEstudiante, cache = CACHE_VACIA, horarioTtlSeconds = 86400 }) {
+  constructor({ repositories, eventPublisher, buscarEstudiante, buscarProfesor, cache = CACHE_VACIA, horarioTtlSeconds = 86400 }) {
     this.repositories = repositories;
     this.eventPublisher = eventPublisher;
     this.buscarEstudiante = buscarEstudiante;
+    this.buscarProfesor = buscarProfesor;
     this.cache = cache;
     this.horarioTtlSeconds = horarioTtlSeconds;
     this._cacheLocks = new Map();
@@ -65,6 +67,22 @@ export class AcademicUseCases {
       id: result.id,
       nombre: result.nombre
     });
+    return result;
+  }
+
+  async actualizarCatalogo(actor, tipo, id, input) {
+    assertCanManageCatalog(actor);
+    if (!['carreras', 'materias'].includes(tipo)) throw new ErrorDeDominio('Catálogo inválido.');
+    const data = tipo === 'carreras' ? new Carrera(input) : new Materia(input);
+    const repo = this.repositories[tipo];
+    await repo.requireById(id);
+    const result = await repo.actualizarSinRepetir(id, data);
+    if (!result) throw new ConflictoDeNegocio('Ya existe un registro con ese nombre.');
+    if (tipo === 'materias') {
+      const assignments = await this.repositories.asignaciones.findAll();
+      for (const assignment of assignments.filter((item) => String(item.materiaId) === String(id))) await this.invalidarHorariosDeAsignacion(assignment);
+    }
+    await this.publish('CATALOGO_ACTUALIZADO', { usuario_id: actor.id, operacion: tipo === 'carreras' ? 'actualizarCarrera' : 'actualizarMateria', id, metadata: { rol: actor.rol } });
     return result;
   }
 
@@ -127,6 +145,10 @@ export class AcademicUseCases {
   async crearPerfil(actor, input) {
     assertCanManageCatalog(actor);
     const perfil = new PerfilAcademico(input);
+    if (Object.hasOwn(input, 'calificacionGeneral')) {
+      if (input.calificacionGeneral !== null && (!Number.isFinite(input.calificacionGeneral) || input.calificacionGeneral < 0 || input.calificacionGeneral > 10)) throw new ErrorDeDominio('La calificación general debe estar entre 0 y 10.');
+      perfil.calificacionGeneral = input.calificacionGeneral;
+    }
     await this.repositories.carreras.requireById(perfil.carreraId);
     return this.repositories.perfiles.upsertByUser(perfil);
   }
@@ -187,6 +209,19 @@ export class AcademicUseCases {
     return this.repositories.asignaciones.create(asignacion);
   }
 
+  async cambiarProfesorAsignacion(actor, id, profesorId, authorization) {
+    assertCanManageCatalog(actor);
+    const asignacion = await this.repositories.asignaciones.requireById(id);
+    this.asegurarFueraDePlan(asignacion);
+    const profesor = await this.buscarProfesor(profesorId, authorization);
+    if (!profesor) throw new RecursoNoEncontrado('That professor does not exist.');
+    const horarios = await this.repositories.horarios.findByAsignaciones([id]);
+    for (const horario of horarios) await this.asegurarSinConflictos(horario, { ...asignacion, profesorId: profesor.id }, horario.id);
+    await this.repositories.asignaciones.update(id, { profesorId: profesor.id, profesorNombre: profesor.nombre });
+    await this.publish('ASIGNACION_PROFESOR_ACTUALIZADA', { usuario_id: actor.id, asignacionMateriaId: id, profesorId: profesor.id });
+    return this.repositories.asignaciones.requireById(id);
+  }
+
   async asignaciones(actor, periodoId) {
     requireActor(actor);
     if (actor.rol === Roles.ADMIN) return this.repositories.asignaciones.findAll(periodoId);
@@ -229,6 +264,7 @@ export class AcademicUseCases {
   }
 
   async registrarCalificacion(actor, input) {
+    assertCanManageCatalog(actor);
     await this.requireManagedInscripcion(actor, input.inscripcionId);
     const calificacion = new Calificacion(input);
     const result = await this.repositories.calificaciones.create(calificacion);
@@ -277,6 +313,39 @@ export class AcademicUseCases {
     return result;
   }
 
+  async inscripcionesDeAsignacion(actor, asignacionMateriaId) {
+    const asignacion = await this.repositories.asignaciones.requireById(asignacionMateriaId);
+    assertProfessorOwnsAssignment(actor, asignacion);
+    return this.repositories.inscripciones.findByAssignment(asignacionMateriaId);
+  }
+
+  async sesionesDeAsignacion(actor, asignacionMateriaId) {
+    const asignacion = await this.repositories.asignaciones.requireById(asignacionMateriaId);
+    assertProfessorOwnsAssignment(actor, asignacion);
+    return this.repositories.sesionesClase.findByAssignment(asignacionMateriaId);
+  }
+
+  async asistenciasDeInscripcion(actor, inscripcionId) {
+    const inscripcion = await this.repositories.inscripciones.requireById(inscripcionId);
+    if (actor?.rol === Roles.ADMIN || actor?.rol === Roles.PROFESOR) await this.requireManagedInscripcion(actor, inscripcionId);
+    else assertCanAccessStudent(actor, inscripcion.alumnoId);
+    const asistencias = await this.repositories.asistenciasClase.findByEnrollment(inscripcionId);
+    const sesiones = await this.repositories.sesionesClase.findByAssignment(inscripcion.asignacionMateriaId);
+    const fechas = new Map(sesiones.map((sesion) => [String(sesion.id), sesion.fecha]));
+    return asistencias.filter((asistencia) => fechas.has(String(asistencia.sesionId))).map((asistencia) => ({ ...asistencia, fecha: fechas.get(String(asistencia.sesionId)) }));
+  }
+
+  async registrarAsistenciaClase(actor, input) {
+    const { inscripcion, asignacion } = await this.requireManagedInscripcion(actor, input.inscripcionId);
+    if (String(asignacion.id) !== String(input.asignacionMateriaId) || String(inscripcion.asignacionMateriaId) !== String(input.asignacionMateriaId)) throw new ErrorDeDominio('La inscripción no pertenece a esta asignación.');
+    if (typeof input.fecha !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(input.fecha) || Number.isNaN(Date.parse(`${input.fecha}T00:00:00Z`)) || new Date(`${input.fecha}T00:00:00Z`).toISOString().slice(0, 10) !== input.fecha) throw new ErrorDeDominio('La fecha debe ser una fecha válida AAAA-MM-DD.');
+    if (!['PRESENTE', 'AUSENTE', 'RETARDO', 'JUSTIFICADA'].includes(input.estado)) throw new ErrorDeDominio('Estado de asistencia inválido.');
+    const sesion = await this.repositories.sesionesClase.findOrCreate(asignacion.id, input.fecha);
+    const asistencia = await this.repositories.asistenciasClase.upsert(sesion.id, inscripcion.id, input.estado);
+    await this.publish('ASISTENCIA_REGISTRADA', { id: asistencia.id, sesionId: sesion.id, usuario_id: actor.id });
+    return { ...asistencia, fecha: sesion.fecha };
+  }
+
   async faltas(actor, inscripcionId) {
     const inscripcion = await this.repositories.inscripciones.requireById(inscripcionId);
     if (actor.rol === Roles.PROFESOR || actor.rol === Roles.ADMIN) await this.requireManagedInscripcion(actor, inscripcionId);
@@ -311,10 +380,33 @@ export class AcademicUseCases {
   }
 
   async registrarHorasBecarias(actor, input) {
-    // Lo registra el coordinador de becas (BECARIO) o ADMIN, para cualquier alumno.
     assertCanRegisterScholarshipHours(actor);
+    // El contrato actual no identifica una asistencia ni una duración verificable.
+    // No admitir escrituras hasta disponer de esos datos y garantizar unicidad.
+    if (!input || !input.alumnoId || !input.periodoId) throw new ErrorDeDominio('Alumno y periodo son obligatorios.');
+    if (!Number.isFinite(input.horas) || input.horas <= 0) throw new ErrorDeDominio('Las horas deben ser un numero positivo.');
+    if (typeof input.concepto !== 'string' || !input.concepto.trim() || input.concepto.trim().length > 180) throw new ErrorDeDominio('El concepto es obligatorio y debe tener como maximo 180 caracteres.');
     await this.repositories.periodos.requireById(input.periodoId);
-    return this.repositories.horasBecarias.create(new HorasBecarias(input));
+    const result = await this.repositories.horasBecarias.create({ ...input, concepto: input.concepto.trim() });
+    if (!result) throw new ConflictoDeNegocio('Ya existe un registro para ese alumno, periodo y concepto.');
+    await this.publish('HORAS_BECARIAS_REGISTRADAS', { alumnoId: input.alumnoId, periodoId: input.periodoId, horas: input.horas, registradoPor: actor.id });
+    return result;
+    throw new ErrorDeDominio('El registro de horas requiere una asistencia verificable y aún no está habilitado.');
+  }
+
+  async expedienteBeca(actor, alumnoId) {
+    assertCanReadScholarshipFile(actor, alumnoId);
+    const [beneficiario, horas] = await Promise.all([this.repositories.beneficiarios.findByAlumno(alumnoId), this.repositories.horasBecarias.findByAlumno(alumnoId)]);
+    return { beneficiario, horas, totalHoras: horas.reduce((sum, item) => sum + item.horas, 0) };
+  }
+
+  async beneficiariosBeca(actor) { assertCanManageScholarshipBeneficiaries(actor); return this.repositories.beneficiarios.list(); }
+
+  async asignarBeneficiarioBeca(actor, input) {
+    assertCanManageScholarshipBeneficiaries(actor);
+    await this.repositories.periodos.requireById(input.periodoId);
+    if (!Number.isFinite(input.metaHoras) || input.metaHoras < 0) throw new ErrorDeDominio('La meta de horas debe ser un número no negativo.');
+    return this.repositories.beneficiarios.assign({ ...input, asignadoPor: actor.id });
   }
 
   async registrarHorasComplementarias(actor, input) {

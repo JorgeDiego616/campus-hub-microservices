@@ -5,7 +5,6 @@ export const Roles = Object.freeze({
   PROFESOR: 'PROFESOR',
   ENTRENADOR: 'ENTRENADOR',
   COORDINADOR: 'COORDINADOR',
-  BECARIO: 'BECARIO',
   ESTUDIANTE: 'ESTUDIANTE'
 });
 
@@ -14,11 +13,10 @@ export const Roles = Object.freeze({
 // capa por si alguien llama al subgrafo directo. Le faltaba COORDINADOR.
 // BECARIO = coordinador de becas (nivel 2), ADMIN también lo hereda.
 const ROLE_INHERITANCE = Object.freeze({
-  ADMIN: ['PROFESOR', 'ENTRENADOR', 'COORDINADOR', 'BECARIO'],
+  ADMIN: ['PROFESOR', 'ENTRENADOR', 'COORDINADOR'],
   PROFESOR: ['ESTUDIANTE'],
   ENTRENADOR: ['ESTUDIANTE'],
   COORDINADOR: ['ESTUDIANTE'],
-  BECARIO: ['ESTUDIANTE'],
   ESTUDIANTE: []
 });
 

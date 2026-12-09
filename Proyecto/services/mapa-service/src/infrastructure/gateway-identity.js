@@ -16,9 +16,10 @@ function bearerToken(authorization) {
  */
 export function actorFromGatewayRequest(request, jwtSecret) {
   const headers = request.headers ?? {};
-  const userId = headers['x-user-id'];
-  const userRole = headers['x-user-role'];
-  const token = bearerToken(headers.authorization);
+  const readHeader = (name) => typeof headers.get === 'function' ? headers.get(name) : headers[name] ?? headers[name.toLowerCase()];
+  const userId = readHeader('x-user-id');
+  const userRole = readHeader('x-user-role');
+  const token = bearerToken(readHeader('authorization'));
 
   if (
     typeof userId !== 'string' ||

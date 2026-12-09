@@ -17,11 +17,13 @@ import {
   lugaresDisponibles,
   expiracionPaseDinamico
 } from '../domain/evento.js';
-import { ErrorDeDominio, ConflictoDeNegocio } from '../domain/errors.js';
+import { ErrorDeDominio, ConflictoDeNegocio, RecursoNoEncontrado } from '../domain/errors.js';
 import {
   assertCanManageEvents,
   assertPuedeVerAsistentes,
-  esDuenoDelEvento
+  esDuenoDelEvento,
+  assertPuedeGestionarEvento,
+  requireActor
 } from '../domain/authorization.js';
 import { datosAuditoria } from './sports-use-cases.js';
 
@@ -76,6 +78,7 @@ export function presentarEvento(evento, actor) {
     organizador: evento.organizador,
     capacidad: evento.capacidad,
     lugaresDisponibles: lugaresDisponibles(evento),
+    estado: evento.estado ?? 'ACTIVO',
     qrToken: esDuenoDelEvento(actor, evento) ? evento.qrToken : null,
     creadoEn: iso(evento.creadoEn)
   };
@@ -145,6 +148,9 @@ function ticketDelRegistro(evento, registro) {
 
 // No dejo inscribir a nadie en un evento que ya terminó.
 function asegurarEventoVigente(evento, momento) {
+  if (evento.estado === 'CANCELADO') {
+    throw new ConflictoDeNegocio('El evento fue cancelado; no acepta registros.');
+  }
   if (new Date(evento.validoHasta) <= momento) {
     throw new ErrorDeDominio('El evento ya terminó; no se puede registrar a nadie.');
   }
@@ -286,6 +292,61 @@ export function createEventosUseCases({
     );
 
     return presentarEvento(creado, actor);
+  }
+
+  async function actualizarEvento(actor, input) {
+    const actual = await eventoRepository.requireById(input.id);
+    assertPuedeGestionarEvento(actor, actual);
+    if (actual.estado === 'CANCELADO') throw new ConflictoDeNegocio('No se puede editar un evento cancelado.');
+
+    const datos = new Evento({
+      ...actual,
+      titulo: input.titulo,
+      categoria: input.categoria,
+      sede: input.sede,
+      fecha: input.fecha,
+      horaInicio: input.horaInicio,
+      horaFin: input.horaFin,
+      capacidad: input.capacidad,
+      organizador: actual.organizador
+    }).validarDatos();
+    if (datos.capacidad < actual.inscritos) {
+      throw new ConflictoDeNegocio('La capacidad no puede ser menor que los registros existentes.');
+    }
+    const fin = new Evento(datos).finDelEvento();
+    if (fin <= ahora()) throw new ErrorDeDominio('El evento ya terminó; revisa la fecha y la hora de fin.');
+    const actualizado = await eventoRepository.actualizarDatos(actual.id, {
+      titulo: datos.titulo, categoria: datos.categoria, sede: datos.sede,
+      fecha: datos.fecha, horaInicio: datos.horaInicio, horaFin: datos.horaFin,
+      capacidad: datos.capacidad, validoHasta: fin
+    });
+    if (!actualizado) throw new ConflictoDeNegocio('La capacidad cambió mientras se editaba el evento.');
+    await eventPublisher.publish('EVENTO_ACTUALIZADO', { ...datosAuditoria(actor), operacion: 'actualizarEvento', eventoId: actual.id });
+    return presentarEvento(actualizado, actor);
+  }
+
+  async function cancelarEvento(actor, eventoId) {
+    const actual = await eventoRepository.requireById(eventoId);
+    assertPuedeGestionarEvento(actor, actual);
+    if (actual.estado === 'CANCELADO') return presentarEvento(actual, actor);
+    const actualizado = await eventoRepository.cancelar(actual.id, ahora());
+    if (!actualizado) throw new ConflictoDeNegocio('El evento ya fue cancelado.');
+    await eventPublisher.publish('EVENTO_CANCELADO', { ...datosAuditoria(actor), operacion: 'cancelarEvento', eventoId: actual.id });
+    return presentarEvento(actualizado, actor);
+  }
+
+  async function misRegistros(actor) {
+    requireActor(actor);
+    return (await registroEventoRepository.findByUsuario(actor.id)).map(presentarRegistro);
+  }
+
+  async function cancelarMiRegistro(actor, registroId) {
+    requireActor(actor);
+    const registro = await registroEventoRepository.cancelarPropio(registroId, actor.id);
+    if (!registro) throw new RecursoNoEncontrado('No existe un registro activo propio con ese id.');
+    await eventoRepository.liberarLugar(registro.eventoId);
+    await eventPublisher.publish('REGISTRO_EVENTO_CANCELADO', { ...datosAuditoria(actor), operacion: 'cancelarMiRegistroEvento', eventoId: registro.eventoId, registroId: registro.id });
+    return presentarRegistro(registro);
   }
 
   async function registrarAsistente(actor, { eventoId, nombre, email }) {
@@ -494,11 +555,15 @@ export function createEventosUseCases({
 
   return {
     crearEvento,
+    actualizarEvento,
+    cancelarEvento,
     registrarAsistente,
     crearQR,
     eventos,
     evento,
     capacidadDeEvento,
-    registrosDeEvento
+    registrosDeEvento,
+    misRegistros,
+    cancelarMiRegistro
   };
 }

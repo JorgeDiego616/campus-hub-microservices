@@ -1,7 +1,7 @@
 import {
   AjusteModel, AsignacionMateriaModel, CalificacionModel, CarreraModel, ExamenModel, FaltaModel,
-  HorarioModel, HorasBecariasModel, HorasComplementariasModel, InscripcionModel, MateriaModel,
-  PerfilAcademicoModel, PeriodoModel, PlanAcademicoModel
+  HorarioModel, HorasBecariasModel, HorasComplementariasModel, BeneficiarioBecaModel, InscripcionModel, MateriaModel,
+  PerfilAcademicoModel, PeriodoModel, PlanAcademicoModel, SesionClaseModel, AsistenciaClaseModel
 } from './mongoose-models.js';
 import mongoose from 'mongoose';
 import { RecursoNoEncontrado } from '../domain/errors.js'; // antes: new Error -> salía como 500
@@ -30,7 +30,23 @@ function collectionRepository(Model) {
 // Código de MongoDB cuando un índice único rechaza el documento.
 const CLAVE_DUPLICADA = 11000;
 
+async function actualizarCatalogo(Model, id, data, conClave = false) {
+  const duplicate = await Model.findOne({ nombre: data.nombre, _id: { $ne: id } }).collation({ locale: 'es', strength: 1 });
+  if (duplicate) return null;
+  try {
+    const fields = { ...data };
+    if (conClave) fields.clave = data.nombre.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    const result = await Model.findByIdAndUpdate(id, { $set: fields }, { new: true, runValidators: true });
+    if (!result) throw new RecursoNoEncontrado('El registro ya no existe.');
+    return dto(result);
+  } catch (error) {
+    if (error?.code === CLAVE_DUPLICADA) return null;
+    throw error;
+  }
+}
+
 const carreraRepository = {
+  actualizarSinRepetir: (id, data) => actualizarCatalogo(CarreraModel, id, data),
   ...collectionRepository(CarreraModel),
 
   async findCatalogo() {
@@ -61,6 +77,7 @@ const carreraRepository = {
 };
 
 const materiaRepository = {
+  actualizarSinRepetir: (id, data) => actualizarCatalogo(MateriaModel, id, data, true),
   ...collectionRepository(MateriaModel),
 
   // Regresa null si ya existe una que se llame igual. La busco por nombre porque las
@@ -182,6 +199,7 @@ export function createMongooseRepositories() {
       async findByStudent(alumnoId, periodoId) { const enrollments = await InscripcionModel.find({ alumnoId }); const ids = enrollments.map(({ asignacionMateriaId }) => asignacionMateriaId); return (await AsignacionMateriaModel.find({ _id: { $in: ids }, ...(periodoId ? { periodoId } : {}) })).map(dto); }
     },
     inscripciones: {
+      async findByAssignment(asignacionMateriaId) { return (await InscripcionModel.find({ asignacionMateriaId }).sort({ createdAt: 1 })).map(dto); },
       async exists(alumnoId, asignacionMateriaId) { return Boolean(await InscripcionModel.exists({ alumnoId, asignacionMateriaId })); },
       async create(data) { return dto(await InscripcionModel.create(data)); },
       async findByStudent(alumnoId) { return (await InscripcionModel.find({ alumnoId }).sort({ createdAt: -1 })).map(dto); },
@@ -194,8 +212,34 @@ export function createMongooseRepositories() {
     },
     calificaciones: { async create(data) { return dto(await CalificacionModel.create(data)); }, async findByInscripcion(inscripcionId) { return (await CalificacionModel.find({ inscripcionId }).sort({ fechaRegistro: -1 })).map(dto); } },
     faltas: { async create(data) { return dto(await FaltaModel.create(data)); }, async findByInscripcion(inscripcionId) { return (await FaltaModel.find({ inscripcionId }).sort({ fecha: -1 })).map(dto); } },
+    sesionesClase: {
+      async findByAssignment(asignacionMateriaId) { return (await SesionClaseModel.find({ asignacionMateriaId }).sort({ fecha: 1 })).map(dto); },
+      async findOrCreate(asignacionMateriaId, fecha) {
+        const filtro = { asignacionMateriaId, fecha };
+        try { return dto(await SesionClaseModel.findOneAndUpdate(filtro, { $setOnInsert: filtro }, { upsert: true, returnDocument: 'after', runValidators: true })); }
+        catch (error) { if (error?.code !== 11000) throw error; const existente = await SesionClaseModel.findOne(filtro); if (!existente) throw error; return dto(existente); }
+      }
+    },
+    asistenciasClase: {
+      async findByEnrollment(inscripcionId) { return (await AsistenciaClaseModel.find({ inscripcionId })).map(dto); },
+      async upsert(sesionId, inscripcionId, estado) {
+        const filtro = { sesionId, inscripcionId };
+        try { return dto(await AsistenciaClaseModel.findOneAndUpdate(filtro, { $set: { estado } }, { upsert: true, returnDocument: 'after', runValidators: true })); }
+        catch (error) { if (error?.code !== 11000) throw error; const actualizado = await AsistenciaClaseModel.findOneAndUpdate(filtro, { $set: { estado } }, { returnDocument: 'after', runValidators: true }); if (!actualizado) throw error; return dto(actualizado); }
+      }
+    },
     examenes: { async create(data) { return dto(await ExamenModel.create(data)); }, async findByAsignacion(asignacionMateriaId) { return (await ExamenModel.find({ asignacionMateriaId }).sort({ fecha: 1 })).map(dto); } },
-    horasBecarias: { async create(data) { return dto(await HorasBecariasModel.create(data)); } },
+  horasBecarias: {
+    async create(data) { try { return dto(await HorasBecariasModel.create(data)); } catch (error) { if (error.code === 11000) return null; throw error; } },
+    async findByAlumno(alumnoId) { return (await HorasBecariasModel.find({ alumnoId }).sort({ createdAt: -1 })).map(dto); },
+    async findByAlumnoPeriodo(alumnoId, periodoId) { return (await HorasBecariasModel.find({ alumnoId, periodoId }).sort({ createdAt: -1 })).map(dto); },
+    async totals() { return HorasBecariasModel.aggregate([{ $group: { _id: { alumnoId: '$alumnoId', periodoId: '$periodoId' }, horas: { $sum: '$horas' } } }]); }
+  },
+  beneficiarios: {
+    async findByAlumno(alumnoId) { return dto(await BeneficiarioBecaModel.findOne({ alumnoId })); },
+    async list() { return (await BeneficiarioBecaModel.find({}).sort({ createdAt: -1 })).map(dto); },
+    async assign(data) { return dto(await BeneficiarioBecaModel.findOneAndUpdate({ alumnoId: data.alumnoId }, { $set: data }, { upsert: true, new: true, runValidators: true })); }
+  },
     horasComplementarias: { async create(data) { return dto(await HorasComplementariasModel.create(data)); } },
     horarios: {
       async create(data) { return dto(await HorarioModel.create(data)); },

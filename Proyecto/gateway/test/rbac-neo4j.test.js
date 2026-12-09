@@ -32,8 +32,31 @@ async function ejecutarPlugin(plugin, query, actor) {
 
 const permisos = {
   'gql:login': { publica: true },
-  'gql:registrarEquipo': { usuarios: ['entrenador-1', 'admin-1'] }
+  'gql:registrarEquipo': { usuarios: ['entrenador-1', 'admin-1'] },
+  'gql:crearActividad': { usuarios: ['admin-1'] }
 };
+
+test('ESTUDIANTE puede ejecutar crearPedido, pero no administrar productos ni pedidos', async () => {
+  const reglas = {
+    'gql:crearPedido': { usuarios: ['student-1'] },
+    'gql:productosAdmin': { usuarios: ['admin-1'] },
+    'gql:cambiarEstadoPedido': { usuarios: ['admin-1'] }
+  };
+  const plugin = rbacPlugin({ consultarPermiso: neo4jFalso(reglas) });
+  await ejecutarPlugin(plugin, 'mutation { crearPedido(input: { id: "order-1", items: [] }) { id } }', { id: 'student-1', rol: 'ESTUDIANTE' });
+  for (const field of ['productosAdmin', 'cambiarEstadoPedido']) {
+    await assert.rejects(
+      () => ejecutarPlugin(plugin, `mutation { ${field} { id } }`, { id: 'student-1', rol: 'ESTUDIANTE' }),
+      (error) => error.extensions.code === 'FORBIDDEN'
+    );
+  }
+  await ejecutarPlugin(plugin, 'mutation { cambiarEstadoPedido(id: "order-1", estado: CREADO) { id } }', { id: 'admin-1', rol: 'ADMIN' });
+});
+
+test('ADMIN puede ejecutar crearActividad cuando la ruta RBAC está registrada', async () => {
+  const plugin = rbacPlugin({ consultarPermiso: neo4jFalso(permisos) });
+  await ejecutarPlugin(plugin, 'mutation { crearActividad(input: { id: "a1", titulo: "A", descripcion: "D", categoria: "C", fechaInicio: "2026-01-01", fechaFin: "2026-01-02", otorgaHorasBecarias: false }) { id } }', { id: 'admin-1', rol: 'ADMIN' });
+});
 
 test('deja pasar una mutación si Neo4j encuentra el permiso (directo o heredado)', async () => {
   const plugin = rbacPlugin({ consultarPermiso: neo4jFalso(permisos) });

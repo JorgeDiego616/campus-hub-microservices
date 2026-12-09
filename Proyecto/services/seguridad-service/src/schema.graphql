@@ -54,6 +54,7 @@ extend type Query {
   estudiante(id: ID!): Estudiante
   # Los activos, por orden alfabético.
   estudiantes: [Estudiante!]!
+  alumnosDeAsignacion(asignacionMateriaId: ID!): [Estudiante!]!
   # Solo ADMIN. Los activos, por orden alfabético.
   coordinadores: [Coordinador!]!
   # Lo que puede manejar quien pregunta. El ADMIN los tiene todos; quien no sea ADMIN ni
