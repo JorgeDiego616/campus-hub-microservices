@@ -226,7 +226,6 @@ export class AcademicUseCases {
     requireActor(actor);
     if (actor.rol === Roles.ADMIN) return this.repositories.asignaciones.findAll(periodoId);
     if (actor.rol === Roles.PROFESOR) return this.repositories.asignaciones.findByProfessor(actor.id, periodoId);
-    // BECARIO es el coordinador de becas, no un alumno: no tiene materias propias.
     if (actor.rol === Roles.ESTUDIANTE) {
       return this.repositories.asignaciones.findByStudent(actor.id, periodoId);
     }

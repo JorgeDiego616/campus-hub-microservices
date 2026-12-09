@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { Equipo } from '../src/domain/entities.js';
-import { assertCanReadSports, assertCanManageSports, assertCanManageTeams } from '../src/domain/authorization.js';
+import { assertCanReadSports, assertCanManageSports, assertCanManageTeams, assertCanRegisterPractice } from '../src/domain/authorization.js';
 
 // Antes deportes no tenía pruebas ("test": "echo Error..."). Estas revisan las
 // reglas del dominio sin tocar MongoDB.
@@ -43,7 +43,7 @@ test('leer deportes requiere sesión; registrar prácticas requiere ADMIN o ENTR
 test('administrar equipos es solo de ADMIN y COORDINADOR con permiso', () => {
   assert.throws(() => assertCanManageTeams(null), (e) => e.extensions.code === 'UNAUTHENTICATED');
 
-  for (const rol of ['ENTRENADOR', 'PROFESOR', 'BECARIO', 'ESTUDIANTE']) {
+  for (const rol of ['ENTRENADOR', 'PROFESOR', 'ESTUDIANTE']) {
     assert.throws(() => assertCanManageTeams({ id: 'a', rol }), (e) => e.extensions.code === 'FORBIDDEN');
   }
 
@@ -61,4 +61,16 @@ test('validarDatos: categoría fuera del catálogo, nombre o deporte vacíos -> 
   assert.throws(() => new Equipo(null, '  ', 'Fútbol', 'MIXTO').validarDatos(), /name/);
   assert.throws(() => new Equipo(null, 'A', '', 'MIXTO').validarDatos(), /sport/);
   assert.doesNotThrow(() => new Equipo(null, 'A', 'Fútbol', 'MIXTO').validarDatos());
+});
+
+// El entrenador solo registra prácticas en su equipo, y si no es suyo el error
+// tiene que hablar de prácticas (antes decía "see the students").
+test('registrar práctica en un equipo ajeno da FORBIDDEN con un mensaje de prácticas', () => {
+  const halcones = { id: 'eq-1', entrenadorId: 'coach-1' };
+  assert.doesNotThrow(() => assertCanRegisterPractice({ id: 'coach-1', rol: 'ENTRENADOR' }, halcones));
+  assert.doesNotThrow(() => assertCanRegisterPractice({ id: 'admin-1', rol: 'ADMIN' }, halcones));
+  assert.throws(
+    () => assertCanRegisterPractice({ id: 'coach-2', rol: 'ENTRENADOR' }, halcones),
+    (e) => e.extensions.code === 'FORBIDDEN' && /register practices/.test(e.message)
+  );
 });

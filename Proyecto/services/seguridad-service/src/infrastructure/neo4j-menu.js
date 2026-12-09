@@ -33,7 +33,6 @@ const CAN_VIEW_MENU = [
   { role: 'ENTRENADOR', menu: 'qr' },
   { role: 'COORDINADOR', menu: 'management' },
   { role: 'COORDINADOR', menu: 'qr' },
-  // El coordinador de becas también ve Gestión -> Crear evento / QR.
 ];
 
 export async function clearMenuTree(driver) {

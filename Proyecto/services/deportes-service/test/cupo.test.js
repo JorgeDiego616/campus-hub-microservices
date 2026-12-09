@@ -82,7 +82,7 @@ test('un entrenador no puede editar el cupo de un equipo ajeno, ni los demás ro
     { id: 'coach-2', rol: 'ENTRENADOR' },
     // Aunque el id coincida: si ya no es ENTRENADOR, ya no manda en el equipo.
     { id: 'coach-1', rol: 'ESTUDIANTE' },
-    { id: 'x', rol: 'PROFESOR' }, { id: 'x', rol: 'BECARIO' }, { id: 'x', rol: 'ESTUDIANTE' }
+    { id: 'x', rol: 'PROFESOR' }, { id: 'x', rol: 'ESTUDIANTE' }
   ];
 
   for (const actor of negados) await assert.rejects(() => editar(actor, 30), conCodigo('FORBIDDEN'));

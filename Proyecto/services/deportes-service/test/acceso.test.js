@@ -107,7 +107,7 @@ test('no pasan los cancelados, los de otro evento, el del propio evento ni los i
 test('solo escanean quien creó el evento y el ADMIN', async () => {
   const { escanear, registro, eventos } = preparar();
   const ajenos = [
-    ...['PROFESOR', 'ENTRENADOR', 'COORDINADOR', 'BECARIO', 'ESTUDIANTE'].map((rol) => ({ id: 'x', rol })),
+    ...['PROFESOR', 'ENTRENADOR', 'COORDINADOR', 'ESTUDIANTE'].map((rol) => ({ id: 'x', rol })),
     { id: 'p-1', rol: 'ESTUDIANTE' } // lo creó, pero ya es estudiante
   ];
 

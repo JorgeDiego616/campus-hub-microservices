@@ -16,14 +16,14 @@ import { createAcademicoClient } from '../src/infrastructure/academico-client.js
 import { assertCanEnroll } from '../src/domain/authorization.js';
 
 const formulario = {
-  nombre: 'Ana', apellido: 'Núñez', matricula: '20260001', carrera: 'Software Engineering', semestre: 7
+  nombre: 'Ana', apellido: 'Núñez', matricula: '260001', carrera: 'Software Engineering', semestre: 7
 };
 const alumno = (n) => ({ id: `alumno-${n}`, rol: 'ESTUDIANTE' });
 const conflicto = (patron) => (e) => e.extensions?.code === 'CONFLICT' && patron.test(e.message);
 
 function preparar({
   cupo = 2,
-  buscarMatricula = async () => '20260001',
+  buscarMatricula = async () => '260001',
   listarCarreras = async () => ['Nursing', 'Software Engineering']
 } = {}) {
   const eventos = [];
@@ -159,10 +159,10 @@ const noDisponible = (e) => e.extensions?.code === 'SERVICE_UNAVAILABLE';
 test('la matrícula debe ser la de la cuenta', async () => {
   const preguntas = [];
   const { inscribir, equipos, guardadas } = preparar({
-    async buscarMatricula(...datos) { preguntas.push(datos); return '20260001'; }
+    async buscarMatricula(...datos) { preguntas.push(datos); return '260001'; }
   });
 
-  await assert.rejects(() => inscribir(alumno(1), 'eq-1', { matricula: '20269999' }), datosMalos(/does not match/));
+  await assert.rejects(() => inscribir(alumno(1), 'eq-1', { matricula: '269999' }), datosMalos(/does not match/));
   assert.equal(equipos.get('eq-1').inscritos, 0);
   assert.equal(guardadas.size, 0);
   // Pregunta por el usuario de la sesión y con su propio token.
@@ -200,10 +200,10 @@ function servicioFalso(data) {
 }
 
 test('buscarMatricula le pregunta a seguridad con el token del estudiante', async () => {
-  const { peticion, enviados } = servicioFalso({ verUsuario: { matricula: '20260001' } });
+  const { peticion, enviados } = servicioFalso({ verUsuario: { matricula: '260001' } });
   const cliente = createSeguridadClient({ url: 'http://seguridad/', peticion });
 
-  assert.equal(await cliente.buscarMatricula('alumno-1', 'Bearer abc'), '20260001');
+  assert.equal(await cliente.buscarMatricula('alumno-1', 'Bearer abc'), '260001');
   assert.equal(enviados[0].headers.authorization, 'Bearer abc');
   assert.deepEqual(enviados[0].variables, { id: 'alumno-1' });
 
@@ -224,7 +224,7 @@ test('listarCarreras regresa solo los nombres y no manda token', async () => {
 test('solo un ESTUDIANTE se puede inscribir, aunque los demás hereden su rol', () => {
   assert.doesNotThrow(() => assertCanEnroll(alumno(1)));
 
-  for (const rol of ['ADMIN', 'COORDINADOR', 'ENTRENADOR', 'PROFESOR', 'BECARIO']) {
+  for (const rol of ['ADMIN', 'COORDINADOR', 'ENTRENADOR', 'PROFESOR']) {
     assert.throws(() => assertCanEnroll({ id: 'x', rol }), (e) => e.extensions.code === 'FORBIDDEN');
   }
   assert.throws(() => assertCanEnroll(null), (e) => e.extensions.code === 'UNAUTHENTICATED');
@@ -239,5 +239,5 @@ test('la auditoría dice quién y en qué equipo, sin datos personales', async (
   assert.equal(eventos[0].event, 'INSCRIPCION_EQUIPO_CREADA');
   assert.equal(eventos[0].payload.usuario_id, 'alumno-1');
   assert.equal(eventos[0].payload.equipoId, 'eq-1');
-  assert.doesNotMatch(JSON.stringify(eventos[0]), /20260001|Núñez/);
+  assert.doesNotMatch(JSON.stringify(eventos[0]), /260001|Núñez/);
 });

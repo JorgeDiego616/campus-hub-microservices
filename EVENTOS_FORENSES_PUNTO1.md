@@ -136,7 +136,7 @@ El uso del `jti` permite:
 ### 5.3 `academico-service/src/application/academic-use-cases.js`
 
 **Líneas 136-166 — Resolver `calificaciones`**
-- Justificación: emitir `CONSULTA_DATOS_SENSIBLES` tras autorización exitosa. Severidad `INFO` si acceso propio (ESTUDIANTE/BECARIO consulta sus propias calificaciones), `WARNING` si acceso a datos ajenos (PROFESOR/ADMIN). Payload sin calificaciones ni correo.
+- Justificación: emitir `CONSULTA_DATOS_SENSIBLES` tras autorización exitosa. Severidad `INFO` si acceso propio (ESTUDIANTE consulta sus propias calificaciones), `WARNING` si acceso a datos ajenos (PROFESOR/ADMIN). Payload sin calificaciones ni correo.
 
 ---
 

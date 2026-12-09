@@ -18,7 +18,7 @@ Si tiene la anterior, rechaza el registro porque no conoce ese dato.
 
 | Campo en la pantalla | Variable | Regla |
 |---|---|---|
-| Student ID | `matricula` | De 6 a 10 dígitos |
+| Student ID | `matricula` | De 4 a 6 dígitos (antes era de 6 a 10; cambió el 9 de diciembre) |
 | First name | `nombre` | De 2 a 50 caracteres, solo letras (acepta acentos, ñ, espacios, guiones y apóstrofos) |
 | Last name | `apellido` | Igual que el nombre |
 | Email | `email` | Con formato de correo |

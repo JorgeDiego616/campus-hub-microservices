@@ -11,7 +11,7 @@ test('sin sesión no se pueden ver los logs (401)', () => {
 });
 
 test('ningún rol que no sea ADMIN ve los logs (403)', () => {
-  for (const rol of ['ESTUDIANTE', 'PROFESOR', 'ENTRENADOR', 'COORDINADOR', 'BECARIO']) {
+  for (const rol of ['ESTUDIANTE', 'PROFESOR', 'ENTRENADOR', 'COORDINADOR']) {
     assert.throws(
       () => assertCanViewAudit({ id: 'u', rol }),
       (e) => e.extensions.code === 'FORBIDDEN',

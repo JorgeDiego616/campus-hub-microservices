@@ -9,7 +9,6 @@ export const Roles = Object.freeze({
 });
 
 // Copia de las relaciones [:INHERITS] de Neo4j (rol -> roles que hereda).
-// BECARIO = coordinador de becas (nivel 2), ADMIN también lo hereda.
 const ROLE_INHERITANCE = Object.freeze({
   ADMIN: ['PROFESOR', 'ENTRENADOR', 'COORDINADOR'],
   PROFESOR: ['ESTUDIANTE'],

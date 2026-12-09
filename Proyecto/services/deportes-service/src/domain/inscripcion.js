@@ -20,8 +20,10 @@ const LARGO_MAXIMO_NOMBRE = 50;
 // guion o un apóstrofo (García-López, O'Connor), pero no números ni símbolos.
 const PATRON_NOMBRE = /^\p{L}+(?:[ '’-]\p{L}+)*$/u;
 
-// La misma regla que usa seguridad-service al registrar usuarios.
-const PATRON_MATRICULA = /^\d{6,10}$/;
+// La misma regla que usa seguridad-service al registrar usuarios. Antes era de 6 a 10,
+// pero seguridad y el web ya piden de 4 a 6; si no la cambio aquí, alguien con 4 o 5
+// dígitos se registra bien y luego no se puede inscribir a ningún equipo.
+const PATRON_MATRICULA = /^\d{4,6}$/;
 
 // Quita los espacios de las orillas y los repetidos ("  Ana   María " -> "Ana María").
 // normalize junta la letra con su acento, porque algunos teclados los mandan
@@ -53,7 +55,7 @@ function validarMatricula(valor) {
   const matricula = limpiarTexto(valor, 'Student ID');
 
   if (!PATRON_MATRICULA.test(matricula)) {
-    throw new ErrorDeDominio('Student ID must be 6 to 10 digits.');
+    throw new ErrorDeDominio('Student ID must be 4 to 6 digits.');
   }
   return matricula;
 }

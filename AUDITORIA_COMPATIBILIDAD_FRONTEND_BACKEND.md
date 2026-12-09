@@ -1,5 +1,7 @@
 # Auditoría de compatibilidad: frontend Campus Hub y backend
 
+> **Nota del 9 de diciembre de 2026:** después de esta revisión se quitó el rol `BECARIO` (las becas pasan a `COORDINADOR`) y la matrícula quedó de 4 a 6 dígitos en todos los servicios. Lo que falta en Android, Azure y el web está en `PENDIENTES_ANDROID_WEB_AZURE.md`. Lo de abajo se deja como estaba en su fecha.
+
 Fecha de revisión: 8 de diciembre de 2026. Alcance: lectura estática del repositorio
 `campus-hub-microservices` y del contexto funcional del frontend
 `C:\Users\rodri\Desktop\Campus_Web\frontend-web\PROJECT_CONTEXT.md`. No se modificó

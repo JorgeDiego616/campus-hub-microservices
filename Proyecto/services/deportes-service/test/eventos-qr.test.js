@@ -261,6 +261,26 @@ test('editar en la app: el organizador vuelve a pedir su QR y se actualizan tít
   assert.ok(publicados.some((p) => p.event === 'EVENTO_ACTUALIZADO'));
 });
 
+// Antes de esto, editar desde crearQR mandaba el evento completo a actualizarDatos
+// y se perdía organizador.email. Reviso que solo viajen título, categoría y sede.
+test('editar en la app solo guarda título, categoría y sede (no toca organizador ni capacidad)', async () => {
+  const { useCases, repos } = crearCasosDeUso();
+  await useCases.crearQR(entrenador, qrDelOrganizador());
+  repos.eventos.get('evt-uuid-1').organizador.email = 'jorge@ulsa.mx';
+
+  const enviados = [];
+  const original = repos.eventoRepository.actualizarDatos;
+  repos.eventoRepository.actualizarDatos = async (id, cambios) => {
+    enviados.push(cambios);
+    return original.call(repos.eventoRepository, id, cambios);
+  };
+
+  await useCases.crearQR(entrenador, qrDelOrganizador({ eventoSede: 'Gimnasio' }));
+
+  assert.deepEqual(enviados, [{ titulo: 'ULSA Classic 2026', categoria: 'DEPORTIVO', sede: 'Gimnasio' }]);
+  assert.equal(repos.eventos.get('evt-uuid-1').organizador.email, 'jorge@ulsa.mx');
+});
+
 test('RegistrationScreenView: crearQR sobre un evento existente inscribe al asistente y ocupa un lugar', async () => {
   const { useCases, repos, publicados } = crearCasosDeUso();
   await useCases.crearQR(entrenador, qrDelOrganizador());

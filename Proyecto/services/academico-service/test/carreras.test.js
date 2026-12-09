@@ -45,7 +45,7 @@ test('ADMIN y COORDINADOR crean carreras, y la auditoría dice quién fue', asyn
 test('los demás roles no pueden crear carreras', async () => {
   const { useCases, guardadas } = preparar();
 
-  for (const rol of ['ENTRENADOR', 'PROFESOR', 'BECARIO', 'ESTUDIANTE']) {
+  for (const rol of ['ENTRENADOR', 'PROFESOR', 'ESTUDIANTE']) {
     await assert.rejects(() => useCases.crearCarrera({ id: 'x', rol }, { nombre: 'Nursing' }), conCodigo('FORBIDDEN'));
   }
   await assert.rejects(() => useCases.crearCarrera(null, { nombre: 'Nursing' }), conCodigo('UNAUTHENTICATED'));

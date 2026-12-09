@@ -1,5 +1,7 @@
 # Campus Hub: mapa real de integración
 
+> **Nota del 9 de diciembre de 2026:** después de esta revisión se quitó el rol `BECARIO` (las becas pasan a `COORDINADOR`) y la matrícula quedó de 4 a 6 dígitos en todos los servicios. Lo que falta en Android, Azure y el web está en `PENDIENTES_ANDROID_WEB_AZURE.md`. Lo de abajo se deja como estaba en su fecha.
+
 ## Continuación Deportes y Eventos — 8 de diciembre de 2026
 
 Deportes ya cuenta con fichas de jugador (posición), favoritos por estudiante,

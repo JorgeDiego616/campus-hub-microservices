@@ -1,5 +1,7 @@
 # Plan de evolución del backend de Campus Hub
 
+> **Nota del 9 de diciembre de 2026:** después de este plan se quitó el rol `BECARIO` (las becas pasan a `COORDINADOR`) y la matrícula quedó de 4 a 6 dígitos en todos los servicios. Lo que falta en Android, Azure y el web está en `PENDIENTES_ANDROID_WEB_AZURE.md`. Lo de abajo se deja como estaba en su fecha.
+
 Fecha de revisión: 8 de diciembre de 2026. Rama observada: `main`. Esta es una revisión estática; no se ejecutaron pruebas, servicios ni consultas a bases, y no se verificó producción. El catálogo de necesidades del frontend procede de la solicitud y de `AUDITORIA_COMPATIBILIDAD_FRONTEND_BACKEND.md` en este repositorio; no se inspeccionó el repositorio frontend en esta tarea.
 
 La rúbrica oficial completa no está disponible en el contexto examinado. La matriz usa los criterios y proveedores enumerados en la solicitud como referencia de trabajo; no afirma una calificación ni sustituye la rúbrica y sus ponderaciones oficiales.

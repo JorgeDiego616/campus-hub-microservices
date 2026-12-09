@@ -2,6 +2,8 @@
 
 Este documento explica cómo quedó implementado el modelo de **roles jerárquicos**, la **herencia transitiva** y la **autorización por servicio** en UlsaHub.
 
+> **Actualización (9 de diciembre de 2026):** el rol `BECARIO` ya no existe; las becas las maneja `COORDINADOR` y ADMIN lo hereda. Quité BECARIO de este documento. Los conteos de las secciones de verificación son de la primera versión del RBAC: hoy `init-rbac.cql` tiene además las rutas `gql:*` y `ADMIN` también hereda de `COORDINADOR`.
+
 ---
 
 ## 1. Resumen
@@ -38,7 +40,7 @@ La autorización se aplica en dos capas:
 
 ## 3. Catálogo de roles
 
-Se definen **seis roles**:
+Se definen **cinco roles**:
 
 | Rol | Nivel | Descripción |
 |---|---|---|
@@ -46,7 +48,6 @@ Se definen **seis roles**:
 | `PROFESOR` | 2 | Docente |
 | `ENTRENADOR` | 2 | Entrenador deportivo |
 | `COORDINADOR` | 2 | Coordinador de actividades |
-| `BECARIO` | 3 | Alumno con beca |
 | `ESTUDIANTE` | 3 | Alumno regular |
 
 Los roles se siembran automáticamente en MongoDB y en Neo4j al arrancar `seguridad-service` (`ROLES_POR_DEFECTO` en `src/domain/entities.js` y `seedRoleHierarchy`).
@@ -65,7 +66,6 @@ ADMIN ──INHERITS──► ENTRENADOR
 PROFESOR ──INHERITS──► ESTUDIANTE
 ENTRENADOR ──INHERITS──► ESTUDIANTE
 COORDINADOR ──INHERITS──► ESTUDIANTE
-BECARIO ──INHERITS──► ESTUDIANTE
 ```
 
 ### Cierre transitivo
@@ -76,7 +76,6 @@ BECARIO ──INHERITS──► ESTUDIANTE
 | `PROFESOR` | `ESTUDIANTE` |
 | `ENTRENADOR` | `ESTUDIANTE` |
 | `COORDINADOR` | `ESTUDIANTE` |
-| `BECARIO` | `ESTUDIANTE` |
 | `ESTUDIANTE` | — |
 
 ### Reglas
@@ -120,7 +119,6 @@ UNWIND [
   {name: 'PROFESOR', level: 2, description: 'Docente'},
   {name: 'ENTRENADOR', level: 2, description: 'Entrenador deportivo'},
   {name: 'COORDINADOR', level: 2, description: 'Coordinador de actividades'},
-  {name: 'BECARIO', level: 3, description: 'Alumno con beca'},
   {name: 'ESTUDIANTE', level: 3, description: 'Alumno regular'}
 ] AS role
 MERGE (r:Role {name: role.name})
@@ -137,8 +135,7 @@ UNWIND [
   {superior: 'ADMIN', inferior: 'ENTRENADOR'},
   {superior: 'PROFESOR', inferior: 'ESTUDIANTE'},
   {superior: 'ENTRENADOR', inferior: 'ESTUDIANTE'},
-  {superior: 'COORDINADOR', inferior: 'ESTUDIANTE'},
-  {superior: 'BECARIO', inferior: 'ESTUDIANTE'}
+  {superior: 'COORDINADOR', inferior: 'ESTUDIANTE'}
 ] AS link
 MATCH (superior:Role {name: link.superior})
 MATCH (inferior:Role {name: link.inferior})
@@ -151,7 +148,7 @@ Se registran las 16 rutas reales de la app (incluye `tabs`, el contenedor de pes
 
 - `ESTUDIANTE` recibe las rutas base: home, equipos, noticias, partidos, perfil, API, detalles, registro de evento y `tabs`.
 - `PROFESOR`, `ENTRENADOR` y `COORDINADOR` reciben `qr_screen` por separado, porque son hermanos y no se heredan entre sí.
-- `ADMIN`, `BECARIO` y los demás roles obtienen el acceso por transitividad.
+- `ADMIN` y los demás roles obtienen el acceso por transitividad.
 - `onboarding`, `login` y `register` se marcan `public: true` y no llevan `CAN_ACCESS`.
 
 ```cypher
@@ -280,7 +277,7 @@ RETURN r.name AS rol, collect(DISTINCT m.id) AS menus
 ORDER BY rol;
 ```
 
-Resultados esperados: `Role = 6`, `Route = 16`, `CAN_ACCESS = 15`, `MenuNode = 8`, `HAS_CHILD = 7`, `NAVIGATES_TO = 6`, `CAN_VIEW_MENU = 12`, `INHERITS = 6`, `0` ciclos. Rutas efectivas: `13` para `ADMIN/PROFESOR/ENTRENADOR/COORDINADOR` y `12` para `BECARIO/ESTUDIANTE`. Menús efectivos: `8` y `6` respectivamente.
+Resultados esperados: `Role = 5`, `Route = 16`, `CAN_ACCESS = 15`, `MenuNode = 8`, `HAS_CHILD = 7`, `NAVIGATES_TO = 6`, `CAN_VIEW_MENU = 12`, `INHERITS = 6`, `0` ciclos. Rutas efectivas: `13` para `ADMIN/PROFESOR/ENTRENADOR/COORDINADOR` y `12` para `ESTUDIANTE`. Menús efectivos: `8` y `6` respectivamente.
 
 ### 5.9 `rbac.service.js` y GraphQL
 
@@ -356,7 +353,6 @@ export const Roles = Object.freeze({
   ADMIN: 'ADMIN',
   PROFESOR: 'PROFESOR',
   ENTRENADOR: 'ENTRENADOR',
-  BECARIO: 'BECARIO',
   ESTUDIANTE: 'ESTUDIANTE'
 });
 
@@ -364,7 +360,6 @@ const ROLE_INHERITANCE = Object.freeze({
   ADMIN: ['PROFESOR', 'ENTRENADOR'],
   PROFESOR: ['ESTUDIANTE'],
   ENTRENADOR: ['ESTUDIANTE'],
-  BECARIO: ['ESTUDIANTE'],
   ESTUDIANTE: []
 });
 
@@ -502,10 +497,10 @@ Casos cubiertos:
 ### RBAC en Neo4j
 
 - `init-rbac.cql` ejecutado dos veces sin duplicados (idempotente).
-- Conteos: `Role = 6`, `Route = 16`, `CAN_ACCESS = 15`, `MenuNode = 8`, `HAS_CHILD = 7`, `NAVIGATES_TO = 6`, `CAN_VIEW_MENU = 12`, `INHERITS = 6`, `User = 18` (12 reales + 6 demo), `HAS_ROLE = 18`.
+- Conteos: `Role = 5`, `Route = 16`, `CAN_ACCESS = 15`, `MenuNode = 8`, `HAS_CHILD = 7`, `NAVIGATES_TO = 6`, `CAN_VIEW_MENU = 12`, `INHERITS = 6`, `User = 17` (12 reales + 5 demo), `HAS_ROLE = 17`.
 - Ciclos en `INHERITS`: `0`.
-- Rutas efectivas: `13` para `ADMIN/PROFESOR/ENTRENADOR/COORDINADOR` y `12` para `BECARIO/ESTUDIANTE`.
-- Menús efectivos: `8` para `ADMIN/PROFESOR/ENTRENADOR/COORDINADOR` y `6` para `BECARIO/ESTUDIANTE`; `qr` aparece anidado bajo `management` solo en los roles altos.
+- Rutas efectivas: `13` para `ADMIN/PROFESOR/ENTRENADOR/COORDINADOR` y `12` para `ESTUDIANTE`.
+- Menús efectivos: `8` para `ADMIN/PROFESOR/ENTRENADOR/COORDINADOR` y `6` para `ESTUDIANTE`; `qr` aparece anidado bajo `management` solo en los roles altos.
 - GraphQL E2E: `demo-estudiante` no ve `management`/`qr` y `qr_screen = false`; `demo-entrenador`, `demo-profesor`, `demo-coordinador` y `demo-admin` ven `management` con `qr` anidado y `qr_screen = true`.
 - `node --check` en los módulos nuevos (`database.js`, `neo4j-users.js`, `rbac.service.js`, `index.js`).
 - Android: `:app:compileDebugKotlin` con `BUILD SUCCESSFUL`; menú dinámico conectado a `menuUsuario` (pestañas filtradas y botón de QR oculto sin acceso).

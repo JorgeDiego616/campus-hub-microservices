@@ -118,7 +118,7 @@ test('solo ADMIN y COORDINADOR cambian las materias', async () => {
     () => useCases.quitarMateria(actor, id)
   ];
 
-  for (const rol of ['ENTRENADOR', 'PROFESOR', 'BECARIO', 'ESTUDIANTE']) {
+  for (const rol of ['ENTRENADOR', 'PROFESOR', 'ESTUDIANTE']) {
     for (const intento of intentos({ id: 'x', rol })) await assert.rejects(intento, conCodigo('FORBIDDEN'), rol);
   }
   for (const intento of intentos(null)) await assert.rejects(intento, conCodigo('UNAUTHENTICATED'));
@@ -270,7 +270,7 @@ test('no se borra un plan con alumnos o exámenes, ni sin permiso', async () => 
   await assert.rejects(() => useCases.eliminarPlan(coordinador, 'plan-1'), conCodigo('CONFLICT', /plan that has exams/));
   base.examenes = {};
 
-  for (const rol of ['ENTRENADOR', 'PROFESOR', 'BECARIO', 'ESTUDIANTE']) {
+  for (const rol of ['ENTRENADOR', 'PROFESOR', 'ESTUDIANTE']) {
     await assert.rejects(() => useCases.eliminarPlan({ id: 'x', rol }, 'plan-1'), conCodigo('FORBIDDEN'), rol);
   }
   await assert.rejects(() => useCases.eliminarPlan(null, 'plan-1'), conCodigo('UNAUTHENTICATED'));

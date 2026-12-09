@@ -48,7 +48,7 @@ Todas llevan el header `Authorization: Bearer <token del login>`.
 | Acción | Petición | JSON que manda | Respuesta | Quién |
 |---|---|---|---|---|
 | Ver usuarios | `GET /users` | - | 200, lista por nombre | ADMIN |
-| Ver roles | `GET /roles` | - | 200, `["ADMIN", "BECARIO", ...]` | Con sesión |
+| Ver roles | `GET /roles` | - | 200, la lista con los 5 roles (BECARIO ya no existe) | Con sesión |
 | Cambiar rol | `PUT /users/{user_id}/role` | `{ "role": "COORDINADOR" }` | 200, el usuario | ADMIN |
 | Ver coordinadores | `GET /coordinators` | - | 200, lista por nombre | ADMIN |
 | Cambiar permisos | `PUT /coordinators/{coordinator_id}/permissions` | los dos permisos | 200, el coordinador | ADMIN |

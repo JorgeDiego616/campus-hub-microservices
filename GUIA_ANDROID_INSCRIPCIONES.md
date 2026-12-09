@@ -75,7 +75,7 @@ ponerlo en la pantalla, sin volver a pedirlo.
 | Campo | Cómo se captura | Regla |
 |---|---|---|
 | First name / Last name | Texto | 2 a 50 letras (acentos, ñ, espacios, guion y apóstrofo) |
-| Student ID | Teclado numérico | 6 a 10 dígitos, y debe ser **la matrícula de su cuenta** |
+| Student ID | Teclado numérico | 4 a 6 dígitos, y debe ser **la matrícula de su cuenta** |
 | Career | Lista con los nombres de `GET /careers` | Una de la lista; se manda el **nombre**, no el id |
 | Semester | Lista del 1 al 10 | Se manda como número, no como texto |
 
@@ -402,7 +402,7 @@ private fun EnrollmentForm(state: TeamDetailUiState, onSubmit: (EnrollmentReques
     // Son las mismas reglas del backend; aquí sirven para avisar antes de mandar.
     val nameRule = Regex("^\\p{L}+(?:[ '’-]\\p{L}+)*$")
     fun nameOk(value: String) = value.trim().let { it.length in 2..50 && nameRule.matches(it) }
-    val idOk = Regex("^\\d{6,10}$").matches(studentId)
+    val idOk = Regex("^\\d{4,6}$").matches(studentId)
     val formOk = nameOk(firstName) && nameOk(lastName) && idOk && career.isNotEmpty() && semester.isNotEmpty()
 
     OutlinedTextField(

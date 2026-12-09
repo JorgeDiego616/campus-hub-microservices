@@ -16,22 +16,26 @@ UNWIND [
   {name: 'PROFESOR', level: 2, description: 'Docente'},
   {name: 'ENTRENADOR', level: 2, description: 'Entrenador deportivo'},
   {name: 'COORDINADOR', level: 2, description: 'Coordinador de actividades'},
-  {name: 'BECARIO', level: 2, description: 'Coordinador de becas'},
   {name: 'ESTUDIANTE', level: 3, description: 'Alumno regular'}
 ] AS role
 MERGE (r:Role {name: role.name})
 SET r.level = role.level, r.description = role.description;
+
+// 2.0.1) Quito BECARIO si ya existía de antes. Ese rol ya no se usa: las becas
+// ahora las maneja COORDINADOR. Como el MERGE solo agrega, si no lo borro aquí
+// el nodo se queda con sus permisos viejos. DETACH DELETE también le quita sus
+// relaciones (INHERITS, CAN_ACCESS, CAN_VIEW_MENU, HAS_ROLE).
+MATCH (r:Role {name: 'BECARIO'})
+DETACH DELETE r;
 
 // 2.1) Jerarquia: el rol superior hereda hacia el inferior
 UNWIND [
   {superior: 'ADMIN', inferior: 'PROFESOR'},
   {superior: 'ADMIN', inferior: 'ENTRENADOR'},
   {superior: 'ADMIN', inferior: 'COORDINADOR'},
-  {superior: 'ADMIN', inferior: 'BECARIO'},
   {superior: 'PROFESOR', inferior: 'ESTUDIANTE'},
   {superior: 'ENTRENADOR', inferior: 'ESTUDIANTE'},
-  {superior: 'COORDINADOR', inferior: 'ESTUDIANTE'},
-  {superior: 'BECARIO', inferior: 'ESTUDIANTE'}
+  {superior: 'COORDINADOR', inferior: 'ESTUDIANTE'}
 ] AS link
 MATCH (superior:Role {name: link.superior})
 MATCH (inferior:Role {name: link.inferior})
@@ -79,8 +83,7 @@ UNWIND [
   {role: 'ESTUDIANTE', path: 'registration_screen/{eventId}'},
   {role: 'ENTRENADOR', path: 'qr_screen'},
   {role: 'PROFESOR', path: 'qr_screen'},
-  {role: 'COORDINADOR', path: 'qr_screen'},
-  {role: 'BECARIO', path: 'qr_screen'}
+  {role: 'COORDINADOR', path: 'qr_screen'}
 ] AS access
 MATCH (r:Role {name: access.role})
 MATCH (rt:Route {path: access.path})
@@ -168,7 +171,7 @@ UNWIND [
   {role: 'ESTUDIANTE', path: 'gql:inscribirseEnEquipo'},
   {role: 'ESTUDIANTE', path: 'gql:darseDeBajaDeEquipo'},
   {role: 'ENTRENADOR', path: 'gql:registrarPractica'},
-  {role: 'BECARIO', path: 'gql:asignarBeneficiarioBeca'},
+  {role: 'COORDINADOR', path: 'gql:asignarBeneficiarioBeca'},
   {role: 'PROFESOR', path: 'gql:registrarCalificacion'},
   {role: 'PROFESOR', path: 'gql:registrarFalta'},
   {role: 'PROFESOR', path: 'gql:registrarAsistenciaClase'},
@@ -176,7 +179,8 @@ UNWIND [
   {role: 'ESTUDIANTE', path: 'gql:inscribirAlumno'},
   {role: 'ADMIN', path: 'gql:guardarPerfilAcademico'},
   {role: 'ESTUDIANTE', path: 'gql:registrarHorasComplementarias'},
-  {role: 'BECARIO', path: 'gql:registrarHorasBecarias'}
+  // Antes era de BECARIO; ahora las becas son de COORDINADOR (igual que en neo4j-routes.js).
+  {role: 'COORDINADOR', path: 'gql:registrarHorasBecarias'}
 ] AS access
 MATCH (r:Role {name: access.role})
 MATCH (rt:Route {path: access.path})
@@ -267,9 +271,7 @@ UNWIND [
   {role: 'ENTRENADOR', menu: 'management'},
   {role: 'ENTRENADOR', menu: 'qr'},
   {role: 'COORDINADOR', menu: 'management'},
-  {role: 'COORDINADOR', menu: 'qr'},
-  {role: 'BECARIO', menu: 'management'},
-  {role: 'BECARIO', menu: 'qr'}
+  {role: 'COORDINADOR', menu: 'qr'}
 ] AS view
 MATCH (r:Role {name: view.role})
 MATCH (m:MenuNode {id: view.menu})
@@ -280,13 +282,16 @@ MATCH (u:User) WHERE u.demo = true
 MATCH (u)-[old:HAS_ROLE]->(:Role)
 DELETE old;
 
+// El usuario demo del rol que quité ya no sirve para nada, así que lo borro.
+MATCH (u:User {id: 'demo-becario', demo: true})
+DETACH DELETE u;
+
 UNWIND [
   {id: 'demo-admin', role: 'ADMIN'},
   {id: 'demo-profesor', role: 'PROFESOR'},
   {id: 'demo-entrenador', role: 'ENTRENADOR'},
   {id: 'demo-coordinador', role: 'COORDINADOR'},
-  {id: 'demo-estudiante', role: 'ESTUDIANTE'},
-  {id: 'demo-becario', role: 'BECARIO'}
+  {id: 'demo-estudiante', role: 'ESTUDIANTE'}
 ] AS demo
 MERGE (u:User {id: demo.id})
 SET u.role = demo.role, u.demo = true

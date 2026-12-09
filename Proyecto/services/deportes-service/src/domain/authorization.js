@@ -11,7 +11,6 @@ export const Roles = Object.freeze({
 // Copia de las relaciones [:INHERITS] de Neo4j (rol -> roles que hereda).
 // La decisión principal ya la toma el Gateway con Neo4j; esto es la segunda
 // capa por si alguien llama al subgrafo directo. Le faltaba COORDINADOR.
-// BECARIO = coordinador de becas (nivel 2), ADMIN también lo hereda.
 const ROLE_INHERITANCE = Object.freeze({
   ADMIN: ['PROFESOR', 'ENTRENADOR', 'COORDINADOR'],
   PROFESOR: ['ESTUDIANTE'],
@@ -128,6 +127,19 @@ export function assertCanSeeEnrolled(actor, equipo) {
   }
 }
 
+// Registrar práctica usa la misma regla que la lista (a cargo del equipo), pero
+// antes reutilizaba assertCanSeeEnrolled y el error decía "see the students",
+// que no tiene nada que ver con prácticas. Por eso le hice la suya.
+export function assertCanRegisterPractice(actor, equipo) {
+  requireActor(actor);
+
+  if (!estaACargo(actor, equipo)) {
+    throw new GraphQLError('You can only register practices for the teams assigned to you.', {
+      extensions: { code: 'FORBIDDEN', http: { status: 403 } }
+    });
+  }
+}
+
 // Inscribirse es solo para ESTUDIANTE. No uso assertAnyRole porque los demás roles
 // heredan de ESTUDIANTE y también pasarían (hasta el ADMIN).
 export function assertCanEnroll(actor) {
@@ -144,11 +156,10 @@ export function assertCanEnroll(actor) {
 
 // Los mismos roles que en Neo4j pueden entrar a la pantalla "Crear evento / QR"
 // (qr_screen en neo4j-routes.js). ADMIN los hereda a todos.
-// BECARIO aquí es el coordinador de becas (staff), no un alumno con beca.
 export const GESTORES_EVENTOS = Object.freeze([
   Roles.ENTRENADOR,
   Roles.PROFESOR,
-  Roles.COORDINADOR,
+  Roles.COORDINADOR
 ]);
 
 export function puedeGestionarEventos(actor) {

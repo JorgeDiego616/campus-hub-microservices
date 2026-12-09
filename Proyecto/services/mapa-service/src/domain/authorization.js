@@ -11,7 +11,6 @@ export const Roles = Object.freeze({
 // Copia de las relaciones [:INHERITS] de Neo4j (rol -> roles que hereda).
 // La decisión principal ya la toma el Gateway con Neo4j; esto es la segunda
 // capa por si alguien llama al subgrafo directo. Le faltaba COORDINADOR.
-// BECARIO = coordinador de becas (nivel 2), ADMIN también lo hereda.
 const ROLE_INHERITANCE = Object.freeze({
   ADMIN: ['PROFESOR', 'ENTRENADOR', 'COORDINADOR'],
   PROFESOR: ['ESTUDIANTE'],

@@ -1,4 +1,4 @@
-import { assertCanEditCapacity, assertCanSeeEnrolled } from '../domain/authorization.js';
+import { assertCanEditCapacity, assertCanRegisterPractice } from '../domain/authorization.js';
 import { cupoMenorQueInscritos, validarCupo } from '../domain/cupo.js';
 import { Equipo } from '../domain/entities.js';
 import { ConflictoDeNegocio, ErrorDeDominio, RecursoNoEncontrado } from '../domain/errors.js';
@@ -227,7 +227,7 @@ export function createSportsUseCases({ repositories, eventPublisher, buscarEntre
   }) {
     const equipo = await equipoRepository.requireById(equipoId);
 
-    assertCanSeeEnrolled(actor, equipo);
+    assertCanRegisterPractice(actor, equipo);
 
     const equipoDominio = new Equipo(
       equipo.id,

@@ -416,7 +416,15 @@ export function createEventosUseCases({
 
     if (sinCambios) return evento;
 
-    const actualizado = await eventoRepository.actualizarDatos(evento.id, cambios);
+    // Solo mando los 3 campos que se pueden editar desde aquí. actualizarDatos
+    // ahora hace $set de todo lo que le pase (lo cambiaron para actualizarEvento),
+    // y si le mandaba "cambios" completo reescribía el organizador sin su email
+    // y volvía a guardar fecha, horas y capacidad con lo que yo había leído antes.
+    const actualizado = await eventoRepository.actualizarDatos(evento.id, {
+      titulo: cambios.titulo,
+      categoria: cambios.categoria,
+      sede: cambios.sede
+    });
 
     await eventPublisher.publish('EVENTO_ACTUALIZADO', {
       ...datosAuditoria(actor),
@@ -476,7 +484,7 @@ export function createEventosUseCases({
     const usuarioId = textoObligatorio(input.usuarioId, 'usuarioId', 100);
 
     // Un estudiante solo puede sacar su propio pase; para otra persona
-    // tiene que ser un gestor (igual que BECARIO con las horas becarias).
+    // tiene que ser un gestor (igual que COORDINADOR con las horas becarias).
     if (usuarioId !== actor.id) assertCanManageEvents(actor);
 
     let registro = await inscribir(actor, evento, {
