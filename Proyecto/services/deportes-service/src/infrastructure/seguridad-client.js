@@ -53,6 +53,21 @@ export function createSeguridadClient({ url, peticion }) {
       });
 
       return verUsuario?.matricula ?? null;
+    },
+
+    // Para cuando un ADMIN o COORDINADOR inscribe a otro alumno. No uso verUsuario
+    // porque ese solo deja ver el propio usuario (o todo si es ADMIN). estudiante(id)
+    // ya lo pueden ver ADMIN y COORDINADOR con permiso de deportes, y además solo
+    // regresa estudiantes activos, así que si regresa null no es un alumno válido.
+    async buscarMatriculaDeEstudiante(alumnoId, authorization) {
+      const { estudiante } = await consultar({
+        query: 'query MatriculaDeEstudiante($id: ID!) { estudiante(id: $id) { matricula } }',
+        variables: { id: alumnoId },
+        authorization,
+        mensajeDeError: "We couldn't check the student. Try again later."
+      });
+
+      return estudiante?.matricula ?? null;
     }
   };
 }

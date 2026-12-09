@@ -116,6 +116,7 @@ async function main() {
     },
     eventPublisher,
     buscarMatricula: seguridadClient.buscarMatricula,
+    buscarMatriculaDeEstudiante: seguridadClient.buscarMatriculaDeEstudiante,
     listarCarreras: academicoClient.listarCarreras
   });
 
@@ -262,6 +263,22 @@ async function main() {
       darseDeBajaDeEquipo: async (_, { equipoId }, { actor }) => {
         assertCanReadSports(actor);
         return inscripcionesUseCases.darseDeBaja(actor, equipoId);
+      },
+
+      // Las del gestor. conPermisos le agrega al COORDINADOR sus permisos para que el
+      // caso de uso revise que tenga DEPORTES (el ADMIN pasa siempre).
+      inscribirAlumnoEnEquipo: async (_, { equipoId, alumnoId, input }, { actor, authorization }) => {
+        assertCanReadSports(actor);
+        return inscripcionesUseCases.inscribirAlumno(
+          await conPermisos(actor, authorization),
+          { ...input, equipoId, alumnoId },
+          authorization
+        );
+      },
+
+      darDeBajaAlumnoDeEquipo: async (_, { equipoId, alumnoId }, { actor, authorization }) => {
+        assertCanReadSports(actor);
+        return inscripcionesUseCases.darDeBajaAlumno(await conPermisos(actor, authorization), equipoId, alumnoId);
       },
 
       registrarPractica: async (

@@ -64,6 +64,8 @@ export const GRAPHQL_OPERATIONS = [
   { path: 'gql:actualizarCupo', title: 'Actualizar cupo de equipo', public: false },
   { path: 'gql:inscribirseEnEquipo', title: 'Inscribirse en equipo', public: false },
   { path: 'gql:darseDeBajaDeEquipo', title: 'Darse de baja de equipo', public: false },
+  { path: 'gql:inscribirAlumnoEnEquipo', title: 'Inscribir alumno en equipo', public: false },
+  { path: 'gql:darDeBajaAlumnoDeEquipo', title: 'Dar de baja alumno de equipo', public: false },
   { path: 'gql:registrarPractica', title: 'Registrar práctica', public: false },
   { path: 'gql:crearEspacio', title: 'Crear espacio', public: false },
   { path: 'gql:activarEspacio', title: 'Activar espacio', public: false },
@@ -217,7 +219,11 @@ export const PERMISSION_ACCESS = {
     'gql:eliminarEquipo',
     'gql:asignarEntrenador',
     'gql:quitarEntrenador',
-    'gql:actualizarCupo'
+    'gql:actualizarCupo',
+    // Inscribir y dar de baja a otro alumno: igual que administrar equipos, solo
+    // ADMIN y el COORDINADOR que tenga DEPORTES (no se lo doy al rol completo).
+    'gql:inscribirAlumnoEnEquipo',
+    'gql:darDeBajaAlumnoDeEquipo'
   ],
   [Permisos.ACADEMICO]: [
     'gql:crearCarrera',

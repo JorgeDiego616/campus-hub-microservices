@@ -81,6 +81,29 @@ export function noInscrito() {
   return new RecursoNoEncontrado('You are not enrolled in this team.');
 }
 
+// Estos tres son para cuando un ADMIN o COORDINADOR inscribe a otro alumno. Los hice
+// aparte porque los de arriba hablan de "you" (el propio estudiante) y aquí el que
+// lee el error es el gestor, no el alumno.
+export function alumnoYaInscrito() {
+  return new ConflictoDeNegocio('The student is already enrolled in this team.');
+}
+
+export function alumnoNoInscrito() {
+  return new RecursoNoEncontrado('The student is not enrolled in this team.');
+}
+
+export function alumnoNoExiste() {
+  return new RecursoNoEncontrado('The student does not exist or is not active.');
+}
+
+// Igual que validarMatriculaPropia, pero contra la cuenta del alumno que se inscribe,
+// para que el gestor no meta a alguien con la matrícula de otro.
+export function validarMatriculaDelAlumno(matricula, matriculaDelAlumno) {
+  if (matricula !== matriculaDelAlumno?.trim()) {
+    throw new ErrorDeDominio("Student ID does not match the student's account.");
+  }
+}
+
 // La matrícula del formulario debe ser la de la cuenta con la que inició sesión.
 export function validarMatriculaPropia(matricula, matriculaDeLaCuenta) {
   if (matricula !== matriculaDeLaCuenta?.trim()) {

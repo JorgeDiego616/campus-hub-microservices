@@ -109,6 +109,8 @@ UNWIND [
   {path: 'gql:actualizarCupo', title: 'Actualizar cupo de equipo', public: false},
   {path: 'gql:inscribirseEnEquipo', title: 'Inscribirse en equipo', public: false},
   {path: 'gql:darseDeBajaDeEquipo', title: 'Darse de baja de equipo', public: false},
+  {path: 'gql:inscribirAlumnoEnEquipo', title: 'Inscribir alumno en equipo', public: false},
+  {path: 'gql:darDeBajaAlumnoDeEquipo', title: 'Dar de baja alumno de equipo', public: false},
   {path: 'gql:registrarPractica', title: 'Registrar práctica', public: false},
   {path: 'gql:asignarBeneficiarioBeca', title: 'Asignar beneficiario de beca', public: false},
   {path: 'gql:crearEspacio', title: 'Crear espacio', public: false},
@@ -203,6 +205,9 @@ UNWIND [
   {permiso: 'DEPORTES', path: 'gql:asignarEntrenador'},
   {permiso: 'DEPORTES', path: 'gql:quitarEntrenador'},
   {permiso: 'DEPORTES', path: 'gql:actualizarCupo'},
+  // Igual que en neo4j-routes.js: inscribir y dar de baja a otro alumno es del permiso DEPORTES.
+  {permiso: 'DEPORTES', path: 'gql:inscribirAlumnoEnEquipo'},
+  {permiso: 'DEPORTES', path: 'gql:darDeBajaAlumnoDeEquipo'},
   {permiso: 'ACADEMICO', path: 'gql:crearCarrera'},
   {permiso: 'ACADEMICO', path: 'gql:asignarCarrera'},
   {permiso: 'ACADEMICO', path: 'gql:crearMateria'},
