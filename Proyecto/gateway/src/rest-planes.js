@@ -8,6 +8,8 @@
 //   POST   /subjects              SubjectRequest  -> SubjectResponse
 //   GET    /periods               -               -> [PeriodResponse]
 //   POST   /periods               PeriodRequest   -> PeriodResponse
+//   PUT    /periods/{id}          PeriodRequest   -> PeriodResponse
+//   DELETE /periods/{id}          -               -> { period_id, deleted }
 //   GET    /professors            -               -> [{ professor_id, name }]
 //   GET    /subject-limit         -               -> { limit }
 //   PUT    /subject-limit         { limit }       -> { limit }
@@ -52,6 +54,11 @@ export const OPERACIONES_PLANES = Object.freeze({
   periodos: `query Periodos { periodos { ${CAMPOS_PERIODO} } }`,
   crearPeriodo: `
     mutation CrearPeriodo($input: PeriodoInput!) { crearPeriodo(input: $input) { ${CAMPOS_PERIODO} } }`,
+  actualizarPeriodo: `
+    mutation ActualizarPeriodo($id: ID!, $input: PeriodoInput!) {
+      actualizarPeriodo(id: $id, input: $input) { ${CAMPOS_PERIODO} }
+    }`,
+  eliminarPeriodo: 'mutation EliminarPeriodo($id: ID!) { eliminarPeriodo(id: $id) }',
   // Esta la contesta seguridad-service, que es donde viven los usuarios.
   profesores: 'query Profesores { profesores { id nombre } }',
   limiteMaterias: 'query LimiteMaterias { limiteMaterias }',
@@ -249,6 +256,7 @@ export function horarioParaApp({ carrera, periodo, dias }) {
 
 const MATERIAS = /^\/subjects$/;
 const PERIODOS = /^\/periods$/;
+const PERIODO = /^\/periods\/([^/]+)$/;
 const PROFESORES = /^\/professors$/;
 const LIMITE = /^\/subject-limit$/;
 const PLANES = /^\/plans$/;
@@ -290,6 +298,20 @@ export const RUTAS_PLANES = [
     variables: (_params, cuerpo) => ({ input: periodoDesdeApp(cuerpo) }),
     respuesta: (data) => periodoParaApp(data.crearPeriodo),
     status: 201
+  },
+  {
+    metodo: 'PUT',
+    patron: PERIODO,
+    operacion: 'actualizarPeriodo',
+    variables: ([id], cuerpo) => ({ id, input: periodoDesdeApp(cuerpo) }),
+    respuesta: (data) => periodoParaApp(data.actualizarPeriodo)
+  },
+  {
+    metodo: 'DELETE',
+    patron: PERIODO,
+    operacion: 'eliminarPeriodo',
+    variables: ([id]) => ({ id }),
+    respuesta: (data) => ({ period_id: data.eliminarPeriodo, deleted: true })
   },
   {
     metodo: 'GET',

@@ -77,6 +77,9 @@ test('cada ruta manda lo correcto a GraphQL y contesta lo que espera la app', as
     ['GET', '/periods', undefined, { periodos: [periodoGraphQL] }, {}, 200, [periodoApp]],
     ['POST', '/periods', { name: 'Fall 2027', start_date: '2027-08-01', end_date: '2027-12-15' }, { crearPeriodo: periodoGraphQL },
       { input: { nombre: 'Fall 2027', fechaInicio: '2027-08-01', fechaFin: '2027-12-15' } }, 201, periodoApp],
+    ['PUT', '/periods/p-1', { name: 'Fall 2027', start_date: '2027-08-01', end_date: '2027-12-15' }, { actualizarPeriodo: periodoGraphQL },
+      { id: 'p-1', input: { nombre: 'Fall 2027', fechaInicio: '2027-08-01', fechaFin: '2027-12-15' } }, 200, periodoApp],
+    ['DELETE', '/periods/p-1', undefined, { eliminarPeriodo: 'p-1' }, { id: 'p-1' }, 200, { period_id: 'p-1', deleted: true }],
     ['GET', '/professors', undefined, { profesores: [{ id: 'pr-1', nombre: 'Luis' }] }, {}, 200, [{ professor_id: 'pr-1', name: 'Luis' }]],
     ['GET', '/subject-limit', undefined, { limiteMaterias: 6 }, {}, 200, { limit: 6 }],
     ['PUT', '/subject-limit', { limit: 7 }, { actualizarLimiteMaterias: 7 }, { limite: 7 }, 200, { limit: 7 }],
@@ -144,6 +147,7 @@ test('si falta un dato o no es del tipo correcto da 400 y no llega a GraphQL', a
 
   const malos = [
     ['POST', '/subjects', { name: 'Math' }], ['POST', '/subjects', { name: 'Math', credits: '8' }], ['POST', '/subjects', { credits: 8 }],
+    ['PUT', '/periods/p-1', { name: 'X' }], ['PUT', '/periods/p-1', { name: 'X', start_date: '2027-02-31', end_date: '2027-12-01' }],
     ['POST', '/periods', { name: 'X', start_date: '2027-08-01' }], ['POST', '/periods', { name: 'X', start_date: '01/08/2027', end_date: '2027-12-01' }],
     ['POST', '/periods', { name: 'X', start_date: '2027-02-31', end_date: '2027-12-01' }], ['POST', '/periods', { name: 'X', start_date: '2027-13-01', end_date: '2028-01-01' }],
     ['PUT', '/subject-limit', {}], ['PUT', '/subject-limit', { limit: '6' }], ['PUT', '/subject-limit', { limit: 6.5 }],
