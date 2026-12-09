@@ -47,6 +47,7 @@ const GRAPHQL_OPERATIONS = [
   { path: 'gql:logout', title: 'Cerrar sesión', public: true },
   { path: 'gql:crearRol', title: 'Crear rol', public: false },
   { path: 'gql:cambiarRolUsuario', title: 'Cambiar rol de usuario', public: false },
+  { path: 'gql:cambiarPermisosCoordinador', title: 'Cambiar permisos de coordinador', public: false },
   { path: 'gql:registrarEquipo', title: 'Registrar equipo', public: false },
   // Editar y borrar equipos desde la app. Si no están aquí, el Gateway las
   // rechaza con 403 aunque el usuario sea ADMIN.
@@ -96,6 +97,7 @@ const GRAPHQL_OPERATIONS = [
 const GRAPHQL_ACCESS = [
   { role: 'ADMIN', path: 'gql:crearRol' },
   { role: 'ADMIN', path: 'gql:cambiarRolUsuario' },
+  { role: 'ADMIN', path: 'gql:cambiarPermisosCoordinador' },
   { role: 'ADMIN', path: 'gql:crearEspacio' },
   { role: 'ADMIN', path: 'gql:activarEspacio' },
   { role: 'ADMIN', path: 'gql:desactivarEspacio' },

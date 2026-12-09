@@ -14,6 +14,19 @@ type Profesor {
   nombre: String!
 }
 
+# Lo que el ADMIN le deja manejar a un coordinador.
+enum Permiso {
+  DEPORTES
+  ACADEMICO
+}
+
+# nombre es el completo. permisos viene vacío si no le han dado ninguno.
+type Coordinador {
+  id: ID!
+  nombre: String!
+  permisos: [Permiso!]!
+}
+
 # nombre es el completo. Sin email: para asignar carrera no hace falta.
 type Estudiante {
   id: ID!
@@ -41,6 +54,8 @@ extend type Query {
   estudiante(id: ID!): Estudiante
   # Los activos, por orden alfabético.
   estudiantes: [Estudiante!]!
+  # Solo ADMIN. Los activos, por orden alfabético.
+  coordinadores: [Coordinador!]!
   validarAccesoRuta(path: String!): Boolean!
   menuUsuario: [MenuNode!]!
 }
@@ -61,6 +76,9 @@ extend type Mutation {
     userId: ID!
     nuevoRol: String!
   ): Usuario!
+
+  # Solo ADMIN. La lista reemplaza a la anterior; [] le quita todos.
+  cambiarPermisosCoordinador(id: ID!, permisos: [Permiso!]!): Coordinador!
 
   login(email: String!, password: String!): AuthPayload!
 

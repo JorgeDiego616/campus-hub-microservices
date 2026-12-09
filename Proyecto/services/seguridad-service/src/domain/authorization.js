@@ -62,6 +62,15 @@ export function assertPuedeListarUsuarios(actor) {
   }
 }
 
+// Ver a los coordinadores y darles permisos es solo del ADMIN. Si un coordinador pudiera,
+// se los daría él mismo.
+export function assertPuedeDarPermisos(actor) {
+  requireActor(actor);
+  if (!esAdmin(actor)) {
+    throw prohibido('Only an ADMIN can manage coordinator permissions.');
+  }
+}
+
 // La lista de entrenadores la ven los que pueden asignarles equipos. No uso
 // allUsuarios porque esa es solo de ADMIN y trae emails y matrículas de todos.
 export function assertPuedeVerEntrenadores(actor) {

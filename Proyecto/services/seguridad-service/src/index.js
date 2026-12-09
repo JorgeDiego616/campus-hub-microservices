@@ -68,6 +68,8 @@ import {
 } from './infrastructure/neo4j-users.js';
 
 import { rbacService } from './application/rbac.service.js';
+import { CoordinadoresUseCases } from './application/coordinadores-use-cases.js';
+import { coordinadoresRepository } from './infrastructure/coordinadores-repository.js';
 
 // --------------------------------------------------
 // CONFIGURACIÓN GENERAL
@@ -177,6 +179,11 @@ console.log(
 const driver = getDriver();
 
 console.log('⚡ Neo4j conectado exitosamente.');
+
+const coordinadores = new CoordinadoresUseCases({
+  repositorio: coordinadoresRepository,
+  copiarANeo4j: (usuario) => upsertUserGraph(driver, usuario)
+});
 
 // --------------------------------------------------
 // UTILIDADES
@@ -292,6 +299,8 @@ const resolvers = {
 
       return docs.map(aEstudiante);
     },
+
+    coordinadores: (_, __, context) => coordinadores.listar(context.currentUser),
 
     // Lista de roles con caché en Redis (5 minutos).
     // No es información sensible, pero tampoco tiene por qué ser pública:
@@ -768,6 +777,36 @@ const resolvers = {
         nombre: doc.nombre
       };
     },
+
+    // ----------------------------------------------
+    // PERMISOS DE COORDINADOR
+    // ----------------------------------------------
+
+    cambiarPermisosCoordinador: (_, { id, permisos }, context) =>
+      coordinadores.cambiarPermisos(
+        context.currentUser,
+        id,
+        permisos,
+        // usuario_id es el ADMIN; usuario_afectado es el coordinador.
+        ({ usuarioAfectado, anteriores, nuevos }) =>
+          emitirEventoSeguridad({
+            tipo_evento: 'ASIGNACION_ROL_PERMISO',
+            usuario_id: context.currentUser.id,
+            ip_origen: obtenerIp(context),
+            resultado: 'exitoso',
+            severidad: 'CRITICAL',
+            motivo: 'Cambio de permisos de un coordinador',
+            jti: context.jti,
+            operacion: 'cambiarPermisosCoordinador',
+            metadata: {
+              tipo_operacion: 'cambiar_permisos',
+              usuario_afectado: usuarioAfectado,
+              permisos_anteriores: anteriores,
+              permisos_nuevos: nuevos,
+              realizado_por: context.currentUser.id
+            }
+          })
+      ),
 
     // ----------------------------------------------
     // CAMBIAR ROL DE USUARIO

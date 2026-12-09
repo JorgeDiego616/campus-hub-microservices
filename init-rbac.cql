@@ -97,6 +97,7 @@ UNWIND [
   {path: 'gql:logout', title: 'Cerrar sesión', public: true},
   {path: 'gql:crearRol', title: 'Crear rol', public: false},
   {path: 'gql:cambiarRolUsuario', title: 'Cambiar rol de usuario', public: false},
+  {path: 'gql:cambiarPermisosCoordinador', title: 'Cambiar permisos de coordinador', public: false},
   {path: 'gql:registrarEquipo', title: 'Registrar equipo', public: false},
   {path: 'gql:actualizarEquipo', title: 'Actualizar equipo', public: false},
   {path: 'gql:eliminarEquipo', title: 'Eliminar equipo', public: false},
@@ -139,6 +140,7 @@ SET rt.title = op.title, rt.public = op.public, rt.tipo = 'graphql';
 UNWIND [
   {role: 'ADMIN', path: 'gql:crearRol'},
   {role: 'ADMIN', path: 'gql:cambiarRolUsuario'},
+  {role: 'ADMIN', path: 'gql:cambiarPermisosCoordinador'},
   {role: 'ADMIN', path: 'gql:crearEspacio'},
   {role: 'ADMIN', path: 'gql:activarEspacio'},
   {role: 'ADMIN', path: 'gql:desactivarEspacio'},
