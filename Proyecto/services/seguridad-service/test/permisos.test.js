@@ -199,3 +199,16 @@ test('crear, editar y borrar tarjetas de noticias solo lo da el permiso ACADEMIC
     assert.ok(!GRAPHQL_ACCESS.some((acceso) => acceso.path === path), path);
   }
 });
+
+// Los partidos sencillos de la app los maneja el ADMIN o el COORDINADOR con DEPORTES; ningún
+// rol los tiene completo (ni el ENTRENADOR, que en los torneos del web sí pone resultados).
+test('crear, editar, finalizar y borrar partidos de la app solo lo da el permiso DEPORTES', () => {
+  const paths = ['crearEncuentro', 'actualizarEncuentro', 'finalizarEncuentro', 'corregirMarcadorEncuentro', 'borrarEncuentro']
+    .map((nombre) => `gql:${nombre}`);
+  for (const path of paths) {
+    assert.ok(GRAPHQL_OPERATIONS.some((operacion) => operacion.path === path && operacion.public === false), path);
+    assert.ok(PERMISSION_ACCESS.DEPORTES.includes(path), path);
+    assert.ok(!PERMISSION_ACCESS.ACADEMICO.includes(path), path);
+    assert.ok(!GRAPHQL_ACCESS.some((acceso) => acceso.path === path), path);
+  }
+});

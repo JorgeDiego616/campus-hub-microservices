@@ -124,6 +124,11 @@ export const GRAPHQL_OPERATIONS = [
   { path: 'gql:crearTarjetaNoticia', title: 'Crear tarjeta de noticia', public: false },
   { path: 'gql:actualizarTarjetaNoticia', title: 'Actualizar tarjeta de noticia', public: false },
   { path: 'gql:borrarTarjetaNoticia', title: 'Borrar tarjeta de noticia', public: false },
+  { path: 'gql:crearEncuentro', title: 'Crear partido de la app', public: false },
+  { path: 'gql:actualizarEncuentro', title: 'Actualizar partido de la app', public: false },
+  { path: 'gql:finalizarEncuentro', title: 'Finalizar partido de la app', public: false },
+  { path: 'gql:corregirMarcadorEncuentro', title: 'Corregir score de partido de la app', public: false },
+  { path: 'gql:borrarEncuentro', title: 'Borrar partido de la app', public: false },
   { path: 'gql:guardarProducto', title: 'Administrar productos', public: false },
   { path: 'gql:crearPedido', title: 'Crear pedido de tienda', public: false },
   { path: 'gql:cambiarEstadoPedido', title: 'Gestionar pedidos', public: false },
@@ -226,7 +231,14 @@ export const PERMISSION_ACCESS = {
     // Inscribir y dar de baja a otro alumno: igual que administrar equipos, solo
     // ADMIN y el COORDINADOR que tenga DEPORTES (no se lo doy al rol completo).
     'gql:inscribirAlumnoEnEquipo',
-    'gql:darDeBajaAlumnoDeEquipo'
+    'gql:darDeBajaAlumnoDeEquipo',
+    // Los partidos sencillos de la app (encuentros): crear, editar, finalizar con su score,
+    // corregirlo y borrar. Cualquier gestor de deportes, aunque no lo haya creado.
+    'gql:crearEncuentro',
+    'gql:actualizarEncuentro',
+    'gql:finalizarEncuentro',
+    'gql:corregirMarcadorEncuentro',
+    'gql:borrarEncuentro'
   ],
   [Permisos.ACADEMICO]: [
     'gql:crearCarrera',
