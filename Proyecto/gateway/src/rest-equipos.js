@@ -35,7 +35,8 @@ export const CAMPOS_EQUIPO = `
 // La app va en inglés pero en MongoDB las categorías están en español. Las
 // traduzco aquí para no tener que cambiar los equipos que ya están guardados.
 const CATEGORIA_DESDE_APP = Object.freeze({ MEN: 'VARONIL', WOMEN: 'FEMENIL', MIXED: 'MIXTO' });
-const CATEGORIA_A_APP = Object.freeze({ VARONIL: 'MEN', FEMENIL: 'WOMEN', MIXTO: 'MIXED' });
+// Con export porque rest-partidos.js también enseña la categoría.
+export const CATEGORIA_A_APP = Object.freeze({ VARONIL: 'MEN', FEMENIL: 'WOMEN', MIXTO: 'MIXED' });
 
 // AVAILABLE = "Spots available" (verde), FULL = "Team full" (rojo).
 const ESTADO_CUPO_A_APP = Object.freeze({ DISPONIBLE: 'AVAILABLE', LLENO: 'FULL' });
