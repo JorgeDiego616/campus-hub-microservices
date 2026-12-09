@@ -150,3 +150,68 @@ test('los errores llegan con su código HTTP y su mensaje', async () => {
     });
   }
 });
+
+// ---------------- El gestor inscribe y da de baja a otro alumno ----------------
+
+test('GET /teams/{id}/candidates regresa los alumnos que todavía no están en el equipo', async () => {
+  const { pedir, llamadas } = conRespuesta({
+    data: {
+      estudiantes: [
+        { id: 'u-1', matricula: '260001', nombre: 'Ana Núñez' },
+        { id: 'u-2', matricula: '260002', nombre: 'Beto Ruiz' }
+      ],
+      inscritosDeEquipo: [{ usuarioId: 'u-1' }]
+    }
+  });
+
+  assert.deepEqual(await pedir('GET', '/teams/eq-1/candidates'), {
+    status: 200, json: [{ user_id: 'u-2', student_id: '260002', name: 'Beto Ruiz' }]
+  });
+  assert.match(llamadas[0].query, /estudiantes \{/);
+  assert.match(llamadas[0].query, /inscritosDeEquipo\(/);
+  assert.deepEqual(llamadas[0].variables, { equipoId: 'eq-1' });
+});
+
+test('POST /teams/{id}/enrollments/{user_id} inscribe a ese alumno con el mismo formulario', async () => {
+  const { pedir, llamadas } = conRespuesta({
+    data: { inscribirAlumnoEnEquipo: { ...inscripcionGraphQL, equipo: equipoGraphQL } }
+  });
+
+  assert.deepEqual(await pedir('POST', '/teams/eq-1/enrollments/u-2', formularioApp), {
+    status: 201, json: { ...inscripcionApp, team: equipoApp }
+  });
+  assert.match(llamadas[0].query, /inscribirAlumnoEnEquipo\(/);
+  assert.deepEqual(llamadas[0].variables, { equipoId: 'eq-1', alumnoId: 'u-2', input: inputGraphQL });
+});
+
+test('el formulario del gestor se revisa igual: si falta un campo da 400 y no llama a GraphQL', async () => {
+  const { pedir, llamadas } = conRespuesta({ data: {} });
+  const { status, json } = await pedir('POST', '/teams/eq-1/enrollments/u-2', { ...formularioApp, career: undefined });
+  assert.equal(status, 400);
+  assert.match(json.error.message, /"career"/);
+  assert.equal(llamadas.length, 0);
+});
+
+test('DELETE /teams/{id}/enrollments/{user_id} da de baja a ese alumno y regresa el equipo', async () => {
+  const { pedir, llamadas } = conRespuesta({ data: { darDeBajaAlumnoDeEquipo: { ...equipoGraphQL, inscritos: 19 } } });
+
+  const { status, json } = await pedir('DELETE', '/teams/eq-1/enrollments/u-2');
+  assert.equal(status, 200);
+  assert.equal(json.enrolled, 19);
+  assert.match(llamadas[0].query, /darDeBajaAlumnoDeEquipo\(/);
+  assert.deepEqual(llamadas[0].variables, { equipoId: 'eq-1', alumnoId: 'u-2' });
+});
+
+// Lo que más me preocupaba: que "me" se tomara como el id de un alumno y la baja
+// propia de Android dejara de funcionar.
+test('"me" sigue siendo la baja propia y no se toma como id de alumno', async () => {
+  const { pedir, llamadas } = conRespuesta({ data: { darseDeBajaDeEquipo: { ...equipoGraphQL, estoyInscrito: false } } });
+
+  await pedir('DELETE', '/teams/eq-1/enrollments/me');
+  assert.match(llamadas[0].query, /darseDeBajaDeEquipo\(/);
+  assert.doesNotMatch(llamadas[0].query, /darDeBajaAlumnoDeEquipo/);
+
+  // POST a "me" no existe (cada quien se inscribe con POST /enrollments): 405.
+  assert.equal((await pedir('POST', '/teams/eq-1/enrollments/me', formularioApp)).status, 405);
+  assert.equal(llamadas.length, 1);
+});
