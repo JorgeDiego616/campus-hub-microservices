@@ -40,10 +40,14 @@ test('un ADMIN sí puede registrar usuarios con cualquier rol', () => {
   assert.equal(puedeRegistrarConRol('ADMIN', admin), true);
 });
 
-test('los estudiantes y los profesores solo los ven ADMIN y COORDINADOR', () => {
+test('los estudiantes y los profesores solo los ven ADMIN y COORDINADOR con permiso académico', () => {
   for (const revisar of [assertPuedeVerEstudiantes, assertPuedeVerProfesores]) {
     assert.doesNotThrow(() => revisar(admin));
-    assert.doesNotThrow(() => revisar({ id: 'c-1', rol: 'COORDINADOR' }));
+    assert.doesNotThrow(() => revisar({ id: 'c-1', rol: 'COORDINADOR', permisos: ['ACADEMICO'] }));
+
+    for (const permisos of [undefined, [], ['DEPORTES']]) {
+      assert.throws(() => revisar({ id: 'c-1', rol: 'COORDINADOR', permisos }), /manage academics/);
+    }
 
     for (const rol of ['ESTUDIANTE', 'PROFESOR', 'ENTRENADOR', 'BECARIO']) {
       assert.throws(() => revisar({ id: 'x', rol }), (e) => e.extensions.code === 'FORBIDDEN');
@@ -52,9 +56,13 @@ test('los estudiantes y los profesores solo los ven ADMIN y COORDINADOR', () => 
   }
 });
 
-test('la lista de entrenadores solo la ven ADMIN y COORDINADOR', () => {
+test('la lista de entrenadores solo la ven ADMIN y COORDINADOR con permiso de deportes', () => {
   assert.doesNotThrow(() => assertPuedeVerEntrenadores(admin));
-  assert.doesNotThrow(() => assertPuedeVerEntrenadores({ id: 'c-1', rol: 'COORDINADOR' }));
+  assert.doesNotThrow(() => assertPuedeVerEntrenadores({ id: 'c-1', rol: 'COORDINADOR', permisos: ['DEPORTES'] }));
+
+  for (const permisos of [undefined, [], ['ACADEMICO']]) {
+    assert.throws(() => assertPuedeVerEntrenadores({ id: 'c-1', rol: 'COORDINADOR', permisos }), /manage sports/);
+  }
 
   for (const rol of ['ENTRENADOR', 'PROFESOR', 'BECARIO', 'ESTUDIANTE']) {
     assert.throws(() => assertPuedeVerEntrenadores({ id: 'x', rol }), (e) => e.extensions.code === 'FORBIDDEN');

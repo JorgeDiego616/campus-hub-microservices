@@ -31,6 +31,11 @@ export class CoordinadoresUseCases {
     return usuario ? loQueManeja(usuario) : [];
   }
 
+  // El mismo actor con sus permisos, para las reglas que los piden.
+  async conPermisos(actor) {
+    return actor ? { ...actor, permisos: await this.misPermisos(actor) } : actor;
+  }
+
   // La lista que llega reemplaza a la anterior; vacía le quita todo. auditar recibe qué
   // cambió, y viene de afuera porque necesita los datos de la petición (la IP).
   async cambiarPermisos(actor, id, permisos, auditar) {

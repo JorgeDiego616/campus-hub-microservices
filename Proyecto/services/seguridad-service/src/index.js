@@ -260,7 +260,7 @@ const resolvers = {
 
     // Solo los activos: no tiene caso asignarle un equipo a alguien dado de baja.
     entrenadores: async (_, __, context) => {
-      assertPuedeVerEntrenadores(context.currentUser);
+      assertPuedeVerEntrenadores(await coordinadores.conPermisos(context.currentUser));
 
       const docs = await UsuarioModel.find({ rol: 'ENTRENADOR', activo: true })
         .sort({ nombre: 1, apellido: 1 });
@@ -270,7 +270,7 @@ const resolvers = {
     },
 
     profesores: async (_, __, context) => {
-      assertPuedeVerProfesores(context.currentUser);
+      assertPuedeVerProfesores(await coordinadores.conPermisos(context.currentUser));
 
       const docs = await UsuarioModel.find({ rol: 'PROFESOR', activo: true })
         .sort({ nombre: 1, apellido: 1 })
@@ -281,7 +281,7 @@ const resolvers = {
 
     // La usa académico para revisar a quién le asignan carrera.
     estudiante: async (_, { id }, context) => {
-      assertPuedeVerEstudiantes(context.currentUser);
+      assertPuedeVerEstudiantes(await coordinadores.conPermisos(context.currentUser));
 
       if (!mongoose.isValidObjectId(id)) return null;
 
@@ -291,7 +291,7 @@ const resolvers = {
 
     // Para la lista de la app. collation ordena bien los acentos ("Álvaro" con la A).
     estudiantes: async (_, __, context) => {
-      assertPuedeVerEstudiantes(context.currentUser);
+      assertPuedeVerEstudiantes(await coordinadores.conPermisos(context.currentUser));
 
       const docs = await UsuarioModel.find({ rol: 'ESTUDIANTE', activo: true })
         .sort({ nombre: 1, apellido: 1 })

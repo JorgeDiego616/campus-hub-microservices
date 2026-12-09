@@ -31,7 +31,7 @@ function preparar() {
 }
 
 test('ADMIN y COORDINADOR crean periodos, sin repetir el nombre', async () => {
-  for (const actor of [{ id: 'a', rol: 'ADMIN' }, { id: 'c', rol: 'COORDINADOR' }]) {
+  for (const actor of [{ id: 'a', rol: 'ADMIN' }, { id: 'c', rol: 'COORDINADOR', permisos: ['ACADEMICO'] }]) {
     const { useCases, guardados, eventos } = preparar();
 
     assert.equal((await useCases.crearPeriodo(actor, datos)).nombre, 'Fall 2027');

@@ -10,7 +10,7 @@ import test from 'node:test';
 import { AcademicUseCases } from '../src/application/academic-use-cases.js';
 import { Materia } from '../src/domain/entities.js';
 
-const coordinador = { id: 'coord-1', rol: 'COORDINADOR', ip_origen: '189.2.3.4', jti: 'sesion-1' };
+const coordinador = { id: 'coord-1', rol: 'COORDINADOR', permisos: ['ACADEMICO'], ip_origen: '189.2.3.4', jti: 'sesion-1' };
 const conCodigo = (codigo) => (error) => error.extensions?.code === codigo;
 
 function preparar(guardadas = []) {
