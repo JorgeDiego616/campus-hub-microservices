@@ -7,6 +7,7 @@ import { startStandaloneServer } from '@apollo/server/standalone';
 import { buildSubgraphSchema } from '@apollo/subgraph';
 import { parse } from 'graphql';
 import { AcademicUseCases } from './application/academic-use-cases.js';
+import { PeriodosUseCases } from './application/periodos-use-cases.js';
 import { PlanesUseCases } from './application/planes-use-cases.js';
 import { connectMongo } from './infrastructure/mongo-connection.js';
 import { createMongooseRepositories } from './infrastructure/mongoose-repositories.js';
@@ -58,6 +59,8 @@ const resolvers = {
     quitarMateriaDePlan: conPermisos((_, { id }, { actor, planes }) => planes.quitarMateria(actor, id)),
     actualizarLimiteMaterias: conPermisos((_, { limite }, { actor, planes }) => planes.actualizarLimite(actor, limite)),
     crearPeriodo: conPermisos((_, { input }, { actor, useCases }) => useCases.crearPeriodo(actor, input)),
+    actualizarPeriodo: conPermisos((_, { id, input }, { actor, periodos }) => periodos.actualizar(actor, id, input)),
+    eliminarPeriodo: conPermisos((_, { id }, { actor, periodos }) => periodos.eliminar(actor, id)),
     asignarCarrera: conPermisos((_, args, { actor, useCases, authorization }) => useCases.asignarCarrera(actor, args, authorization)),
     guardarPerfilAcademico: (_, { input }, { actor, useCases }) => useCases.crearPerfil(actor, input),
     crearAsignacionMateria: (_, { input }, { actor, useCases }) => useCases.crearAsignacion(actor, input),
@@ -86,9 +89,10 @@ async function main() {
   const repositories = createMongooseRepositories();
   const useCases = new AcademicUseCases({ buscarEstudiante, repositories, eventPublisher, cache, horarioTtlSeconds: runtimeConfig.horarioTtlSeconds });
   const planes = new PlanesUseCases({ repositories, eventPublisher, buscarProfesor, invalidarHorarios: (asignacion) => useCases.invalidarHorariosDeAsignacion(asignacion) });
+  const periodos = new PeriodosUseCases({ repositories, enFila: planes.enFila.bind(planes), auditar: planes.auditar.bind(planes) });
   await useCases.sembrarCarreras();
   const server = new ApolloServer({ schema: buildSubgraphSchema([{ typeDefs, resolvers }]) });
-  const { url } = await startStandaloneServer(server, { listen: { port: runtimeConfig.port }, context: async ({ req }) => ({ actor: actorFromGatewayRequest(req, runtimeConfig.jwtSecret), authorization: req.headers.authorization, conPermisos, useCases, planes }) });
+  const { url } = await startStandaloneServer(server, { listen: { port: runtimeConfig.port }, context: async ({ req }) => ({ actor: actorFromGatewayRequest(req, runtimeConfig.jwtSecret), authorization: req.headers.authorization, conPermisos, useCases, planes, periodos }) });
   console.log(`Subgrafo Académico levantado en ${url}`);
 }
 

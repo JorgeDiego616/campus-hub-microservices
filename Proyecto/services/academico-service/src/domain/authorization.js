@@ -71,7 +71,7 @@ export function assertCanManageSubjects(actor) {
 }
 
 export function assertCanManagePeriods(actor) {
-  assertManejaAcademico(actor, 'Only an ADMIN or COORDINADOR can create periods.');
+  assertManejaAcademico(actor, 'Only an ADMIN or COORDINADOR can manage periods.');
 }
 
 // Crear, editar y borrar planes, y cambiar el límite de materias.
