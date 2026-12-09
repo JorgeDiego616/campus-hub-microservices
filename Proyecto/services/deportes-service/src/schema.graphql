@@ -230,6 +230,14 @@ type TicketQR {
   reglasAcceso: ReglasAcceso!
 }
 
+# Lo que ve quien escanea cuando el asistente sí puede pasar.
+type AccesoEvento {
+  registroId: ID!
+  nombreAsistente: String!
+  entroEn: String!
+  puerta: String!
+}
+
 input CrearEventoInput {
   # El id lo genera la app (UUID), así es el mismo en los dos lados.
   id: ID!
@@ -291,4 +299,6 @@ extend type Mutation {
   crearEvento(input: CrearEventoInput!): Evento!
   registrarAsistente(input: RegistrarAsistenteInput!): RegistroEvento!
   crearQR(input: CrearQRInput!): TicketQR!
+  # Escanear un QR en la entrada. Solo quien creó el evento o un ADMIN.
+  registrarAcceso(eventoId: ID!, token: String!): AccesoEvento!
 }

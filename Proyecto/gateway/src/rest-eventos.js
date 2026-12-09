@@ -24,6 +24,7 @@ import { OPERACIONES_USUARIOS, RUTAS_USUARIOS } from './rest-usuarios.js';
 //   GET  /events/{id}                 -                 -> EventResponse
 //   GET  /events/{id}/registrations   -                 -> [RegistrationResponse]
 //   POST /registrations               RegistrationRequest -> RegistrationResponse
+//   POST /events/{id}/check-in        { qr_token }      -> CheckInResponse
 //
 // Las rutas de equipos (/teams y /coaches) están en rest-equipos.js, las de
 // inscripciones y carreras en rest-inscripciones.js, las de alumnos en
@@ -106,6 +107,10 @@ const OPERACIONES = Object.freeze({
   registrarAsistente: `
     mutation RegistrarAsistente($input: RegistrarAsistenteInput!) {
       registrarAsistente(input: $input) { ${CAMPOS_REGISTRO} }
+    }`,
+  registrarAcceso: `
+    mutation RegistrarAcceso($eventoId: ID!, $token: String!) {
+      registrarAcceso(eventoId: $eventoId, token: $token) { registroId nombreAsistente entroEn puerta }
     }`
 });
 
@@ -188,6 +193,15 @@ export function registrarAsistenteDesdeApp(cuerpo) {
   };
 }
 
+// El código que leyó la cámara.
+export function tokenDesdeApp(cuerpo) {
+  const token = cuerpo?.qr_token;
+  if (typeof token !== 'string' || !token.trim()) {
+    throw new ErrorHttp(400, 'BAD_REQUEST', 'The "qr_token" field is required and must be a text.');
+  }
+  return token;
+}
+
 // ---------------- De GraphQL a la app ----------------
 
 // CreateQrResponse. Ojo: event_summary.category va en MAYÚSCULAS porque la
@@ -266,6 +280,15 @@ export function registroParaApp(registro) {
   };
 }
 
+export function accesoParaApp(acceso) {
+  return {
+    registration_id: acceso.registroId,
+    attendee_name: acceso.nombreAsistente,
+    checked_in_at: acceso.entroEn,
+    gate: acceso.puerta
+  };
+}
+
 // ---------------- Rutas ----------------
 
 const RUTAS = [
@@ -290,6 +313,13 @@ const RUTAS = [
     operacion: 'registrosDeEvento',
     variables: ([eventoId]) => ({ eventoId }),
     respuesta: (data) => data.registrosDeEvento.map(registroParaApp)
+  },
+  {
+    metodo: 'POST',
+    patron: /^\/events\/([^/]+)\/check-in$/,
+    operacion: 'registrarAcceso',
+    variables: ([eventoId], cuerpo) => ({ eventoId, token: tokenDesdeApp(cuerpo) }),
+    respuesta: (data) => accesoParaApp(data.registrarAcceso)
   },
   {
     metodo: 'GET',

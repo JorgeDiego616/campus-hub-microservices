@@ -153,9 +153,9 @@ test('dos cambios a la vez dejan lo mismo en MongoDB y en Neo4j', async () => {
 
 // ---------------- Qué da cada permiso ----------------
 
-test('el rol COORDINADOR solo da crear eventos; lo demás necesita permiso', () => {
+test('el rol COORDINADOR solo da crear eventos y escanear sus QR; lo demás necesita permiso', () => {
   const delRol = GRAPHQL_ACCESS.filter(({ role }) => role === 'COORDINADOR').map(({ path }) => path);
-  assert.deepEqual(delRol, ['gql:crearEvento']);
+  assert.deepEqual(delRol, ['gql:crearEvento', 'gql:registrarAcceso']);
 });
 
 test('un permiso no da lo del otro ni deja cambiar roles o permisos', () => {

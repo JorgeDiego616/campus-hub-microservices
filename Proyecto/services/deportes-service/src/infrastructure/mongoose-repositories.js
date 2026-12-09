@@ -473,6 +473,21 @@ export function createRegistroEventoRepository() {
       return registroToDto(await RegistroEventoModel.findOne({ eventoId, clavePortador }));
     },
 
+    async findByToken(qrToken) {
+      return registroToDto(await RegistroEventoModel.findOne({ qrToken: String(qrToken) }));
+    },
+
+    // Revisa y marca en una sola operación: si dos personas lo escanean a la vez, solo a una
+    // le funciona. Regresa null a la otra.
+    async marcarUsado(registroId, qrToken, usadoEn, usadoEnPuerta) {
+      const doc = await RegistroEventoModel.findOneAndUpdate(
+        { registroId, qrToken, estado: 'ACTIVO' },
+        { $set: { estado: 'USADO', usadoEn, usadoEnPuerta } },
+        { returnDocument: 'after' }
+      );
+      return registroToDto(doc);
+    },
+
     async findByEvento(eventoId) {
       if (!idValido(eventoId)) return [];
       const docs = await RegistroEventoModel.find({ eventoId }).sort({ createdAt: 1 });

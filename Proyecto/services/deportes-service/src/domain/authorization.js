@@ -164,6 +164,17 @@ export function esDuenoDelEvento(actor, evento) {
   return evento.creadoPor === actor.id || effectiveRoles(actor).has(Roles.ADMIN);
 }
 
+// Escanear es igual: solo en sus eventos. También reviso el rol, por si a quien lo creó
+// después lo hicieron estudiante.
+export function assertPuedeEscanear(actor, evento) {
+  assertCanManageEvents(actor);
+  if (!esDuenoDelEvento(actor, evento)) {
+    throw new GraphQLError('Only the person who created the event or an ADMIN can scan its QR codes.', {
+      extensions: { code: 'FORBIDDEN', http: { status: 403 } }
+    });
+  }
+}
+
 export function assertPuedeVerAsistentes(actor, evento) {
   requireActor(actor);
   if (!esDuenoDelEvento(actor, evento)) {

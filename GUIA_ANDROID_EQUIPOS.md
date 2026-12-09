@@ -74,7 +74,8 @@ private const val PROD_GATEWAY_URL = "https://52-237-175-192.sslip.io/"
 
 - Para probar con el backend de mi PC, `DEV_GATEWAY_URL` se queda en `http://10.0.2.2:4000/`.
 - No poner `isProduction = true`: también cambia la URL de inicio y noticias por una que no existe.
-- `QrApi.kt` tiene su propia `BASE_URL`; esa es para los QR y se cambia aparte.
+- `QrApi.kt` tiene su propia `BASE_URL`; esa es para los QR y se cambia aparte
+  (`GUIA_ANDROID_ESCANEAR_QR.md`).
 
 ## 3. Archivos nuevos
 
