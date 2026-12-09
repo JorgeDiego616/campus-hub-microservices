@@ -8,6 +8,7 @@ CREATE CONSTRAINT unique_user_id IF NOT EXISTS FOR (u:User) REQUIRE u.id IS UNIQ
 CREATE CONSTRAINT unique_role_name IF NOT EXISTS FOR (r:Role) REQUIRE r.name IS UNIQUE;
 CREATE CONSTRAINT unique_route_path IF NOT EXISTS FOR (rt:Route) REQUIRE rt.path IS UNIQUE;
 CREATE CONSTRAINT unique_menu_id IF NOT EXISTS FOR (m:MenuNode) REQUIRE m.id IS UNIQUE;
+CREATE CONSTRAINT unique_permission_name IF NOT EXISTS FOR (p:Permission) REQUIRE p.name IS UNIQUE;
 
 // 2) Roles del negocio
 UNWIND [
@@ -35,6 +36,10 @@ UNWIND [
 MATCH (superior:Role {name: link.superior})
 MATCH (inferior:Role {name: link.inferior})
 MERGE (superior)-[:INHERITS]->(inferior);
+
+// 2.2) Permisos que el ADMIN le da a cada COORDINADOR
+UNWIND ['DEPORTES', 'ACADEMICO'] AS nombre
+MERGE (:Permission {name: nombre});
 
 // 3) Rutas de la aplicacion
 UNWIND [

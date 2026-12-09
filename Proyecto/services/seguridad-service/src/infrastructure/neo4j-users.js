@@ -1,3 +1,4 @@
+import { permisosDe } from '../domain/permisos.js';
 import { UsuarioModel } from './mongoose-models.js';
 
 async function upsertUserTx(tx, user) {
@@ -17,6 +18,20 @@ async function upsertUserTx(tx, user) {
      MERGE (u)-[:HAS_ROLE]->(r)`,
     { id, role }
   );
+
+  // Borro los permisos que tenía y pongo los de MongoDB, que es el que manda.
+  await tx.run(
+    `MATCH (:User {id: $id})-[old:HAS_PERMISSION]->(:Permission)
+     DELETE old`,
+    { id }
+  );
+
+  await tx.run(
+    `MATCH (u:User {id: $id})
+     MATCH (p:Permission) WHERE p.name IN $permisos
+     MERGE (u)-[:HAS_PERMISSION]->(p)`,
+    { id, permisos: permisosDe(user) }
+  );
 }
 
 export async function upsertUserGraph(driver, user) {
@@ -29,7 +44,7 @@ export async function upsertUserGraph(driver, user) {
 }
 
 export async function syncUsersToGraph(driver) {
-  const users = await UsuarioModel.find({}, { rol: 1 }).lean();
+  const users = await UsuarioModel.find({}, { rol: 1, permisos: 1 }).lean();
   const session = driver.session();
   try {
     await session.executeWrite(async (tx) => {

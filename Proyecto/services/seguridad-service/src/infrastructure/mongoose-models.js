@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { Permisos } from '../domain/permisos.js';
 
 const RolSchema = new mongoose.Schema({
   nombre: {
@@ -39,6 +40,8 @@ const UsuarioSchema = new mongoose.Schema({
     uppercase: true,
     trim: true
   },
+  // Solo los usa el COORDINADOR (ver domain/permisos.js).
+  permisos: { type: [{ type: String, enum: Object.values(Permisos) }], default: [] },
   activo: { type: Boolean, default: true }
 });
 

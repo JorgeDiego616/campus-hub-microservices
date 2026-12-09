@@ -55,6 +55,7 @@ import { ensureRbacConstraints } from './infrastructure/neo4j-constraints.js';
 
 import { seedRoleHierarchy } from './infrastructure/neo4j-role-hierarchy.js';
 import { seedRoutesAndAccess } from './infrastructure/neo4j-routes.js';
+import { seedPermissions } from './infrastructure/neo4j-permisos.js';
 
 import {
   clearMenuTree,
@@ -878,8 +879,11 @@ const resolvers = {
         );
       }
 
-      // 5. Actualizar el rol en MongoDB.
+      // 5. Actualizar el rol en MongoDB. Le quito los permisos para que, si algún
+      // día vuelve a ser COORDINADOR, empiece sin ellos.
+      const permisosAnteriores = [...usuario.permisos];
       usuario.rol = rolNormalizado;
+      usuario.permisos = [];
       await usuario.save();
 
       // 6. Sincronizar el nuevo rol con Neo4j.
@@ -895,7 +899,7 @@ const resolvers = {
         try {
           const rollback = await UsuarioModel.updateOne(
             { _id: usuario._id, rol: rolNormalizado },
-            { $set: { rol: rolAnterior } }
+            { $set: { rol: rolAnterior, permisos: permisosAnteriores } }
           );
 
           if (rollback.matchedCount !== 1) {
@@ -996,6 +1000,11 @@ async function main() {
   await seedRoutesAndAccess(driver);
 
   console.log('🧭 Rutas y accesos sembrados en Neo4j.');
+
+  // Va antes de sincronizar usuarios, porque ahí ya se unen a sus permisos.
+  await seedPermissions(driver);
+
+  console.log('🎫 Permisos sembrados en Neo4j.');
 
   await clearMenuTree(driver);
 
