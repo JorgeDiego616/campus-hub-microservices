@@ -4,6 +4,7 @@ import { OPERACIONES_EQUIPOS, RUTAS_EQUIPOS } from './rest-equipos.js';
 import { OPERACIONES_INSCRIPCIONES, RUTAS_INSCRIPCIONES } from './rest-inscripciones.js';
 import { OPERACIONES_PERMISOS, RUTAS_PERMISOS } from './rest-permisos.js';
 import { OPERACIONES_PLANES, RUTAS_PLANES } from './rest-planes.js';
+import { OPERACIONES_USUARIOS, RUTAS_USUARIOS } from './rest-usuarios.js';
 
 // Adaptador REST para el módulo de eventos/QR de la app Android.
 //
@@ -26,8 +27,8 @@ import { OPERACIONES_PLANES, RUTAS_PLANES } from './rest-planes.js';
 //
 // Las rutas de equipos (/teams y /coaches) están en rest-equipos.js, las de
 // inscripciones y carreras en rest-inscripciones.js, las de alumnos en
-// rest-alumnos.js, las de planes académicos en rest-planes.js y las de permisos en
-// rest-permisos.js; aquí solo las sumo a la lista para que las atienda el mismo manejador.
+// rest-alumnos.js, las de planes académicos en rest-planes.js, las de permisos en
+// rest-permisos.js y las de usuarios y roles en rest-usuarios.js; aquí solo las sumo a la lista para que las atienda el mismo manejador.
 
 // ---------------- Catálogos app <-> GraphQL ----------------
 
@@ -76,6 +77,7 @@ const OPERACIONES = Object.freeze({
   ...OPERACIONES_ALUMNOS,
   ...OPERACIONES_PLANES,
   ...OPERACIONES_PERMISOS,
+  ...OPERACIONES_USUARIOS,
   crearQR: `
     mutation CrearQR($input: CrearQRInput!) {
       crearQR(input: $input) {
@@ -323,7 +325,8 @@ const RUTAS = [
   ...RUTAS_INSCRIPCIONES,
   ...RUTAS_ALUMNOS,
   ...RUTAS_PLANES,
-  ...RUTAS_PERMISOS
+  ...RUTAS_PERMISOS,
+  ...RUTAS_USUARIOS
 ];
 
 // Métodos que traen JSON en el cuerpo. Antes solo era POST; agregué PUT para

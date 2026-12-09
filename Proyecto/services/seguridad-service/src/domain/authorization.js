@@ -86,6 +86,12 @@ function assertManeja(actor, permiso, mensaje) {
   }
 }
 
+// Nadie se cambia el rol a sí mismo: si el único ADMIN se lo quitara por error, ya nadie
+// podría regresárselo.
+export function assertNoEsElMismo(actor, usuarioId) {
+  if (actor.id === usuarioId) throw prohibido("You can't change your own role.");
+}
+
 // La lista de entrenadores la ven los que pueden asignarles equipos. No uso
 // allUsuarios porque esa es solo de ADMIN y trae emails y matrículas de todos.
 export function assertPuedeVerEntrenadores(actor) {
