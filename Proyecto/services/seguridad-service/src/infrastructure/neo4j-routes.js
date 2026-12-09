@@ -121,6 +121,9 @@ export const GRAPHQL_OPERATIONS = [
   { path: 'gql:actualizarNoticia', title: 'Actualizar noticia', public: false },
   { path: 'gql:cambiarEstadoNoticia', title: 'Cambiar estado de noticia', public: false },
   { path: 'gql:archivarNoticia', title: 'Archivar noticia', public: false },
+  { path: 'gql:crearTarjetaNoticia', title: 'Crear tarjeta de noticia', public: false },
+  { path: 'gql:actualizarTarjetaNoticia', title: 'Actualizar tarjeta de noticia', public: false },
+  { path: 'gql:borrarTarjetaNoticia', title: 'Borrar tarjeta de noticia', public: false },
   { path: 'gql:guardarProducto', title: 'Administrar productos', public: false },
   { path: 'gql:crearPedido', title: 'Crear pedido de tienda', public: false },
   { path: 'gql:cambiarEstadoPedido', title: 'Gestionar pedidos', public: false },
@@ -238,7 +241,12 @@ export const PERMISSION_ACCESS = {
     'gql:agregarMateriaAPlan',
     'gql:actualizarMateriaDePlan',
     'gql:quitarMateriaDePlan',
-    'gql:actualizarLimiteMaterias'
+    'gql:actualizarLimiteMaterias',
+    // Las tarjetas de noticias de la pestaña NEWS. Que solo el autor (o el ADMIN) pueda
+    // editar o borrar la suya lo revisa deportes-service, porque Neo4j no sabe de quién es.
+    'gql:crearTarjetaNoticia',
+    'gql:actualizarTarjetaNoticia',
+    'gql:borrarTarjetaNoticia'
   ]
 };
 

@@ -188,3 +188,14 @@ test('inscribir y dar de baja a otro alumno solo lo da el permiso DEPORTES', () 
     assert.ok(!GRAPHQL_ACCESS.some((acceso) => acceso.path === path), path);
   }
 });
+
+// Las tarjetas de noticias de NEWS las maneja el ADMIN o el COORDINADOR con ACADEMICO; ningún
+// rol las tiene completo (ni el COORDINADOR sin permiso, ni el ESTUDIANTE).
+test('crear, editar y borrar tarjetas de noticias solo lo da el permiso ACADEMICO', () => {
+  for (const path of ['gql:crearTarjetaNoticia', 'gql:actualizarTarjetaNoticia', 'gql:borrarTarjetaNoticia']) {
+    assert.ok(GRAPHQL_OPERATIONS.some((operacion) => operacion.path === path && operacion.public === false), path);
+    assert.ok(PERMISSION_ACCESS.ACADEMICO.includes(path), path);
+    assert.ok(!PERMISSION_ACCESS.DEPORTES.includes(path), path);
+    assert.ok(!GRAPHQL_ACCESS.some((acceso) => acceso.path === path), path);
+  }
+});
