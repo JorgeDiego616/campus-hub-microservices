@@ -87,7 +87,7 @@ test('equiposDelUsuario regresa solo los suyos', async () => {
 // ---------------- Lista de inscritos ----------------
 
 test('ADMIN, COORDINADOR y el entrenador del equipo ven la lista, y queda registrado', async () => {
-  for (const actor of [{ id: 'a', rol: 'ADMIN' }, { id: 'c', rol: 'COORDINADOR' }, { id: 'coach-1', rol: 'ENTRENADOR' }]) {
+  for (const actor of [{ id: 'a', rol: 'ADMIN' }, { id: 'c', rol: 'COORDINADOR', permisos: ['DEPORTES'] }, { id: 'coach-1', rol: 'ENTRENADOR' }]) {
     const { useCases, eventos } = preparar();
     const lista = await useCases.inscritosDeEquipo(actor, 'eq-1');
 

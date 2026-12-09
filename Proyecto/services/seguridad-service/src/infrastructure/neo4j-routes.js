@@ -1,3 +1,5 @@
+import { Permisos, ROL_CON_PERMISOS } from '../domain/permisos.js';
+
 const ROUTES = [
   { path: 'onboarding', title: 'Onboarding', public: true },
   { path: 'login', title: 'Login', public: true },
@@ -47,6 +49,7 @@ const GRAPHQL_OPERATIONS = [
   { path: 'gql:logout', title: 'Cerrar sesión', public: true },
   { path: 'gql:crearRol', title: 'Crear rol', public: false },
   { path: 'gql:cambiarRolUsuario', title: 'Cambiar rol de usuario', public: false },
+  { path: 'gql:cambiarPermisosCoordinador', title: 'Cambiar permisos de coordinador', public: false },
   { path: 'gql:registrarEquipo', title: 'Registrar equipo', public: false },
   // Editar y borrar equipos desde la app. Si no están aquí, el Gateway las
   // rechaza con 403 aunque el usuario sea ADMIN.
@@ -93,9 +96,10 @@ const GRAPHQL_OPERATIONS = [
 // Solo le doy el permiso al rol más bajo que lo necesita.
 // Los roles de arriba lo reciben solos por la herencia, por ejemplo
 // ADMIN -> ENTRENADOR, entonces ADMIN también puede registrarPractica.
-const GRAPHQL_ACCESS = [
+export const GRAPHQL_ACCESS = [
   { role: 'ADMIN', path: 'gql:crearRol' },
   { role: 'ADMIN', path: 'gql:cambiarRolUsuario' },
+  { role: 'ADMIN', path: 'gql:cambiarPermisosCoordinador' },
   { role: 'ADMIN', path: 'gql:crearEspacio' },
   { role: 'ADMIN', path: 'gql:activarEspacio' },
   { role: 'ADMIN', path: 'gql:desactivarEspacio' },
@@ -103,27 +107,8 @@ const GRAPHQL_ACCESS = [
   { role: 'ADMIN', path: 'gql:crearSesionHorario' },
   { role: 'ADMIN', path: 'gql:actualizarSesionHorario' },
   { role: 'ADMIN', path: 'gql:eliminarSesionHorario' },
-  // Los equipos los manejan COORDINADOR y ADMIN (que hereda de COORDINADOR).
-  // Primero era de ENTRENADOR y luego solo de ADMIN.
-  { role: 'COORDINADOR', path: 'gql:registrarEquipo' },
-  { role: 'COORDINADOR', path: 'gql:actualizarEquipo' },
-  { role: 'COORDINADOR', path: 'gql:eliminarEquipo' },
-  { role: 'COORDINADOR', path: 'gql:asignarEntrenador' },
-  { role: 'COORDINADOR', path: 'gql:quitarEntrenador' },
-  { role: 'COORDINADOR', path: 'gql:crearCarrera' },
-  { role: 'COORDINADOR', path: 'gql:asignarCarrera' },
-  { role: 'COORDINADOR', path: 'gql:crearMateria' },
-  { role: 'COORDINADOR', path: 'gql:crearPeriodo' },
-  { role: 'COORDINADOR', path: 'gql:crearPlanAcademico' },
-  { role: 'COORDINADOR', path: 'gql:actualizarPlanAcademico' },
-  { role: 'COORDINADOR', path: 'gql:eliminarPlanAcademico' },
-  { role: 'COORDINADOR', path: 'gql:agregarMateriaAPlan' },
-  { role: 'COORDINADOR', path: 'gql:actualizarMateriaDePlan' },
-  { role: 'COORDINADOR', path: 'gql:quitarMateriaDePlan' },
-  { role: 'COORDINADOR', path: 'gql:actualizarLimiteMaterias' },
-  // Son dos porque ENTRENADOR y COORDINADOR no se heredan entre sí. Que el
+  // El COORDINADOR también lo puede con el permiso DEPORTES (PERMISSION_ACCESS). Que el
   // ENTRENADOR solo toque sus equipos lo revisa deportes-service.
-  { role: 'COORDINADOR', path: 'gql:actualizarCupo' },
   { role: 'ENTRENADOR', path: 'gql:actualizarCupo' },
   // Los demás roles lo heredan; deportes-service revisa que sea ESTUDIANTE.
   { role: 'ESTUDIANTE', path: 'gql:inscribirseEnEquipo' },
@@ -152,6 +137,32 @@ const GRAPHQL_ACCESS = [
   { role: 'ESTUDIANTE', path: 'gql:registrarAsistente' },
   { role: 'ESTUDIANTE', path: 'gql:crearQR' }
 ];
+
+// Lo que se puede hacer con cada permiso de coordinador. El rol COORDINADOR ya no da nada
+// de esto por sí solo: se lo tiene que dar el ADMIN.
+export const PERMISSION_ACCESS = {
+  [Permisos.DEPORTES]: [
+    'gql:registrarEquipo',
+    'gql:actualizarEquipo',
+    'gql:eliminarEquipo',
+    'gql:asignarEntrenador',
+    'gql:quitarEntrenador',
+    'gql:actualizarCupo'
+  ],
+  [Permisos.ACADEMICO]: [
+    'gql:crearCarrera',
+    'gql:asignarCarrera',
+    'gql:crearMateria',
+    'gql:crearPeriodo',
+    'gql:crearPlanAcademico',
+    'gql:actualizarPlanAcademico',
+    'gql:eliminarPlanAcademico',
+    'gql:agregarMateriaAPlan',
+    'gql:actualizarMateriaDePlan',
+    'gql:quitarMateriaDePlan',
+    'gql:actualizarLimiteMaterias'
+  ]
+};
 
 // Permisos que ya quitamos. No basta con borrarlos de la lista de arriba:
 // el MERGE solo agrega, así que en un Neo4j que ya existía (mi PC o la VM)
@@ -198,6 +209,22 @@ export async function seedRoutesAndAccess(driver) {
            MATCH (rt:Route {path: $path})
            MERGE (r)-[:CAN_ACCESS]->(rt)`,
           { role, path }
+        );
+      }
+
+      for (const [permiso, paths] of Object.entries(PERMISSION_ACCESS)) {
+        // El ADMIN no necesita el permiso, así que se lo doy a su rol. Al COORDINADOR se
+        // lo quito del rol, porque antes lo tenía.
+        await tx.run(
+          `MATCH (rt:Route) WHERE rt.path IN $paths
+           MATCH (p:Permission {name: $permiso})
+           MATCH (admin:Role {name: 'ADMIN'})
+           MERGE (p)-[:CAN_ACCESS]->(rt)
+           MERGE (admin)-[:CAN_ACCESS]->(rt)
+           WITH rt
+           MATCH (:Role {name: $rol})-[viejo:CAN_ACCESS]->(rt)
+           DELETE viejo`,
+          { permiso, paths, rol: ROL_CON_PERMISOS }
         );
       }
 

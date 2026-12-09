@@ -9,10 +9,11 @@ export const rbacService = {
   async validarAccesoRuta(userId, path) {
     const session = getDriver().session({ defaultAccessMode: neo4j.session.READ });
     try {
+      // Por su rol (o los que hereda) o por un permiso que le dio el ADMIN.
       const cypher = `
-        MATCH (u:User {id: $userId})-[:HAS_ROLE]->(r:Role)
-        MATCH (r)-[:INHERITS*0..]->(effectiveRole:Role)-[:CAN_ACCESS]->(rt:Route {path: $path})
-        RETURN count(rt) > 0 AS autorizado
+        MATCH (u:User {id: $userId}), (rt:Route {path: $path})
+        RETURN EXISTS { (u)-[:HAS_ROLE]->(:Role)-[:INHERITS*0..]->(:Role)-[:CAN_ACCESS]->(rt) }
+            OR EXISTS { (u)-[:HAS_PERMISSION]->(:Permission)-[:CAN_ACCESS]->(rt) } AS autorizado
       `;
       const result = await session.run(cypher, { userId, path });
       return result.records[0]?.get('autorizado') ?? false;

@@ -8,8 +8,8 @@ habla a mi PC, no manda el apellido y busca los errores en español.
 
 # Registro de usuarios desde Android
 
-**Esta guía va primero**, antes de `GUIA_ANDROID_EQUIPOS.md` y `GUIA_ANDROID_INSCRIPCIONES.md`,
-porque aquí se conecta la app con la VM. Todavía no he compilado el código Kotlin.
+**Esta guía va primero.** Luego siguen `GUIA_ANDROID_EQUIPOS.md`, `GUIA_ANDROID_INSCRIPCIONES.md`,
+`GUIA_ANDROID_ACADEMICO.md` y `GUIA_ANDROID_PERMISOS.md`. Va primero porque aquí se conecta la app con la VM. Todavía no he compilado el código Kotlin.
 
 Antes de probar, la VM tiene que estar prendida y con la versión del backend que ya pide apellido.
 Si tiene la anterior, rechaza el registro porque no conoce ese dato.
@@ -24,7 +24,7 @@ Si tiene la anterior, rechaza el registro porque no conoce ese dato.
 | Email | `email` | Con formato de correo |
 | Password | `password` | Mínimo 6 caracteres |
 
-El rol no se pregunta: la app ya manda `ESTUDIANTE`. Al registrarse, la app inicia sesión sola.
+El rol no se pregunta: la app ya manda `ESTUDIANTE`. Los demás roles los da el ADMIN. Al registrarse, la app inicia sesión sola.
 
 ### Errores
 

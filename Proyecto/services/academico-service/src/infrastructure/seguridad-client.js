@@ -1,9 +1,10 @@
 // Qué hace este archivo: le pregunta a seguridad-service si un usuario es estudiante o
-// profesor.
+// profesor, y qué permisos tiene un coordinador.
 //
 // Por qué lo creé: los usuarios viven en la base de seguridad. Sin preguntar, se le
 // podría asignar carrera a un profesor, o poner a un alumno a dar una materia.
 
+import { Roles } from '../domain/authorization.js';
 import { ServicioNoDisponible } from '../domain/errors.js';
 
 // Si no contesta en este tiempo, mejor aviso que dejar la app esperando.
@@ -46,6 +47,20 @@ export function createSeguridadClient({ url, peticion = fetch }) {
         mensajeDeError: "We couldn't check the student. Try again later."
       });
       return estudiante;
+    },
+
+    // Regresa al mismo actor con sus permisos. Solo pregunto si es COORDINADOR, porque a
+    // los demás les basta su rol. No vienen en el token para que, si el ADMIN se los
+    // quita, aplique al momento.
+    async conPermisos(actor, authorization) {
+      if (actor?.rol !== Roles.COORDINADOR) return actor;
+
+      const { misPermisos } = await consultar({
+        query: '{ misPermisos }',
+        authorization,
+        mensajeDeError: "We couldn't check your permissions. Try again later."
+      });
+      return { ...actor, permisos: misPermisos };
     },
 
     // Regresa { id, nombre } o null si no es un profesor activo.

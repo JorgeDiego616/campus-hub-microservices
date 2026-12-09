@@ -1,5 +1,7 @@
 import { GraphQLError } from 'graphql';
 
+import { Permisos, ROL_CON_PERMISOS } from './permisos.js';
+
 // Reglas de quién puede hacer qué dentro de seguridad-service.
 // Los demás servicios ya tenían su domain/authorization.js; seguridad tenía
 // los "if (rol !== 'ADMIN')" regados en index.js. Lo saco aquí para poder
@@ -62,29 +64,48 @@ export function assertPuedeListarUsuarios(actor) {
   }
 }
 
+// Ver a los coordinadores y darles permisos es solo del ADMIN. Si un coordinador pudiera,
+// se los daría él mismo.
+export function assertPuedeDarPermisos(actor) {
+  requireActor(actor);
+  if (!esAdmin(actor)) {
+    throw prohibido('Only an ADMIN can manage coordinator permissions.');
+  }
+}
+
+// Pasa el ADMIN, o el COORDINADOR que tenga ese permiso. El actor tiene que venir de
+// conPermisos (coordinadores-use-cases.js). mensaje es el que ven los demás roles.
+function assertManeja(actor, permiso, mensaje) {
+  requireActor(actor);
+  if (esAdmin(actor)) return;
+  if (actor.rol !== ROL_CON_PERMISOS) throw prohibido(mensaje);
+
+  if (!actor.permisos?.includes(permiso)) {
+    const area = permiso === Permisos.DEPORTES ? 'sports' : 'academics';
+    throw prohibido(`You don't have permission to manage ${area}.`);
+  }
+}
+
+// Nadie se cambia el rol a sí mismo: si el único ADMIN se lo quitara por error, ya nadie
+// podría regresárselo.
+export function assertNoEsElMismo(actor, usuarioId) {
+  if (actor.id === usuarioId) throw prohibido("You can't change your own role.");
+}
+
 // La lista de entrenadores la ven los que pueden asignarles equipos. No uso
 // allUsuarios porque esa es solo de ADMIN y trae emails y matrículas de todos.
 export function assertPuedeVerEntrenadores(actor) {
-  requireActor(actor);
-  if (!esAdmin(actor) && actor.rol !== 'COORDINADOR') {
-    throw prohibido('Only an ADMIN or COORDINADOR can see the coach list.');
-  }
+  assertManeja(actor, Permisos.DEPORTES, 'Only an ADMIN or COORDINADOR can see the coach list.');
 }
 
 // Los estudiantes los ven los que les asignan carrera.
 export function assertPuedeVerEstudiantes(actor) {
-  requireActor(actor);
-  if (!esAdmin(actor) && actor.rol !== 'COORDINADOR') {
-    throw prohibido('Only an ADMIN or COORDINADOR can see the students.');
-  }
+  assertManeja(actor, Permisos.ACADEMICO, 'Only an ADMIN or COORDINADOR can see the students.');
 }
 
 // Los profesores los ven los que arman los planes académicos.
 export function assertPuedeVerProfesores(actor) {
-  requireActor(actor);
-  if (!esAdmin(actor) && actor.rol !== 'COORDINADOR') {
-    throw prohibido('Only an ADMIN or COORDINADOR can see the professor list.');
-  }
+  assertManeja(actor, Permisos.ACADEMICO, 'Only an ADMIN or COORDINADOR can see the professor list.');
 }
 
 // Cada quien puede ver su propio perfil; el ADMIN puede ver el de cualquiera.

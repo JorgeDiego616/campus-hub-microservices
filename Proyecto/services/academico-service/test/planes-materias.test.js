@@ -12,7 +12,7 @@ import { AcademicUseCases } from '../src/application/academic-use-cases.js';
 import { PlanesUseCases } from '../src/application/planes-use-cases.js';
 import { elegirPeriodo } from '../src/domain/horario-carrera.js';
 
-const coordinador = { id: 'coord-1', rol: 'COORDINADOR' };
+const coordinador = { id: 'coord-1', rol: 'COORDINADOR', permisos: ['ACADEMICO'] };
 const conCodigo = (codigo, texto = /./) => (error) => error.extensions?.code === codigo && texto.test(error.message);
 const bloque = (diaSemana, horaInicio, horaFin, aula = null) => ({ diaSemana, horaInicio, horaFin, aula });
 

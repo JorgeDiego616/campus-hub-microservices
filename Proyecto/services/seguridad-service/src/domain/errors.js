@@ -23,6 +23,21 @@ export class ErrorDeDominio extends GraphQLError {
   }
 }
 
+export class NoEncontrado extends GraphQLError {
+  constructor(mensaje) {
+    super(mensaje, { extensions: { code: 'NOT_FOUND' } });
+    this.name = 'NoEncontrado';
+  }
+}
+
+// Falló una base de datos; se puede volver a intentar.
+export class NoDisponible extends GraphQLError {
+  constructor(mensaje) {
+    super(mensaje, { extensions: { code: 'SERVICE_UNAVAILABLE' } });
+    this.name = 'NoDisponible';
+  }
+}
+
 // Alguien ya se registró con ese dato. Usa CONFLICT, igual que los repetidos de
 // deportes y académico. Tampoco lleva http.status por lo que explico arriba.
 export class DatoRepetido extends GraphQLError {

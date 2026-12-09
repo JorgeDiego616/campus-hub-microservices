@@ -11,13 +11,18 @@ const GQL_PREFIX = 'gql:';
 // Misma idea que validarAccesoRuta de seguridad-service:
 // User -[:HAS_ROLE]-> Role -[:INHERITS*0..]-> Role -[:CAN_ACCESS]-> Route.
 // El *0.. hace que cuente su propio rol (0 saltos) y todos los que hereda.
+// También cuenta si el ADMIN le dio un permiso (HAS_PERMISSION). Como lo pregunto en cada
+// mutación, darlo o quitarlo aplica al momento.
 // Además regreso rt.public para saber si la mutación ni siquiera necesita rol.
 // Si la ruta no existe en el catálogo, la consulta no regresa filas.
 const PERMISO_CYPHER = `
   MATCH (rt:Route {path: $path})
-  OPTIONAL MATCH (u:User {id: $userId})-[:HAS_ROLE]->(:Role)
-                 -[:INHERITS*0..]->(:Role)-[:CAN_ACCESS]->(rt)
-  RETURN rt.public AS publica, count(u) > 0 AS autorizado
+  OPTIONAL MATCH (u:User {id: $userId})
+  RETURN rt.public AS publica,
+         u IS NOT NULL AND (
+           EXISTS { (u)-[:HAS_ROLE]->(:Role)-[:INHERITS*0..]->(:Role)-[:CAN_ACCESS]->(rt) }
+           OR EXISTS { (u)-[:HAS_PERMISSION]->(:Permission)-[:CAN_ACCESS]->(rt) }
+         ) AS autorizado
 `;
 
 export function createRbacGraph({ uri, user, password }) {
@@ -149,7 +154,7 @@ export function rbacPlugin({ consultarPermiso, onAccessDenied = () => {} }) {
                 path,
                 ip: contextValue?.ip,
                 motivo: permiso.existe
-                  ? 'Rol sin permiso en Neo4j'
+                  ? 'Usuario sin permiso en Neo4j'
                   : 'Operación no registrada en el catálogo RBAC'
               });
               throw forbidden();

@@ -3,7 +3,7 @@ type Query {
   carreras: [Carrera!]!
   # Solo las que se pueden elegir en la app (por ejemplo al inscribirse a un equipo).
   catalogoCarreras: [Carrera!]!
-  # Solo los alumnos que ya tienen carrera. ADMIN y COORDINADOR.
+  # Solo los alumnos que ya tienen carrera. ADMIN y COORDINADOR con permiso académico.
   carrerasDeAlumnos: [CarreraDeAlumno!]!
   materias: [Materia!]!
   periodos: [Periodo!]!
@@ -26,11 +26,11 @@ type Query {
 }
 
 type Mutation {
-  # ADMIN y COORDINADOR. La agrega al catálogo.
+  # ADMIN y COORDINADOR con permiso académico. La agrega al catálogo.
   crearCarrera(input: CarreraInput!): Carrera!
-  # ADMIN y COORDINADOR.
+  # ADMIN y COORDINADOR con permiso académico.
   crearMateria(input: MateriaInput!): Materia!
-  # Estas siete son de ADMIN y COORDINADOR.
+  # Estas siete son de ADMIN y COORDINADOR con permiso académico.
   crearPlanAcademico(input: PlanAcademicoInput!): PlanAcademico!
   actualizarPlanAcademico(id: ID!, input: ActualizarPlanAcademicoInput!): PlanAcademico!
   # Regresa el id del plan borrado.
@@ -40,9 +40,9 @@ type Mutation {
   actualizarMateriaDePlan(id: ID!, input: ActualizarMateriaDePlanInput!): PlanAcademico!
   quitarMateriaDePlan(id: ID!): PlanAcademico!
   actualizarLimiteMaterias(limite: Int!): Int!
-  # ADMIN y COORDINADOR.
+  # ADMIN y COORDINADOR con permiso académico.
   crearPeriodo(input: PeriodoInput!): Periodo!
-  # ADMIN y COORDINADOR. Sirve para asignarla por primera vez y para cambiarla.
+  # ADMIN y COORDINADOR con permiso académico. Sirve para asignarla por primera vez y para cambiarla.
   asignarCarrera(alumnoId: ID!, carreraId: ID!): CarreraDeAlumno!
   guardarPerfilAcademico(input: PerfilAcademicoInput!): PerfilAcademico!
   crearAsignacionMateria(input: AsignacionMateriaInput!): AsignacionMateria!

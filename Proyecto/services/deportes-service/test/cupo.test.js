@@ -62,7 +62,7 @@ function preparar() {
 
 test('ADMIN, COORDINADOR y el entrenador del equipo pueden editar el cupo', async () => {
   const permitidos = [
-    { id: 'a', rol: 'ADMIN' }, { id: 'c', rol: 'COORDINADOR' }, { id: 'coach-1', rol: 'ENTRENADOR' }
+    { id: 'a', rol: 'ADMIN' }, { id: 'c', rol: 'COORDINADOR', permisos: ['DEPORTES'] }, { id: 'coach-1', rol: 'ENTRENADOR' }
   ];
 
   for (const actor of permitidos) {

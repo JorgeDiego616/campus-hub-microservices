@@ -10,7 +10,7 @@ import test from 'node:test';
 import { PlanesUseCases } from '../src/application/planes-use-cases.js';
 
 const admin = { id: 'admin-1', rol: 'ADMIN' };
-const coordinador = { id: 'coord-1', rol: 'COORDINADOR', ip_origen: '189.2.3.4', jti: 'sesion-1' };
+const coordinador = { id: 'coord-1', rol: 'COORDINADOR', permisos: ['ACADEMICO'], ip_origen: '189.2.3.4', jti: 'sesion-1' };
 const alumno = { id: 'alumno-1', rol: 'ESTUDIANTE' };
 const conCodigo = (codigo, texto = /./) => (error) => error.extensions?.code === codigo && texto.test(error.message);
 

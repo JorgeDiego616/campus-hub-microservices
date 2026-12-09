@@ -8,6 +8,7 @@ CREATE CONSTRAINT unique_user_id IF NOT EXISTS FOR (u:User) REQUIRE u.id IS UNIQ
 CREATE CONSTRAINT unique_role_name IF NOT EXISTS FOR (r:Role) REQUIRE r.name IS UNIQUE;
 CREATE CONSTRAINT unique_route_path IF NOT EXISTS FOR (rt:Route) REQUIRE rt.path IS UNIQUE;
 CREATE CONSTRAINT unique_menu_id IF NOT EXISTS FOR (m:MenuNode) REQUIRE m.id IS UNIQUE;
+CREATE CONSTRAINT unique_permission_name IF NOT EXISTS FOR (p:Permission) REQUIRE p.name IS UNIQUE;
 
 // 2) Roles del negocio
 UNWIND [
@@ -35,6 +36,10 @@ UNWIND [
 MATCH (superior:Role {name: link.superior})
 MATCH (inferior:Role {name: link.inferior})
 MERGE (superior)-[:INHERITS]->(inferior);
+
+// 2.2) Permisos que el ADMIN le da a cada COORDINADOR
+UNWIND ['DEPORTES', 'ACADEMICO'] AS nombre
+MERGE (:Permission {name: nombre});
 
 // 3) Rutas de la aplicacion
 UNWIND [
@@ -92,6 +97,7 @@ UNWIND [
   {path: 'gql:logout', title: 'Cerrar sesión', public: true},
   {path: 'gql:crearRol', title: 'Crear rol', public: false},
   {path: 'gql:cambiarRolUsuario', title: 'Cambiar rol de usuario', public: false},
+  {path: 'gql:cambiarPermisosCoordinador', title: 'Cambiar permisos de coordinador', public: false},
   {path: 'gql:registrarEquipo', title: 'Registrar equipo', public: false},
   {path: 'gql:actualizarEquipo', title: 'Actualizar equipo', public: false},
   {path: 'gql:eliminarEquipo', title: 'Eliminar equipo', public: false},
@@ -134,6 +140,7 @@ SET rt.title = op.title, rt.public = op.public, rt.tipo = 'graphql';
 UNWIND [
   {role: 'ADMIN', path: 'gql:crearRol'},
   {role: 'ADMIN', path: 'gql:cambiarRolUsuario'},
+  {role: 'ADMIN', path: 'gql:cambiarPermisosCoordinador'},
   {role: 'ADMIN', path: 'gql:crearEspacio'},
   {role: 'ADMIN', path: 'gql:activarEspacio'},
   {role: 'ADMIN', path: 'gql:desactivarEspacio'},
@@ -141,23 +148,6 @@ UNWIND [
   {role: 'ADMIN', path: 'gql:crearSesionHorario'},
   {role: 'ADMIN', path: 'gql:actualizarSesionHorario'},
   {role: 'ADMIN', path: 'gql:eliminarSesionHorario'},
-  {role: 'COORDINADOR', path: 'gql:registrarEquipo'},
-  {role: 'COORDINADOR', path: 'gql:actualizarEquipo'},
-  {role: 'COORDINADOR', path: 'gql:eliminarEquipo'},
-  {role: 'COORDINADOR', path: 'gql:asignarEntrenador'},
-  {role: 'COORDINADOR', path: 'gql:quitarEntrenador'},
-  {role: 'COORDINADOR', path: 'gql:crearCarrera'},
-  {role: 'COORDINADOR', path: 'gql:asignarCarrera'},
-  {role: 'COORDINADOR', path: 'gql:crearMateria'},
-  {role: 'COORDINADOR', path: 'gql:crearPeriodo'},
-  {role: 'COORDINADOR', path: 'gql:crearPlanAcademico'},
-  {role: 'COORDINADOR', path: 'gql:actualizarPlanAcademico'},
-  {role: 'COORDINADOR', path: 'gql:eliminarPlanAcademico'},
-  {role: 'COORDINADOR', path: 'gql:agregarMateriaAPlan'},
-  {role: 'COORDINADOR', path: 'gql:actualizarMateriaDePlan'},
-  {role: 'COORDINADOR', path: 'gql:quitarMateriaDePlan'},
-  {role: 'COORDINADOR', path: 'gql:actualizarLimiteMaterias'},
-  {role: 'COORDINADOR', path: 'gql:actualizarCupo'},
   {role: 'ENTRENADOR', path: 'gql:actualizarCupo'},
   {role: 'ESTUDIANTE', path: 'gql:inscribirseEnEquipo'},
   {role: 'ESTUDIANTE', path: 'gql:darseDeBajaDeEquipo'},
@@ -174,14 +164,43 @@ MATCH (r:Role {name: access.role})
 MATCH (rt:Route {path: access.path})
 MERGE (r)-[:CAN_ACCESS]->(rt);
 
-// 3.4) Los equipos ahora los manejan COORDINADOR y ADMIN: borro el permiso viejo del
-// ENTRENADOR, porque el MERGE de arriba solo agrega y no quita.
+// 3.4) Borro el permiso viejo del ENTRENADOR para crear equipos, porque el MERGE de arriba solo agrega y no quita.
 MATCH (:Role {name: 'ENTRENADOR'})-[acceso:CAN_ACCESS]->(:Route {path: 'gql:registrarEquipo'})
 DELETE acceso;
 
 // 3.5) Lo mismo con el perfil académico, que ahora solo lo guarda ADMIN.
 MATCH (:Role {name: 'ESTUDIANTE'})-[acceso:CAN_ACCESS]->(:Route {path: 'gql:guardarPerfilAcademico'})
 DELETE acceso;
+
+// 3.6) Lo que puede hacer un COORDINADOR con cada permiso. El ADMIN puede todo, y al rol
+// COORDINADOR se lo quito porque antes lo tenia sin necesitar permiso.
+UNWIND [
+  {permiso: 'DEPORTES', path: 'gql:registrarEquipo'},
+  {permiso: 'DEPORTES', path: 'gql:actualizarEquipo'},
+  {permiso: 'DEPORTES', path: 'gql:eliminarEquipo'},
+  {permiso: 'DEPORTES', path: 'gql:asignarEntrenador'},
+  {permiso: 'DEPORTES', path: 'gql:quitarEntrenador'},
+  {permiso: 'DEPORTES', path: 'gql:actualizarCupo'},
+  {permiso: 'ACADEMICO', path: 'gql:crearCarrera'},
+  {permiso: 'ACADEMICO', path: 'gql:asignarCarrera'},
+  {permiso: 'ACADEMICO', path: 'gql:crearMateria'},
+  {permiso: 'ACADEMICO', path: 'gql:crearPeriodo'},
+  {permiso: 'ACADEMICO', path: 'gql:crearPlanAcademico'},
+  {permiso: 'ACADEMICO', path: 'gql:actualizarPlanAcademico'},
+  {permiso: 'ACADEMICO', path: 'gql:eliminarPlanAcademico'},
+  {permiso: 'ACADEMICO', path: 'gql:agregarMateriaAPlan'},
+  {permiso: 'ACADEMICO', path: 'gql:actualizarMateriaDePlan'},
+  {permiso: 'ACADEMICO', path: 'gql:quitarMateriaDePlan'},
+  {permiso: 'ACADEMICO', path: 'gql:actualizarLimiteMaterias'}
+] AS acceso
+MATCH (p:Permission {name: acceso.permiso})
+MATCH (rt:Route {path: acceso.path})
+MATCH (admin:Role {name: 'ADMIN'})
+MERGE (p)-[:CAN_ACCESS]->(rt)
+MERGE (admin)-[:CAN_ACCESS]->(rt)
+WITH rt
+MATCH (:Role {name: 'COORDINADOR'})-[viejo:CAN_ACCESS]->(rt)
+DELETE viejo;
 
 // 4) Nodos de menu (se limpian para no arrastrar nodos viejos como 'root')
 MATCH (m:MenuNode) DETACH DELETE m;

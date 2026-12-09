@@ -29,6 +29,8 @@ import {
 } from './infrastructure/mongoose-models.js';
 
 import { runtimeConfig } from './infrastructure/runtime-config.js';
+import { cerrarSesionesDe } from './infrastructure/sesiones-redis.js';
+import { ErrorDeDominio, NoDisponible, NoEncontrado } from './domain/errors.js';
 import { getDriver } from './infrastructure/database.js';
 
 import {
@@ -44,6 +46,7 @@ import {
   puedeRegistrarConRol,
   prohibido,
   requireActor,
+  assertNoEsElMismo,
   assertPuedeVerUsuario,
   assertPuedeListarUsuarios,
   assertPuedeVerEntrenadores,
@@ -55,6 +58,7 @@ import { ensureRbacConstraints } from './infrastructure/neo4j-constraints.js';
 
 import { seedRoleHierarchy } from './infrastructure/neo4j-role-hierarchy.js';
 import { seedRoutesAndAccess } from './infrastructure/neo4j-routes.js';
+import { seedPermissions } from './infrastructure/neo4j-permisos.js';
 
 import {
   clearMenuTree,
@@ -67,6 +71,8 @@ import {
 } from './infrastructure/neo4j-users.js';
 
 import { rbacService } from './application/rbac.service.js';
+import { CoordinadoresUseCases } from './application/coordinadores-use-cases.js';
+import { coordinadoresRepository } from './infrastructure/coordinadores-repository.js';
 
 // --------------------------------------------------
 // CONFIGURACIÓN GENERAL
@@ -177,6 +183,11 @@ const driver = getDriver();
 
 console.log('⚡ Neo4j conectado exitosamente.');
 
+const coordinadores = new CoordinadoresUseCases({
+  repositorio: coordinadoresRepository,
+  copiarANeo4j: (usuario) => upsertUserGraph(driver, usuario)
+});
+
 // --------------------------------------------------
 // UTILIDADES
 // --------------------------------------------------
@@ -252,7 +263,7 @@ const resolvers = {
 
     // Solo los activos: no tiene caso asignarle un equipo a alguien dado de baja.
     entrenadores: async (_, __, context) => {
-      assertPuedeVerEntrenadores(context.currentUser);
+      assertPuedeVerEntrenadores(await coordinadores.conPermisos(context.currentUser));
 
       const docs = await UsuarioModel.find({ rol: 'ENTRENADOR', activo: true })
         .sort({ nombre: 1, apellido: 1 });
@@ -262,7 +273,7 @@ const resolvers = {
     },
 
     profesores: async (_, __, context) => {
-      assertPuedeVerProfesores(context.currentUser);
+      assertPuedeVerProfesores(await coordinadores.conPermisos(context.currentUser));
 
       const docs = await UsuarioModel.find({ rol: 'PROFESOR', activo: true })
         .sort({ nombre: 1, apellido: 1 })
@@ -273,7 +284,7 @@ const resolvers = {
 
     // La usa académico para revisar a quién le asignan carrera.
     estudiante: async (_, { id }, context) => {
-      assertPuedeVerEstudiantes(context.currentUser);
+      assertPuedeVerEstudiantes(await coordinadores.conPermisos(context.currentUser));
 
       if (!mongoose.isValidObjectId(id)) return null;
 
@@ -283,7 +294,7 @@ const resolvers = {
 
     // Para la lista de la app. collation ordena bien los acentos ("Álvaro" con la A).
     estudiantes: async (_, __, context) => {
-      assertPuedeVerEstudiantes(context.currentUser);
+      assertPuedeVerEstudiantes(await coordinadores.conPermisos(context.currentUser));
 
       const docs = await UsuarioModel.find({ rol: 'ESTUDIANTE', activo: true })
         .sort({ nombre: 1, apellido: 1 })
@@ -291,6 +302,11 @@ const resolvers = {
 
       return docs.map(aEstudiante);
     },
+
+    coordinadores: (_, __, context) => coordinadores.listar(context.currentUser),
+
+    // Lo usan la app, deportes y académico.
+    misPermisos: (_, __, context) => coordinadores.misPermisos(context.currentUser),
 
     // Lista de roles con caché en Redis (5 minutos).
     // No es información sensible, pero tampoco tiene por qué ser pública:
@@ -769,6 +785,36 @@ const resolvers = {
     },
 
     // ----------------------------------------------
+    // PERMISOS DE COORDINADOR
+    // ----------------------------------------------
+
+    cambiarPermisosCoordinador: (_, { id, permisos }, context) =>
+      coordinadores.cambiarPermisos(
+        context.currentUser,
+        id,
+        permisos,
+        // usuario_id es el ADMIN; usuario_afectado es el coordinador.
+        ({ usuarioAfectado, anteriores, nuevos }) =>
+          emitirEventoSeguridad({
+            tipo_evento: 'ASIGNACION_ROL_PERMISO',
+            usuario_id: context.currentUser.id,
+            ip_origen: obtenerIp(context),
+            resultado: 'exitoso',
+            severidad: 'CRITICAL',
+            motivo: 'Cambio de permisos de un coordinador',
+            jti: context.jti,
+            operacion: 'cambiarPermisosCoordinador',
+            metadata: {
+              tipo_operacion: 'cambiar_permisos',
+              usuario_afectado: usuarioAfectado,
+              permisos_anteriores: anteriores,
+              permisos_nuevos: nuevos,
+              realizado_por: context.currentUser.id
+            }
+          })
+      ),
+
+    // ----------------------------------------------
     // CAMBIAR ROL DE USUARIO
     // ----------------------------------------------
 
@@ -794,57 +840,27 @@ const resolvers = {
             rol_solicitante: context.currentUser?.rol || 'ANONIMO'
           }
         });
-        throw new GraphQLError(
-          'Solo un ADMIN puede cambiar los roles de usuarios.',
-          {
-            extensions: {
-              code: 'FORBIDDEN',
-              http: { status: 403 }
-            }
-          }
-        );
+        throw prohibido('Only an ADMIN can change user roles.');
       }
+
+      assertNoEsElMismo(context.currentUser, userId);
 
       // 2. Normalizar el nuevo rol.
       const rolNormalizado = nuevoRol.trim().toUpperCase();
 
       if (!/^[A-ZÁÉÍÓÚÑ0-9_]{3,30}$/.test(rolNormalizado)) {
-        throw new GraphQLError(
-          'El nombre del rol no es válido.',
-          {
-            extensions: {
-              code: 'BAD_USER_INPUT',
-              http: { status: 400 }
-            }
-          }
-        );
+        throw new ErrorDeDominio('That role is not valid.');
       }
 
       // 3. Verificar que el usuario exista.
       if (!mongoose.isValidObjectId(userId)) {
-        throw new GraphQLError(
-          'El usuario que deseas modificar no existe.',
-          {
-            extensions: {
-              code: 'NOT_FOUND',
-              http: { status: 404 }
-            }
-          }
-        );
+        throw new NoEncontrado('That user does not exist.');
       }
 
       const usuario = await UsuarioModel.findById(userId);
 
       if (!usuario) {
-        throw new GraphQLError(
-          'El usuario que deseas modificar no existe.',
-          {
-            extensions: {
-              code: 'NOT_FOUND',
-              http: { status: 404 }
-            }
-          }
-        );
+        throw new NoEncontrado('That user does not exist.');
       }
 
       // 4. Verificar que el nuevo rol exista.
@@ -853,33 +869,20 @@ const resolvers = {
       });
 
       if (!rolExiste) {
-        throw new GraphQLError(
-          'El nuevo rol no existe.',
-          {
-            extensions: {
-              code: 'BAD_USER_INPUT',
-              http: { status: 400 }
-            }
-          }
-        );
+        throw new ErrorDeDominio('That role does not exist.');
       }
 
       const rolAnterior = usuario.rol;
 
       if (rolAnterior === rolNormalizado) {
-        throw new GraphQLError(
-          'El usuario ya tiene asignado ese rol.',
-          {
-            extensions: {
-              code: 'BAD_USER_INPUT',
-              http: { status: 400 }
-            }
-          }
-        );
+        throw new ErrorDeDominio('This user already has that role.');
       }
 
-      // 5. Actualizar el rol en MongoDB.
+      // 5. Actualizar el rol en MongoDB. Le quito los permisos para que, si algún
+      // día vuelve a ser COORDINADOR, empiece sin ellos.
+      const permisosAnteriores = [...usuario.permisos];
       usuario.rol = rolNormalizado;
+      usuario.permisos = [];
       await usuario.save();
 
       // 6. Sincronizar el nuevo rol con Neo4j.
@@ -895,7 +898,7 @@ const resolvers = {
         try {
           const rollback = await UsuarioModel.updateOne(
             { _id: usuario._id, rol: rolNormalizado },
-            { $set: { rol: rolAnterior } }
+            { $set: { rol: rolAnterior, permisos: permisosAnteriores } }
           );
 
           if (rollback.matchedCount !== 1) {
@@ -908,26 +911,17 @@ const resolvers = {
             rollbackError.message
           );
 
-          throw new GraphQLError(
-            'El rol se actualizó en MongoDB, pero no se pudo sincronizar en Neo4j. Se requiere reconciliación manual.',
-            {
-              extensions: {
-                code: 'SYNC_FAILED',
-                http: { status: 500 }
-              }
-            }
-          );
         }
 
-        throw new GraphQLError(
-          'No se pudo sincronizar el cambio de rol en Neo4j. El cambio fue revertido en MongoDB.',
-          {
-            extensions: {
-              code: 'SYNC_FAILED',
-              http: { status: 500 }
-            }
-          }
-        );
+        throw new NoDisponible("We couldn't change the role. Try again later.");
+      }
+
+      // El cambio ya se guardó; si esto falla solo aviso en la consola. Sin Redis el
+      // Gateway tampoco deja entrar a nadie con su token viejo.
+      try {
+        await cerrarSesionesDe(redisClient, usuario._id.toString());
+      } catch (error) {
+        console.error('No se pudieron cerrar las sesiones del usuario:', error.message);
       }
 
       // 7. Registrar el evento de auditoría.
@@ -992,6 +986,11 @@ async function main() {
   await seedRoleHierarchy(driver);
 
   console.log('🌳 Jerarquía de roles sembrada en Neo4j.');
+
+  // Va antes que las rutas y los usuarios, porque los dos se unen a los permisos.
+  await seedPermissions(driver);
+
+  console.log('🎫 Permisos sembrados en Neo4j.');
 
   await seedRoutesAndAccess(driver);
 

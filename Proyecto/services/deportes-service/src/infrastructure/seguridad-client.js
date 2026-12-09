@@ -1,11 +1,13 @@
 // Qué hace este archivo: le pregunta a seguridad-service por los usuarios: quiénes
-// son entrenadores y cuál es la matrícula de un estudiante.
+// son entrenadores, cuál es la matrícula de un estudiante y qué permisos tiene un
+// coordinador.
 //
 // Por qué lo creé: los usuarios y sus roles viven en la base de seguridad y
 // deportes no los tiene. Sin preguntar, se podría asignar como entrenador a un
 // estudiante o a un id inventado. No me conecto a su MongoDB porque cada servicio
 // es dueño de su base; se lo pido por GraphQL como lo haría cualquier otro.
 
+import { Roles } from '../domain/authorization.js';
 import { createConsultaGraphQL } from './consulta-graphql.js';
 
 // authorization es el mismo token del usuario que hace la operación: así seguridad
@@ -23,6 +25,21 @@ export function createSeguridadClient({ url, peticion }) {
       });
 
       return entrenadores.find((entrenador) => entrenador.id === id) ?? null;
+    },
+
+    // Regresa al mismo actor con sus permisos. Solo pregunto si es COORDINADOR, porque a
+    // los demás les basta su rol. No vienen en el token para que, si el ADMIN se los
+    // quita, aplique al momento.
+    async conPermisos(actor, authorization) {
+      if (actor?.rol !== Roles.COORDINADOR) return actor;
+
+      const { misPermisos } = await consultar({
+        query: '{ misPermisos }',
+        authorization,
+        mensajeDeError: "We couldn't check your permissions. Try again later."
+      });
+
+      return { ...actor, permisos: misPermisos };
     },
 
     // Cada quien puede ver su propio usuario, así que el estudiante no necesita

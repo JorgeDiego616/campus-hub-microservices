@@ -64,16 +64,31 @@ export function assertCanManageSports(actor) {
   assertAnyRole(actor, [Roles.ADMIN, Roles.ENTRENADOR]);
 }
 
-// Crear, editar y borrar equipos: ADMIN y COORDINADOR. Al ENTRENADOR se lo
+// El COORDINADOR solo maneja deportes si el ADMIN le dio el permiso. Para saberlo, el
+// actor tiene que venir de conPermisos (seguridad-client.js); si no trae permisos, no pasa.
+const PERMISO_DEPORTES = 'DEPORTES';
+
+function assertTienePermiso(actor) {
+  if (actor.rol === Roles.COORDINADOR && !actor.permisos?.includes(PERMISO_DEPORTES)) {
+    throw new GraphQLError("You don't have permission to manage sports.", {
+      extensions: { code: 'FORBIDDEN', http: { status: 403 } }
+    });
+  }
+}
+
+// Crear, editar y borrar equipos: ADMIN y COORDINADOR con permiso. Al ENTRENADOR se lo
 // quitamos, pero sigue pudiendo registrar prácticas con la función de arriba.
 export function assertCanManageTeams(actor) {
   assertAnyRole(actor, [Roles.ADMIN, Roles.COORDINADOR]);
+  assertTienePermiso(actor);
 }
 
-// ¿Está a cargo de este equipo? ADMIN y COORDINADOR de cualquiera; el ENTRENADOR
-// solo de los que le asignaron. Esto Neo4j no lo puede revisar, porque él sabe el
-// rol pero no de quién es cada equipo.
+// ¿Está a cargo de este equipo? ADMIN y COORDINADOR con permiso, de cualquiera; el
+// ENTRENADOR solo de los que le asignaron. Esto Neo4j no lo puede revisar, porque él
+// sabe el rol pero no de quién es cada equipo.
 function estaACargo(actor, equipo) {
+  assertTienePermiso(actor);
+
   const roles = effectiveRoles(actor);
   if (roles.has(Roles.ADMIN) || roles.has(Roles.COORDINADOR)) return true;
 
