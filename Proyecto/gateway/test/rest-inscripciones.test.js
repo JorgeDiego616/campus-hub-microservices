@@ -17,8 +17,8 @@ const inputGraphQL = {
   nombre: 'Ana', apellido: 'Núñez', matricula: '20260001', carrera: 'Software Engineering', semestre: 7
 };
 const fecha = '2026-12-07T18:00:00.000Z';
-const inscripcionGraphQL = { id: 'in-1', ...inputGraphQL, inscritoEn: fecha };
-const inscripcionApp = { enrollment_id: 'in-1', ...formularioApp, enrolled_at: fecha };
+const inscripcionGraphQL = { id: 'in-1', usuarioId: 'u-1', ...inputGraphQL, inscritoEn: fecha };
+const inscripcionApp = { enrollment_id: 'in-1', user_id: 'u-1', ...formularioApp, enrolled_at: fecha };
 
 const equipoGraphQL = {
   id: 'eq-1', nombre: 'Halcones', deporte: 'Fútbol', categoria: 'MIXTO', entrenador: '', entrenadorId: null,
@@ -214,4 +214,16 @@ test('"me" sigue siendo la baja propia y no se toma como id de alumno', async ()
   // POST a "me" no existe (cada quien se inscribe con POST /enrollments): 405.
   assert.equal((await pedir('POST', '/teams/eq-1/enrollments/me', formularioApp)).status, 405);
   assert.equal(llamadas.length, 1);
+});
+
+// Sin user_id en la lista, el encargado no tenía qué mandar en el DELETE de un alumno.
+test('la lista de inscritos trae el user_id y sirve para dar de baja a ese alumno', async () => {
+  const lista = conRespuesta({ data: { inscritosDeEquipo: [inscripcionGraphQL] } });
+  const { json } = await lista.pedir('GET', '/teams/eq-1/enrollments');
+  assert.equal(json[0].user_id, 'u-1');
+  assert.match(lista.llamadas[0].query, /usuarioId/);
+
+  const baja = conRespuesta({ data: { darDeBajaAlumnoDeEquipo: equipoGraphQL } });
+  await baja.pedir('DELETE', `/teams/eq-1/enrollments/${json[0].user_id}`);
+  assert.deepEqual(baja.llamadas[0].variables, { equipoId: 'eq-1', alumnoId: 'u-1' });
 });

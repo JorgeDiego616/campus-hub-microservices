@@ -159,6 +159,7 @@ Antes solo el propio estudiante se inscribía o se daba de baja. Ahora **ADMIN**
 | `eb70fe9` | Seguridad: `estudiante` y `estudiantes` ahora también los ve el COORDINADOR con permiso DEPORTES (antes solo ACADEMICO). |
 | `e2d0b15` | Deportes: mutations `inscribirAlumnoEnEquipo(equipoId, alumnoId, input)` y `darDeBajaAlumnoDeEquipo(equipoId, alumnoId)`. Están en el catálogo RBAC bajo el permiso DEPORTES (`neo4j-routes.js` e `init-rbac.cql`). |
 | `caf7795` | Gateway: `GET /teams/{id}/candidates`, `POST /teams/{id}/enrollments/{user_id}` y `DELETE /teams/{id}/enrollments/{user_id}`. |
+| (siguiente) | Gateway: cada inscripción en REST trae `user_id`, para saber a quién dar de baja desde la lista de inscritos. |
 
 Reglas: mismo formulario que el alumno, la matrícula tiene que ser la de ese alumno, el
 alumno tiene que ser un estudiante activo y se respeta el cupo.

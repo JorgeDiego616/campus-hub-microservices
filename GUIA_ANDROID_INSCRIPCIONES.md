@@ -69,7 +69,7 @@ ponerlo en la pantalla, sin volver a pedirlo.
   "career": "Software Engineering", "semester": 7 }
 
 // Lo que regresa al inscribirse (en la lista de inscritos es igual, pero sin "team")
-{ "enrollment_id": "675f...", "first_name": "Ana", "last_name": "Núñez", "student_id": "260001",
+{ "enrollment_id": "675f...", "user_id": "665f...", "first_name": "Ana", "last_name": "Núñez", "student_id": "260001",
   "career": "Software Engineering", "semester": 7, "enrolled_at": "2026-12-07T18:00:00.000Z",
   "team": { "team_id": "665f...", "enrolled": 13, "spots_left": 7, "already_enrolled": true /* ... */ } }
 ```
@@ -597,12 +597,14 @@ data class CandidateResponse(
 )
 ```
 
-`EnrollmentResponse` todavía no trae el `user_id` del alumno inscrito, y se necesita para el botón
-de dar de baja. Hay dos opciones; la decido cuando haga esta parte:
+Cada inscripción ahora trae `user_id` (el id del alumno), también en `GET /teams/{id}/enrollments`.
+Es el que se manda en `dropStudent`. Hay que agregarlo a `EnrollmentResponse`:
 
-1. Agregar `user_id` a lo que regresa `GET /teams/{id}/enrollments` (el backend ya lo tiene,
-   `InscripcionEquipo.usuarioId`; sería un cambio chico en `gateway/src/rest-inscripciones.js`).
-2. Que la app guarde el `user_id` del candidato al inscribirlo (no sirve para los que se inscribieron solos).
+```kotlin
+@SerializedName("user_id") val userId: String,
+```
+
+Mientras no se agregue, la app sigue funcionando igual: Gson ignora los campos que no conoce.
 
 ### Botones
 

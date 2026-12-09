@@ -19,7 +19,10 @@
 import { ErrorHttp } from './servidor-http.js';
 import { CAMPOS_EQUIPO, equipoParaApp, exigirObjeto, exigirTexto } from './rest-equipos.js';
 
-const CAMPOS_INSCRIPCION = 'id nombre apellido matricula carrera semestre inscritoEn';
+// usuarioId lo agregué para que el encargado sepa a quién dar de baja con
+// DELETE /teams/{id}/enrollments/{user_id}. Antes la lista no lo traía y la app no tenía
+// de dónde sacarlo.
+const CAMPOS_INSCRIPCION = 'id usuarioId nombre apellido matricula carrera semestre inscritoEn';
 
 export const OPERACIONES_INSCRIPCIONES = Object.freeze({
   inscribirse: `
@@ -95,6 +98,8 @@ function carreraDesdeApp(cuerpo) {
 export function inscripcionParaApp(inscripcion) {
   return {
     enrollment_id: inscripcion.id,
+    // Es un campo nuevo; la app que no lo conoce simplemente lo ignora.
+    user_id: inscripcion.usuarioId,
     first_name: inscripcion.nombre,
     last_name: inscripcion.apellido,
     student_id: inscripcion.matricula,
