@@ -102,7 +102,9 @@ export class Usuario {
     }
   }
 
-  // Regla de negocio: la matrícula debe tener entre 6 y 10 dígitos numéricos.
+  // Regla de negocio: la matrícula debe tener entre 4 y 6 dígitos numéricos.
+  // Ojo: deportes-service (inscripcion.js) y la app Android validan lo mismo; si cambio
+  // esto, tengo que cambiarlo en los tres lados.
   validarMatricula() {
     const formatoValido = /^\d{4,6}$/.test(this.matricula);
     if (!formatoValido) {

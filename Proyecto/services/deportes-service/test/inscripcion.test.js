@@ -10,7 +10,7 @@ import test from 'node:test';
 import { inscripcionDesdeFormulario } from '../src/domain/inscripcion.js';
 
 const formulario = {
-  nombre: 'Ana María', apellido: 'Núñez', matricula: '20260001', carrera: 'Software Engineering', semestre: 7
+  nombre: 'Ana María', apellido: 'Núñez', matricula: '260001', carrera: 'Software Engineering', semestre: 7
 };
 
 const con = (cambios) => inscripcionDesdeFormulario({ ...formulario, ...cambios });
@@ -28,7 +28,7 @@ test('un formulario correcto pasa tal cual', () => {
 });
 
 test('quita los espacios de sobra', () => {
-  const datos = con({ nombre: '  Ana   María ', apellido: ' Núñez ', matricula: ' 20260001 ', carrera: ' Software  Engineering ' });
+  const datos = con({ nombre: '  Ana   María ', apellido: ' Núñez ', matricula: ' 260001 ', carrera: ' Software  Engineering ' });
   assert.deepEqual(datos, formulario);
 });
 
@@ -58,11 +58,12 @@ test('nombre y apellido van de 2 a 50 caracteres', () => {
   assert.equal(con({ nombre: 'a'.repeat(50) }).nombre.length, 50);
 });
 
-test('la matrícula debe tener de 6 a 10 dígitos', () => {
-  for (const mala of ['12345', '12345678901', '2026A001', '2026 0001', '-2026001']) {
-    falla({ matricula: mala }, /^Student ID must be 6 to 10 digits/);
+// Pruebo las orillas: 3 y 7 dígitos ya no pasan, 4 y 6 sí (igual que en seguridad).
+test('la matrícula debe tener de 4 a 6 dígitos', () => {
+  for (const mala of ['123', '1234567', '20A001', '26 001', '-26001']) {
+    falla({ matricula: mala }, /^Student ID must be 4 to 6 digits/);
   }
-  for (const buena of ['123456', '1234567890']) assert.equal(con({ matricula: buena }).matricula, buena);
+  for (const buena of ['1234', '123456']) assert.equal(con({ matricula: buena }).matricula, buena);
 });
 
 test('el semestre debe ser un entero del 1 al 10', () => {

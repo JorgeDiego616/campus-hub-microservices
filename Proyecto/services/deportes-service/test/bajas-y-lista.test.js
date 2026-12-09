@@ -20,7 +20,7 @@ function preparar() {
     ['eq-2', { id: 'eq-2', nombre: 'Lobos', entrenadorId: null, cupo: 5, inscritos: 1 }]
   ]);
   let guardadas = [['eq-1', 'ana'], ['eq-1', 'beto'], ['eq-2', 'ana']]
-    .map(([equipoId, usuarioId]) => ({ id: `${equipoId}/${usuarioId}`, equipoId, usuarioId, matricula: '20260001' }));
+    .map(([equipoId, usuarioId]) => ({ id: `${equipoId}/${usuarioId}`, equipoId, usuarioId, matricula: '260001' }));
 
   const useCases = createInscripcionesUseCases({
     repositories: {
@@ -94,7 +94,7 @@ test('ADMIN, COORDINADOR y el entrenador del equipo ven la lista, y queda regist
     assert.deepEqual(lista.map((i) => i.usuarioId), ['ana', 'beto']);
     assert.equal(eventos[0].event, 'CONSULTA_DATOS_SENSIBLES');
     assert.equal(eventos[0].payload.usuario_id, actor.id);
-    assert.doesNotMatch(JSON.stringify(eventos[0]), /20260001/);
+    assert.doesNotMatch(JSON.stringify(eventos[0]), /260001/);
   }
 });
 
