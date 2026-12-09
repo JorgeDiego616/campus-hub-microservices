@@ -9,7 +9,7 @@ las reglas y el código base para no tener que volver a leer todo el gateway.
 # Carreras, planes y horario desde Android
 
 **Orden de las guías:** `GUIA_ANDROID_REGISTRO.md`, `GUIA_ANDROID_EQUIPOS.md`,
-`GUIA_ANDROID_INSCRIPCIONES.md`, esta y al final `GUIA_ANDROID_PERMISOS.md`. De las anteriores se usan
+`GUIA_ANDROID_INSCRIPCIONES.md`, esta, `GUIA_ANDROID_PERMISOS.md` y `GUIA_ANDROID_ESCANEAR_QR.md`. De las anteriores se usan
 `TeamsApiClient`, `ApiErrorResponse`, `Career`, `rememberMyPermissions` y `rol()` de `SessionPreferences`.
 
 El código Kotlin es la base; todavía no lo he compilado. Los textos que ve el usuario van en inglés

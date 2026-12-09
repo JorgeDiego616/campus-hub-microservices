@@ -8,7 +8,7 @@ las reglas y el código base para no tener que volver a leer todo el gateway.
 
 # Roles y permisos desde Android (ADMIN)
 
-**Esta guía va al final**, después de `GUIA_ANDROID_REGISTRO.md`, `GUIA_ANDROID_EQUIPOS.md`,
+Esta guía va después de `GUIA_ANDROID_REGISTRO.md`, `GUIA_ANDROID_EQUIPOS.md`,
 `GUIA_ANDROID_INSCRIPCIONES.md` y `GUIA_ANDROID_ACADEMICO.md`. De ellas se usan `TeamsApiClient`,
 `ApiErrorResponse`, `Picker` y los cambios de `SessionPreferences`.
 

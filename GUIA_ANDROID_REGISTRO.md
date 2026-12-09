@@ -9,7 +9,7 @@ habla a mi PC, no manda el apellido y busca los errores en español.
 # Registro de usuarios desde Android
 
 **Esta guía va primero.** Luego siguen `GUIA_ANDROID_EQUIPOS.md`, `GUIA_ANDROID_INSCRIPCIONES.md`,
-`GUIA_ANDROID_ACADEMICO.md` y `GUIA_ANDROID_PERMISOS.md`. Va primero porque aquí se conecta la app con la VM. Todavía no he compilado el código Kotlin.
+`GUIA_ANDROID_ACADEMICO.md`, `GUIA_ANDROID_PERMISOS.md` y `GUIA_ANDROID_ESCANEAR_QR.md`. Va primero porque aquí se conecta la app con la VM. Todavía no he compilado el código Kotlin.
 
 Antes de probar, la VM tiene que estar prendida y con la versión del backend que ya pide apellido.
 Si tiene la anterior, rechaza el registro porque no conoce ese dato.
