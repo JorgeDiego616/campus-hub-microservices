@@ -91,7 +91,7 @@ rabbitmq:     5673/15673  (guest/guest)
 |------------|------------|
 | Públicas (`public: true`) | `login`, `registrarUsuario`, `logout` |
 | ADMIN | `crearRol`, `cambiarRolUsuario`, `crearEspacio`, `activarEspacio`, `desactivarEspacio`, `crearAsignacionMateria`, `crearSesionHorario`, `actualizarSesionHorario`, `eliminarSesionHorario`, `guardarPerfilAcademico` |
-| COORDINADOR | `registrarEquipo`, `actualizarEquipo`, `eliminarEquipo`, `asignarEntrenador`, `quitarEntrenador`, `actualizarCupo`, `crearCarrera`, `asignarCarrera`, `crearMateria`, `crearPeriodo`, `crearPlanAcademico`, `actualizarPlanAcademico`, `eliminarPlanAcademico`, `agregarMateriaAPlan`, `actualizarMateriaDePlan`, `quitarMateriaDePlan`, `actualizarLimiteMaterias`, `registrarHorasBecarias`, `asignarBeneficiarioBeca` (ADMIN los hereda) |
+| COORDINADOR | `registrarEquipo`, `actualizarEquipo`, `eliminarEquipo`, `asignarEntrenador`, `quitarEntrenador`, `actualizarCupo`, `inscribirAlumnoEnEquipo`, `darDeBajaAlumnoDeEquipo`, `crearCarrera`, `asignarCarrera`, `crearMateria`, `crearPeriodo`, `crearPlanAcademico`, `actualizarPlanAcademico`, `eliminarPlanAcademico`, `agregarMateriaAPlan`, `actualizarMateriaDePlan`, `quitarMateriaDePlan`, `actualizarLimiteMaterias`, `registrarHorasBecarias`, `asignarBeneficiarioBeca` (ADMIN los hereda) |
 | ENTRENADOR | `registrarPractica`, `actualizarCupo` (solo de sus equipos) |
 | PROFESOR | `registrarCalificacion`, `registrarFalta`, `registrarExamen` |
 | ESTUDIANTE | `inscribirAlumno`, `registrarHorasComplementarias`, `darseDeBajaDeEquipo`, `inscribirseEnEquipo` (esta última solo ESTUDIANTE, la revisa deportes) |

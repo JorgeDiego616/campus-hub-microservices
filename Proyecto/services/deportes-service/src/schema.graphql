@@ -82,6 +82,13 @@ extend type Mutation {
 
   # Da de baja al que tiene la sesión. Regresa el equipo con el lugar ya libre.
   darseDeBajaDeEquipo(equipoId: ID!): Equipo!
+
+  # ADMIN y COORDINADOR con permiso de deportes. Inscriben a otro alumno con el mismo
+  # formulario; la matrícula tiene que ser la de ese alumno y se respeta el cupo.
+  inscribirAlumnoEnEquipo(equipoId: ID!, alumnoId: ID!, input: InscripcionEquipoInput!): InscripcionEquipo!
+
+  # ADMIN y COORDINADOR con permiso de deportes. Regresa el equipo con el lugar ya libre.
+  darDeBajaAlumnoDeEquipo(equipoId: ID!, alumnoId: ID!): Equipo!
 }
 
 enum EstadoPedido { CREADO EN_PREPARACION LISTO ENTREGADO CANCELADO }

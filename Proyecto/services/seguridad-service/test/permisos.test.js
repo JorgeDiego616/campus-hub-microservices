@@ -177,3 +177,14 @@ test('crearPedido solo estÃ¡ autorizado para ESTUDIANTE', () => {
   assert.ok(GRAPHQL_ACCESS.some(({ role, path }) => role === 'ESTUDIANTE' && path === 'gql:crearPedido'));
   assert.ok(!GRAPHQL_ACCESS.some(({ role, path }) => role !== 'ESTUDIANTE' && path === 'gql:crearPedido'));
 });
+
+// Inscribir y dar de baja a otro alumno es como administrar equipos: lo da el permiso
+// DEPORTES (y ADMIN), nunca el rol COORDINADOR completo ni el ESTUDIANTE.
+test('inscribir y dar de baja a otro alumno solo lo da el permiso DEPORTES', () => {
+  for (const path of ['gql:inscribirAlumnoEnEquipo', 'gql:darDeBajaAlumnoDeEquipo']) {
+    assert.ok(GRAPHQL_OPERATIONS.some((operacion) => operacion.path === path && operacion.public === false), path);
+    assert.ok(PERMISSION_ACCESS.DEPORTES.includes(path), path);
+    assert.ok(!PERMISSION_ACCESS.ACADEMICO.includes(path), path);
+    assert.ok(!GRAPHQL_ACCESS.some((acceso) => acceso.path === path), path);
+  }
+});

@@ -59,7 +59,7 @@ Todas llevan el header `Authorization: Bearer <token del login>`.
 
 ```jsonc
 // Alumno. career_id y career son null si no tiene carrera
-{ "user_id": "665f...", "student_id": "20260001", "name": "Ana Núñez", "career_id": "66a0...", "career": "Architecture" }
+{ "user_id": "665f...", "student_id": "260001", "name": "Ana Núñez", "career_id": "66a0...", "career": "Architecture" }
 
 // Plan que manda la app
 { "name": "Fall plan", "period_id": "66b1...", "career_ids": ["66a0...", "66a1..."] }

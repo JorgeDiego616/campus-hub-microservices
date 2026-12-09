@@ -56,7 +56,7 @@ Todas llevan el header `Authorization: Bearer <token del login>`.
 
 ```jsonc
 // Usuario
-{ "user_id": "665f...", "student_id": "20260001", "name": "Ana Ruiz", "role": "COORDINADOR" }
+{ "user_id": "665f...", "student_id": "260001", "name": "Ana Ruiz", "role": "COORDINADOR" }
 
 // Coordinador. coordinator_id es el mismo id que user_id
 { "coordinator_id": "665f...", "name": "Ana Ruiz", "sports": true, "academics": false }

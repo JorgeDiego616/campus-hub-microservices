@@ -36,6 +36,7 @@ Los encargados ven otros botones:
 | Edit capacity | Sí | Con permiso de deportes | Solo si `coach_id` es su id |
 | Enrolled students | Sí | Con permiso de deportes | Solo si `coach_id` es su id |
 | Assign / Remove coach | Sí | Con permiso de deportes | No |
+| Enroll / Drop a student (sección 7) | Sí | Con permiso de deportes | No |
 | Add career | Sí | Con permiso académico | No |
 
 Esos permisos los da el ADMIN (`GUIA_ANDROID_PERMISOS.md`).
@@ -48,6 +49,9 @@ Todas llevan el header `Authorization: Bearer <token del login>`.
 |---|---|---|---|
 | Inscribirse | `POST /teams/{id}/enrollments` | formulario | 201, la inscripción y el equipo |
 | Darse de baja | `DELETE /teams/{id}/enrollments/me` | - | 200, el equipo |
+| Ver a quién inscribir (encargado) | `GET /teams/{id}/candidates` | - | 200, lista (sección 7) |
+| Inscribir a un alumno (encargado) | `POST /teams/{id}/enrollments/{user_id}` | formulario | 201, la inscripción y el equipo (sección 7) |
+| Dar de baja a un alumno (encargado) | `DELETE /teams/{id}/enrollments/{user_id}` | - | 200, el equipo (sección 7) |
 | Ver inscritos | `GET /teams/{id}/enrollments` | - | 200, lista por apellido |
 | Cambiar cupo | `PUT /teams/{id}/capacity` | `{ "capacity": 25 }` | 200, el equipo |
 | Ver entrenadores | `GET /coaches` | - | 200, `[{ "coach_id", "name" }]` |
@@ -61,11 +65,11 @@ ponerlo en la pantalla, sin volver a pedirlo.
 
 ```jsonc
 // Lo que manda el formulario
-{ "first_name": "Ana", "last_name": "Núñez", "student_id": "20260001",
+{ "first_name": "Ana", "last_name": "Núñez", "student_id": "260001",
   "career": "Software Engineering", "semester": 7 }
 
 // Lo que regresa al inscribirse (en la lista de inscritos es igual, pero sin "team")
-{ "enrollment_id": "675f...", "first_name": "Ana", "last_name": "Núñez", "student_id": "20260001",
+{ "enrollment_id": "675f...", "user_id": "665f...", "first_name": "Ana", "last_name": "Núñez", "student_id": "260001",
   "career": "Software Engineering", "semester": 7, "enrolled_at": "2026-12-07T18:00:00.000Z",
   "team": { "team_id": "665f...", "enrolled": 13, "spots_left": 7, "already_enrolled": true /* ... */ } }
 ```
@@ -525,3 +529,95 @@ val isItsCoach = session.rol() == "ENTRENADOR" && team.coachId == session.userId
 - [ ] Con ese ENTRENADOR: puede cambiar el cupo de su equipo y no ve esos botones en otros.
 - [ ] Con ADMIN, COORDINADOR o ENTRENADOR no aparece **Enroll**.
 - [ ] Sin internet: muestra el error y la app no se cierra.
+
+## 7. El encargado inscribe y da de baja a otro alumno
+
+Desde el 9 de diciembre de 2026 (rama `feature/inscripcion-equipos-por-gestor`), un **ADMIN** o un
+**COORDINADOR con permiso de deportes** puede inscribir y dar de baja a cualquier alumno. El
+ENTRENADOR no puede, aunque sea el del equipo. El alumno se sigue inscribiendo solo como antes:
+sus rutas no cambiaron.
+
+### Rutas
+
+| Acción | Petición | JSON que manda | Respuesta |
+|---|---|---|---|
+| Ver a quién se puede inscribir | `GET /teams/{id}/candidates` | - | 200, `[{ "user_id", "student_id", "name" }]` (solo los que **no** están en el equipo) |
+| Inscribir a un alumno | `POST /teams/{id}/enrollments/{user_id}` | el mismo formulario del alumno | 201, la inscripción y el equipo |
+| Dar de baja a un alumno | `DELETE /teams/{id}/enrollments/{user_id}` | - | 200, el equipo |
+
+- `user_id` es el `user_id` que regresa `candidates` (para inscribir) o el del alumno en la lista
+  de inscritos (para dar de baja).
+- `DELETE /teams/{id}/enrollments/me` sigue siendo "darme de baja a mí". El servidor nunca toma `me`
+  como el id de un alumno.
+- Se revisa lo mismo que cuando se inscribe el alumno (nombre, matrícula de 4 a 6 dígitos, carrera
+  de la lista, semestre del 1 al 10, no repetir y no pasarse del cupo). Además, la matrícula del
+  formulario tiene que ser **la de ese alumno**. Por eso conviene llenarla con el `student_id` del
+  candidato elegido y no dejar que se escriba a mano.
+- Si el equipo está lleno, primero hay que subir el cupo (**Edit capacity**).
+
+### Errores que solo salen aquí
+
+| Código | Mensaje | Cuándo |
+|---|---|---|
+| 400 | `Student ID does not match the student's account.` | La matrícula no es la de ese alumno |
+| 403 | `You don't have permission to manage sports.` | COORDINADOR sin permiso de deportes |
+| 403 | `You don't have permission to manage academics or sports.` | `candidates` con un COORDINADOR sin ningún permiso |
+| 404 | `The student does not exist or is not active.` | El `user_id` no es un estudiante activo |
+| 404 | `The student is not enrolled in this team.` | Dar de baja a alguien que ya no estaba |
+| 409 | `The student is already enrolled in this team.` | Ya estaba inscrito |
+
+### Lo que hay que agregar en la app
+
+En `network/EnrollmentApi.kt`:
+
+```kotlin
+// Para el ADMIN y el COORDINADOR con permiso de deportes.
+@GET("teams/{id}/candidates")
+suspend fun getCandidates(@Path("id") id: String): List<CandidateResponse>
+
+@POST("teams/{id}/enrollments/{userId}")
+suspend fun enrollStudent(
+    @Path("id") id: String,
+    @Path("userId") userId: String,
+    @Body request: EnrollmentRequest
+): EnrollmentResponse
+
+@DELETE("teams/{id}/enrollments/{userId}")
+suspend fun dropStudent(@Path("id") id: String, @Path("userId") userId: String): TeamResponse
+```
+
+En `model/EnrollmentModels.kt`:
+
+```kotlin
+// Un alumno que todavía no está en el equipo. student_id es su matrícula.
+data class CandidateResponse(
+    @SerializedName("user_id") val userId: String,
+    @SerializedName("student_id") val studentId: String,
+    @SerializedName("name") val name: String
+)
+```
+
+Cada inscripción ahora trae `user_id` (el id del alumno), también en `GET /teams/{id}/enrollments`.
+Es el que se manda en `dropStudent`. Hay que agregarlo a `EnrollmentResponse`:
+
+```kotlin
+@SerializedName("user_id") val userId: String,
+```
+
+Mientras no se agregue, la app sigue funcionando igual: Gson ignora los campos que no conoce.
+
+### Botones
+
+| Botón | Se ve si | Qué hace |
+|---|---|---|
+| Enroll a student | `isManager` | `getCandidates`, lista con nombre y matrícula; al elegir uno abre el mismo formulario con la matrícula ya puesta y llama a `enrollStudent` |
+| Drop (en cada fila de **Enrolled students**) | `isManager` | Confirma y llama a `dropStudent`; pone el equipo que regresa |
+
+### Cómo sé que quedó bien
+
+- [ ] Con ADMIN: **Enroll a student** muestra solo a los que no están; inscribir a uno sube el contador.
+- [ ] Con un COORDINADOR con permiso de deportes: lo mismo, y también puede dar de baja.
+- [ ] Con un COORDINADOR solo académico, con un ENTRENADOR o con un ESTUDIANTE: no ven esos botones (y el servidor responde 403).
+- [ ] Con el equipo lleno sale `This team is full.` y no se inscribe.
+- [ ] Cambiar la matrícula a mano da `Student ID does not match the student's account.`
+- [ ] El alumno que se inscribió solo sigue pudiendo darse de baja con **Drop out**.
