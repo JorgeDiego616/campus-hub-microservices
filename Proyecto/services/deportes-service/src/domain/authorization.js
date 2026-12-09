@@ -127,6 +127,19 @@ export function assertCanSeeEnrolled(actor, equipo) {
   }
 }
 
+// Registrar práctica usa la misma regla que la lista (a cargo del equipo), pero
+// antes reutilizaba assertCanSeeEnrolled y el error decía "see the students",
+// que no tiene nada que ver con prácticas. Por eso le hice la suya.
+export function assertCanRegisterPractice(actor, equipo) {
+  requireActor(actor);
+
+  if (!estaACargo(actor, equipo)) {
+    throw new GraphQLError('You can only register practices for the teams assigned to you.', {
+      extensions: { code: 'FORBIDDEN', http: { status: 403 } }
+    });
+  }
+}
+
 // Inscribirse es solo para ESTUDIANTE. No uso assertAnyRole porque los demás roles
 // heredan de ESTUDIANTE y también pasarían (hasta el ADMIN).
 export function assertCanEnroll(actor) {
