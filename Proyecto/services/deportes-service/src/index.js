@@ -31,6 +31,8 @@ import { createNewsRepository } from './infrastructure/news-repository.js';
 import { createNewsUseCases } from './application/news-use-cases.js';
 import { createTarjetasNoticiasRepository } from './infrastructure/tarjetas-noticias-repository.js';
 import { createTarjetasNoticiasUseCases } from './application/tarjetas-noticias-use-cases.js';
+import { createEncuentrosRepository } from './infrastructure/encuentros-repository.js';
+import { createEncuentrosUseCases } from './application/encuentros-use-cases.js';
 import { createShopRepository } from './infrastructure/shop-repository.js';
 import { createShopUseCases } from './application/shop-use-cases.js';
 import { createActivitiesRepository } from './infrastructure/activities-repository.js';
@@ -100,6 +102,7 @@ async function main() {
   const competition = createCompetitionUseCases({ repository: createCompetitionRepository(), equipoRepository, eventPublisher });
   const news = createNewsUseCases({ repository: createNewsRepository(), eventPublisher });
   const tarjetasNoticias = createTarjetasNoticiasUseCases({ repository: createTarjetasNoticiasRepository(), eventPublisher });
+  const encuentros = createEncuentrosUseCases({ repository: createEncuentrosRepository(), equipoRepository, eventPublisher });
   const shop = createShopUseCases({ repository: createShopRepository(), eventPublisher });
   const activities = createActivitiesUseCases({ repository: createActivitiesRepository() });
 
@@ -144,6 +147,7 @@ async function main() {
       noticias: (_, __, { actor }) => news.all(actor),
       // conPermisos solo le pregunta a seguridad si es COORDINADOR; lo necesito para puedoEditar.
       tarjetasNoticias: async (_, __, { actor, authorization }) => tarjetasNoticias.listar(await conPermisos(actor, authorization)),
+      encuentros: (_, __, { actor }) => encuentros.listar(actor),
       actividadesPublicadas: (_, { categoria }) => activities.publicActivities(categoria),
       actividades: (_, __, { actor }) => activities.all(actor),
       torneos: (_, __, { actor }) => competition.tournaments(actor),
@@ -215,6 +219,11 @@ async function main() {
       crearTarjetaNoticia: async (_, { input }, { actor, authorization }) => tarjetasNoticias.crear(await conPermisos(actor, authorization), input),
       actualizarTarjetaNoticia: async (_, { id, input }, { actor, authorization }) => tarjetasNoticias.actualizar(await conPermisos(actor, authorization), id, input),
       borrarTarjetaNoticia: async (_, { id }, { actor, authorization }) => tarjetasNoticias.borrar(await conPermisos(actor, authorization), id),
+      crearEncuentro: async (_, { input }, { actor, authorization }) => encuentros.crear(await conPermisos(actor, authorization), input),
+      actualizarEncuentro: async (_, { id, input }, { actor, authorization }) => encuentros.actualizar(await conPermisos(actor, authorization), id, input),
+      finalizarEncuentro: async (_, { id, marcadorLocal, marcadorVisitante }, { actor, authorization }) => encuentros.finalizar(await conPermisos(actor, authorization), id, marcadorLocal, marcadorVisitante),
+      corregirMarcadorEncuentro: async (_, { id, marcadorLocal, marcadorVisitante }, { actor, authorization }) => encuentros.corregirMarcador(await conPermisos(actor, authorization), id, marcadorLocal, marcadorVisitante),
+      borrarEncuentro: async (_, { id }, { actor, authorization }) => encuentros.borrar(await conPermisos(actor, authorization), id),
       crearActividad: (_, { input }, { actor }) => activities.create(actor, input),
       actualizarActividad: (_, { input }, { actor }) => activities.update(actor, input),
       cambiarEstadoActividad: (_, { id, estado }, { actor }) => activities.state(actor, id, estado),
@@ -373,6 +382,13 @@ async function main() {
     },
     Partido: { iniciaEn: ({ iniciaEn }) => new Date(iniciaEn).toISOString() },
     // Las fechas de las tarjetas salen como texto ISO, igual que las demás.
+    // Los equipos los busco aparte para que salgan con su nombre y logo de ese momento.
+    Encuentro: {
+      equipoLocal: ({ equipoLocalId }) => equipoRepository.findById(equipoLocalId),
+      equipoVisitante: ({ equipoVisitanteId }) => equipoRepository.findById(equipoVisitanteId),
+      iniciaEn: ({ iniciaEn }) => new Date(iniciaEn).toISOString(),
+      finalizadoEn: ({ finalizadoEn }) => (finalizadoEn ? new Date(finalizadoEn).toISOString() : null)
+    },
     TarjetaNoticia: {
       creadaEn: ({ creadaEn }) => new Date(creadaEn).toISOString(),
       expiraEn: ({ expiraEn }) => new Date(expiraEn).toISOString()

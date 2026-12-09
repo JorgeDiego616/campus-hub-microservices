@@ -220,3 +220,37 @@ mismo que antes (46 de 51).
 
 No hace falta limpiar nada. Al desplegar, `seguridad-service` da de alta las 3 rutas en Neo4j y
 Mongoose crea solo el índice TTL de las tarjetas cuando arranca `deportes-service`.
+
+## 9. Partidos sencillos de la app (rama `feature/partidos-app`)
+
+Partidos sin torneo para la pestaña de partidos de Android. En el backend se llaman **encuentros**
+y son **aparte** de los partidos de torneos del web (`crearPartido`, `registrarResultado`...), que
+no se tocaron: el sistema del web depende de torneos, no se puede borrar y siempre enseña el score.
+
+| Commit | Cambio |
+|---|---|
+| `ba935c3` | Deportes: `encuentros`, `crearEncuentro`, `actualizarEncuentro`, `finalizarEncuentro`, `corregirMarcadorEncuentro` y `borrarEncuentro`. |
+| `ef519be` | RBAC: las 5 mutations bajo el permiso DEPORTES (`neo4j-routes.js` e `init-rbac.cql`). |
+| `ae418bb` | Gateway: `GET/POST /matches`, `PUT/DELETE /matches/{id}`, `POST /matches/{id}/finish` y `PUT /matches/{id}/score`. |
+
+Reglas: los ven todos los roles; los maneja cualquier ADMIN o COORDINADOR con DEPORTES. Dos equipos
+distintos del mismo deporte y categoría, inicio a futuro. El estado se calcula con la hora:
+PROGRAMADO (azul) → EN_VIVO (rojo) → FINALIZADO (negro) cuando un gestor lo finaliza con su score y
+se guarda la hora de ese momento. El score sale en `null` hasta que termina. Ya finalizado solo se
+corrige el score; se puede borrar en cualquier estado.
+
+### Android
+
+Todo está en `GUIA_ANDROID_PARTIDOS.md`.
+
+### Web (rama de mi compañero, no la toqué)
+
+Si algún día los quiere mostrar, puede usar
+`encuentros { id estado iniciaEn finalizadoEn marcadorLocal marcadorVisitante equipoLocal { nombre fotoUrl } equipoVisitante { nombre fotoUrl } }`.
+Revisé que nada de lo que ya usa cambió: las 78 operaciones siguen existiendo y sus pruebas dan lo
+mismo que antes (46 de 51).
+
+### VM de Azure
+
+No hace falta limpiar nada. Al desplegar, `seguridad-service` da de alta las 5 rutas en Neo4j y Mongo
+crea la colección de encuentros al guardar el primero.
