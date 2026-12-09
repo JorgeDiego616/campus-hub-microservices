@@ -302,6 +302,9 @@ const resolvers = {
 
     coordinadores: (_, __, context) => coordinadores.listar(context.currentUser),
 
+    // Lo usan la app, deportes y académico.
+    misPermisos: (_, __, context) => coordinadores.misPermisos(context.currentUser),
+
     // Lista de roles con caché en Redis (5 minutos).
     // No es información sensible, pero tampoco tiene por qué ser pública:
     // basta con tener sesión.

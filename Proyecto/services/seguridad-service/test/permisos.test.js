@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { CoordinadoresUseCases } from '../src/application/coordinadores-use-cases.js';
-import { permisosDe } from '../src/domain/permisos.js';
+import { loQueManeja, permisosDe } from '../src/domain/permisos.js';
 import { GRAPHQL_ACCESS, PERMISSION_ACCESS } from '../src/infrastructure/neo4j-routes.js';
 import { UsuarioModel } from '../src/infrastructure/mongoose-models.js';
 import { upsertUserGraph } from '../src/infrastructure/neo4j-users.js';
@@ -24,6 +24,21 @@ test('los permisos no cuentan si no es coordinador', () => {
   for (const rol of ['ADMIN', 'PROFESOR', 'ENTRENADOR', 'BECARIO', 'ESTUDIANTE']) {
     assert.deepEqual(permisosDe({ rol, permisos: ['DEPORTES', 'ACADEMICO'] }), []);
   }
+});
+
+test('el ADMIN maneja todo, el coordinador lo que le dieron y los demás nada', () => {
+  assert.deepEqual(loQueManeja({ rol: 'ADMIN' }), ['DEPORTES', 'ACADEMICO']);
+  assert.deepEqual(loQueManeja({ rol: 'COORDINADOR', permisos: ['DEPORTES'] }), ['DEPORTES']);
+  assert.deepEqual(loQueManeja({ rol: 'PROFESOR', permisos: ['DEPORTES'] }), []);
+});
+
+test('mis permisos salen de MongoDB y no del token', async () => {
+  const repositorio = { buscar: async (id) => (id === 'c1' ? { rol: 'COORDINADOR', permisos: ['ACADEMICO'] } : null) };
+  const casos = new CoordinadoresUseCases({ repositorio });
+
+  assert.deepEqual(await casos.misPermisos({ id: 'c1', rol: 'ADMIN' }), ['ACADEMICO']);
+  assert.deepEqual(await casos.misPermisos({ id: 'borrado', rol: 'ADMIN' }), []);
+  await assert.rejects(casos.misPermisos(null), (error) => error.extensions?.code === 'UNAUTHENTICATED');
 });
 
 test('un permiso inventado no cuenta ni se puede guardar', () => {

@@ -80,6 +80,8 @@ async function main() {
   );
 
   const seguridadClient = createSeguridadClient({ url: runtimeConfig.seguridadUrl });
+  // Para que las reglas sepan si un coordinador tiene el permiso de deportes.
+  const { conPermisos } = seguridadClient;
   const academicoClient = createAcademicoClient({ url: runtimeConfig.academicoUrl });
 
   const useCases = createSportsUseCases({
@@ -128,9 +130,9 @@ async function main() {
       },
 
       // Aquí solo pido sesión; si puede ver este equipo lo revisa el caso de uso.
-      inscritosDeEquipo: async (_, { equipoId }, { actor }) => {
+      inscritosDeEquipo: async (_, { equipoId }, { actor, authorization }) => {
         assertCanReadSports(actor);
-        return inscripcionesUseCases.inscritosDeEquipo(actor, equipoId);
+        return inscripcionesUseCases.inscritosDeEquipo(await conPermisos(actor, authorization), equipoId);
       },
 
       reportePracticasPorDeporte: async (_, __, { actor }) => {
@@ -165,36 +167,36 @@ async function main() {
     },
 
     Mutation: {
-      registrarEquipo: async (_, { nombre, deporte, categoria, entrenador, fotoUrl }, { actor }) => {
-        assertCanManageTeams(actor); // antes assertCanManageSports (dejaba al ENTRENADOR)
+      registrarEquipo: async (_, { nombre, deporte, categoria, entrenador, fotoUrl }, { actor, authorization }) => {
+        assertCanManageTeams(await conPermisos(actor, authorization));
         // Le paso el actor para que el evento de auditoría diga quién fue y su IP.
         return useCases.registrarEquipo(actor, { nombre, deporte, categoria, entrenador, fotoUrl });
       },
 
-      actualizarEquipo: async (_, { id, nombre, deporte, categoria, entrenador, fotoUrl }, { actor }) => {
-        assertCanManageTeams(actor);
+      actualizarEquipo: async (_, { id, nombre, deporte, categoria, entrenador, fotoUrl }, { actor, authorization }) => {
+        assertCanManageTeams(await conPermisos(actor, authorization));
         return useCases.actualizarEquipo(actor, { id, nombre, deporte, categoria, entrenador, fotoUrl });
       },
 
-      eliminarEquipo: async (_, { id }, { actor }) => {
-        assertCanManageTeams(actor);
+      eliminarEquipo: async (_, { id }, { actor, authorization }) => {
+        assertCanManageTeams(await conPermisos(actor, authorization));
         return useCases.eliminarEquipo(actor, id);
       },
 
       asignarEntrenador: async (_, { equipoId, entrenadorId }, { actor, authorization }) => {
-        assertCanManageTeams(actor);
+        assertCanManageTeams(await conPermisos(actor, authorization));
         return useCases.asignarEntrenador(actor, { equipoId, entrenadorId }, authorization);
       },
 
-      quitarEntrenador: async (_, { equipoId }, { actor }) => {
-        assertCanManageTeams(actor);
+      quitarEntrenador: async (_, { equipoId }, { actor, authorization }) => {
+        assertCanManageTeams(await conPermisos(actor, authorization));
         return useCases.quitarEntrenador(actor, equipoId);
       },
 
       // Aquí solo pido sesión; si puede editar este equipo lo revisa el caso de uso.
-      actualizarCupo: async (_, { equipoId, cupo }, { actor }) => {
+      actualizarCupo: async (_, { equipoId, cupo }, { actor, authorization }) => {
         assertCanReadSports(actor);
-        return useCases.actualizarCupo(actor, { equipoId, cupo });
+        return useCases.actualizarCupo(await conPermisos(actor, authorization), { equipoId, cupo });
       },
 
       inscribirseEnEquipo: async (_, { equipoId, input }, { actor, authorization }) => {

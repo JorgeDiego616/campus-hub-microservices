@@ -15,6 +15,12 @@ export const coordinadoresRepository = {
       .lean();
   },
 
+  // Cualquier usuario activo, no solo coordinadores.
+  buscar(id) {
+    if (!mongoose.isValidObjectId(id)) return null;
+    return UsuarioModel.findOne({ _id: id, activo: true }, { rol: 1, permisos: 1 }).lean();
+  },
+
   // Regresa cómo estaba antes del cambio, o null si no existe o ya no es coordinador. El
   // rol va en el filtro por si se lo cambian justo en ese momento.
   cambiarPermisos(id, permisos) {

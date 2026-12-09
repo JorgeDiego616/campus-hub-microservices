@@ -56,6 +56,9 @@ extend type Query {
   estudiantes: [Estudiante!]!
   # Solo ADMIN. Los activos, por orden alfabético.
   coordinadores: [Coordinador!]!
+  # Lo que puede manejar quien pregunta. El ADMIN los tiene todos; quien no sea ADMIN ni
+  # COORDINADOR, ninguno.
+  misPermisos: [Permiso!]!
   validarAccesoRuta(path: String!): Boolean!
   menuUsuario: [MenuNode!]!
 }

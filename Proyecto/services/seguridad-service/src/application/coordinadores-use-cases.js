@@ -1,10 +1,10 @@
 // Qué hace este archivo: lista a los coordinadores y les da o les quita permisos.
 //
 // Por qué lo creé: index.js ya es muy largo, y aquí lo puedo probar sin prender las bases.
-import { assertPuedeDarPermisos } from '../domain/authorization.js';
+import { assertPuedeDarPermisos, requireActor } from '../domain/authorization.js';
 import { nombreCompleto } from '../domain/entities.js';
 import { NoDisponible, NoEncontrado } from '../domain/errors.js';
-import { ROL_CON_PERMISOS, permisosDe } from '../domain/permisos.js';
+import { ROL_CON_PERMISOS, loQueManeja, permisosDe } from '../domain/permisos.js';
 
 function aCoordinador(doc) {
   return { id: doc._id.toString(), nombre: nombreCompleto(doc), permisos: permisosDe(doc) };
@@ -22,6 +22,13 @@ export class CoordinadoresUseCases {
   async listar(actor) {
     assertPuedeDarPermisos(actor);
     return (await this.repositorio.listar()).map(aCoordinador);
+  }
+
+  // Los leo de MongoDB y no del token, para que un cambio aplique al momento.
+  async misPermisos(actor) {
+    requireActor(actor);
+    const usuario = await this.repositorio.buscar(actor.id);
+    return usuario ? loQueManeja(usuario) : [];
   }
 
   // La lista que llega reemplaza a la anterior; vacía le quita todo. auditar recibe qué
