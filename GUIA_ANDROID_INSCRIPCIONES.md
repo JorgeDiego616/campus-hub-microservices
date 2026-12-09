@@ -8,8 +8,8 @@ GUIA_ANDROID_EQUIPOS.md (crear, editar y borrar equipos) para no hacerla enorme.
 
 # Inscripciones a equipos desde Android
 
-**Primero hay que terminar `GUIA_ANDROID_EQUIPOS.md`**: de ahí salen `TeamsApi`, `TeamResponse` y
-los cambios de `SessionPreferences` que se usan aquí. El código Kotlin es la base; todavía no lo
+**Primero hay que terminar `GUIA_ANDROID_EQUIPOS.md`**: de ahí salen `TeamsApi`, `TeamResponse`,
+`rememberMyPermissions` y los cambios de `SessionPreferences` que se usan aquí. El código Kotlin es la base; todavía no lo
 he compilado. Los textos que ve el usuario van en inglés (hay que pasarlos a `strings.xml`).
 
 ## 1. Cómo se verá
@@ -19,7 +19,7 @@ he compilado. Los textos que ve el usuario van en inglés (hay que pasarlos a `s
 | **Teams** (la pestaña que ya existe) | La lista. Al tocar un equipo abre su detalle | Todos |
 | **Team detail** | Datos del equipo, lugares y los botones que le tocan a cada rol | Todos |
 | **Enroll** | El formulario de inscripción | ESTUDIANTE |
-| **Enrolled students** | La lista de inscritos | ADMIN, COORDINADOR y el entrenador del equipo |
+| **Enrolled students** | La lista de inscritos | ADMIN, COORDINADOR con permiso de deportes y el entrenador del equipo |
 
 El detalle muestra el estado del cupo y, si es ESTUDIANTE, un botón:
 
@@ -31,12 +31,14 @@ El detalle muestra el estado del cupo y, si es ESTUDIANTE, un botón:
 
 Los encargados ven otros botones:
 
-| Botón | ADMIN y COORDINADOR | ENTRENADOR |
-|---|---|---|
-| Edit capacity | Sí | Solo si `coach_id` es su id |
-| Enrolled students | Sí | Solo si `coach_id` es su id |
-| Assign / Remove coach | Sí | No |
-| Add career | Sí | No |
+| Botón | ADMIN | COORDINADOR | ENTRENADOR |
+|---|---|---|---|
+| Edit capacity | Sí | Con permiso de deportes | Solo si `coach_id` es su id |
+| Enrolled students | Sí | Con permiso de deportes | Solo si `coach_id` es su id |
+| Assign / Remove coach | Sí | Con permiso de deportes | No |
+| Add career | Sí | Con permiso académico | No |
+
+Esos permisos los da el ADMIN (`GUIA_ANDROID_PERMISOS.md`).
 
 ## 2. Qué manda y qué recibe la app
 
@@ -490,7 +492,8 @@ composable(
 Van en `TeamEnrollmentView`, donde está el comentario. Primero hay que saber qué le toca:
 
 ```kotlin
-val isManager = session.canManageTeams() // ADMIN o COORDINADOR
+val permissions = rememberMyPermissions() // arriba, junto a val state
+val isManager = permissions.sports // ADMIN o COORDINADOR con permiso de deportes
 val isItsCoach = session.rol() == "ENTRENADOR" && team.coachId == session.userId()
 ```
 
@@ -500,7 +503,7 @@ val isItsCoach = session.rol() == "ENTRENADOR" && team.coachId == session.userId
 | Enrolled students | `isManager \|\| isItsCoach` | `loadEnrolled` y muestra nombre, matrícula, carrera y semestre |
 | Assign coach | `isManager` | `loadCoaches`, lista con los **nombres** y `assignCoach` con el `coachId` del elegido |
 | Remove coach | `isManager && team.coachId != null` | Confirma y llama a `removeCoach` |
-| Add career | `isManager` | Pide el nombre y llama a `createCareer` |
+| Add career | `permissions.academics` | Pide el nombre y llama a `createCareer` |
 
 - La lista de inscritos tiene datos personales y cada consulta queda en auditoría: pedirla solo al
   tocar el botón, no al abrir el equipo.
@@ -516,7 +519,9 @@ val isItsCoach = session.rol() == "ENTRENADOR" && team.coachId == session.userId
 - [ ] Al inscribirse, sube el contador y el botón cambia a **Drop out**.
 - [ ] Al darse de baja, baja el contador y vuelve **Enroll**.
 - [ ] Con cupo 1 y otro estudiante inscrito: "Team full" en rojo y sin botón.
-- [ ] Con COORDINADOR: asignar un entrenador, cambiar el cupo, crear una carrera y ver inscritos.
+- [ ] Con un COORDINADOR con permiso de deportes: asignar un entrenador, cambiar el cupo y ver inscritos.
+- [ ] Con un COORDINADOR con permiso académico: crear una carrera, y no ve los otros botones.
+- [ ] Con un COORDINADOR sin permisos: no ve ninguno de esos botones.
 - [ ] Con ese ENTRENADOR: puede cambiar el cupo de su equipo y no ve esos botones en otros.
 - [ ] Con ADMIN, COORDINADOR o ENTRENADOR no aparece **Enroll**.
 - [ ] Sin internet: muestra el error y la app no se cierra.

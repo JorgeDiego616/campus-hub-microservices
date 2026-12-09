@@ -9,8 +9,8 @@ las reglas y el código base para no tener que volver a leer todo el gateway.
 # Carreras, planes y horario desde Android
 
 **Orden de las guías:** `GUIA_ANDROID_REGISTRO.md`, `GUIA_ANDROID_EQUIPOS.md`,
-`GUIA_ANDROID_INSCRIPCIONES.md` y al final esta. De las anteriores se usan `TeamsApiClient`,
-`ApiErrorResponse`, `Career` y las funciones `rol()` y `canManageTeams()` de `SessionPreferences`.
+`GUIA_ANDROID_INSCRIPCIONES.md`, esta y al final `GUIA_ANDROID_PERMISOS.md`. De las anteriores se usan
+`TeamsApiClient`, `ApiErrorResponse`, `Career`, `rememberMyPermissions` y `rol()` de `SessionPreferences`.
 
 El código Kotlin es la base; todavía no lo he compilado. Los textos que ve el usuario van en inglés
 (hay que pasarlos a `strings.xml`).
@@ -20,8 +20,8 @@ El código Kotlin es la base; todavía no lo he compilado. Los textos que ve el 
 | Pantalla | Qué tiene | Quién la ve |
 |---|---|---|
 | **Schedule** | La tabla de la semana con las clases de una carrera | Todos |
-| **Students** | Lista de alumnos con buscador, para asignarles carrera | ADMIN y COORDINADOR |
-| **Academic plans** | Los planes con sus materias, para crear, editar y borrar | ADMIN y COORDINADOR |
+| **Students** | Lista de alumnos con buscador, para asignarles carrera | ADMIN y COORDINADOR con permiso académico |
+| **Academic plans** | Los planes con sus materias, para crear, editar y borrar | ADMIN y COORDINADOR con permiso académico |
 
 Las tres se abren con botones desde Profile. El horario se ve así:
 
@@ -106,7 +106,7 @@ Llegan como `{ "error": { "code", "message" } }`, con el mensaje en inglés list
 |---|---|---|
 | 400 | Falta un dato o está mal escrito | `End time must be after start time.` |
 | 401 | No hay sesión | Mandar al login |
-| 403 | No es ADMIN ni COORDINADOR | `Only an ADMIN or COORDINADOR can manage academic plans.` |
+| 403 | No es ADMIN ni COORDINADOR con permiso | `You don't have permission to manage academics.` |
 | 404 | No existe, o el alumno no tiene carrera | `You don't have a career assigned yet.` |
 | 409 | Cruce, repetido, límite, o tiene alumnos inscritos | `The professor already has a class at that time (Physics, Monday 08:00-10:00).` |
 | 500 / 503 | Falla del servidor | Pedir que intente más tarde |
@@ -781,7 +781,7 @@ fun StudentsView(onBack: () -> Unit, onSessionExpired: () -> Unit) {
 
 ```kotlin
 // Qué hace: la lista de planes con sus materias, y los formularios para crearlos y editarlos.
-// Por qué lo creé: es donde ADMIN y COORDINADOR arman los horarios.
+// Por qué lo creé: es donde el ADMIN y los coordinadores arman los horarios.
 package com.ulsa.deportes.ui.academics.view
 
 import androidx.compose.foundation.layout.*
@@ -1058,11 +1058,11 @@ onNavigateToAcademics = { route -> navController.navigate(route) },
 debajo del título, los botones:
 
 ```kotlin
-val session = remember { SessionPreferences(context) }
+val permissions = rememberMyPermissions()
 Button(onClick = { onNavigateToAcademics("schedule") }) { Text("Schedule") }
 
 // El backend revisa el permiso; aquí solo decido qué botones se ven.
-if (session.canManageTeams()) { // ADMIN o COORDINADOR
+if (permissions.academics) { // ADMIN o COORDINADOR con permiso académico
     Button(onClick = { onNavigateToAcademics("students") }) { Text("Students") }
     Button(onClick = { onNavigateToAcademics("academic_plans") }) { Text("Academic plans") }
 }
@@ -1075,7 +1075,8 @@ Con los botones nuevos la pantalla crece: si no caben, a la `Column` hay que pon
 
 1. **New period:** las materias solo se agregan a un periodo que no haya terminado.
 2. **New subject:** crear las materias que falten.
-3. Para que salga alguien en la lista de profesores, un ADMIN tiene que haberle puesto el rol PROFESOR.
+3. Para que salga alguien en la lista de profesores, un ADMIN tiene que haberle puesto el rol PROFESOR
+   (`GUIA_ANDROID_PERMISOS.md`).
 4. **New plan:** nombre, periodo y carreras.
 5. **Add subject:** agregar las materias con su profesor y horarios.
 6. **Students:** asignar la carrera a cada alumno.
@@ -1083,7 +1084,8 @@ Con los botones nuevos la pantalla crece: si no caben, a la `Column` hay que pon
 
 ## 6. Cómo sé que quedó bien
 
-- [ ] Con ADMIN y COORDINADOR salen los tres botones; con los demás, solo **Schedule**.
+- [ ] Con ADMIN y con un COORDINADOR con permiso académico salen los tres botones.
+- [ ] Con los demás, y con un COORDINADOR sin ese permiso, solo **Schedule**.
 - [ ] En **Students** el buscador encuentra por nombre y por matrícula.
 - [ ] "Without career" deja solo a los que no tienen, y al asignarles una desaparecen de ahí.
 - [ ] Un alumno sin carrera ve `You don't have a career assigned yet.` en **Schedule**.

@@ -1,17 +1,17 @@
 <!--
 Qué hace este archivo: me dice cómo conectar la app Android (Deportes_ULSA) con las
-rutas /teams del backend para que ADMIN y COORDINADOR creen, editen y borren equipos.
+rutas /teams del backend para que el ADMIN y los coordinadores con permiso creen, editen y borren equipos.
 
 Por qué lo creé: hicimos primero el backend y la app va después. Dejo aquí el JSON,
 los errores y el código base para no tener que volver a leer todo el gateway.
 -->
 
-# Equipos desde Android (ADMIN y COORDINADOR)
+# Equipos desde Android (ADMIN y COORDINADOR con permiso)
 
 El backend ya está hecho. Falta la app: proyecto `Deportes_ULSA`, rama `main`.
 El código Kotlin de aquí es la base; todavía no lo he compilado.
 
-Esta guía va primero. Inscribirse, el cupo, los entrenadores y las carreras están en
+Esta guía va después de `GUIA_ANDROID_REGISTRO.md`. Inscribirse, el cupo, los entrenadores y las carreras están en
 `GUIA_ANDROID_INSCRIPCIONES.md`.
 
 ## 1. Qué manda y qué recibe la app
@@ -26,7 +26,8 @@ Todas las rutas llevan el header `Authorization: Bearer <token del login>`.
 | Editar | `PUT /teams/{id}` | equipo completo, sin id | 200, el equipo editado |
 | Borrar | `DELETE /teams/{id}` | - | 200, confirmación |
 
-Listar y ver: cualquiera con sesión. Crear, editar y borrar: ADMIN y COORDINADOR.
+Listar y ver: cualquiera con sesión. Crear, editar y borrar: ADMIN y
+COORDINADOR con el permiso de deportes. Ese permiso lo da el ADMIN (`GUIA_ANDROID_PERMISOS.md`).
 
 ```jsonc
 // Lo que manda la app al crear o editar (TeamRequest)
@@ -57,7 +58,7 @@ Listar y ver: cualquiera con sesión. Crear, editar y borrar: ADMIN y COORDINADO
 |---|---|---|
 | 400 | Falta un dato o la categoría no existe | Mostrar el mensaje en el formulario |
 | 401 | No hay sesión o ya venció | Mandar al login |
-| 403 | No es ADMIN ni COORDINADOR | Mostrar que no tiene permiso |
+| 403 | No es ADMIN ni COORDINADOR con permiso | Mostrar que no tiene permiso |
 | 404 | El equipo ya no existe | Avisar y recargar la lista |
 | 409 | Ya hay un equipo igual | Mostrar el mensaje en el formulario |
 | 500 / 503 | Falla del servidor | Pedir que intente más tarde |
@@ -305,7 +306,6 @@ Una sola pantalla, con la firma `TeamsAdminView(onBack: () -> Unit, onSessionExp
 // Solo para mostrar u ocultar botones; quien de verdad da el permiso es el backend.
 fun rol(): String = datoDelToken("rol")
 fun userId(): String = datoDelToken("id")
-fun canManageTeams(): Boolean = rol() == "ADMIN" || rol() == "COORDINADOR"
 
 private fun datoDelToken(campo: String): String {
     val token = accessToken() ?: return ""
@@ -317,7 +317,51 @@ private fun datoDelToken(campo: String): String {
 }
 ```
 
-Si a alguien le cambian el rol, tiene que cerrar sesión y volver a entrar.
+Si a alguien le cambian el rol, el backend cierra su sesión y tiene que volver a entrar.
+
+**`ui/auth/view/MyPermissions.kt` (nuevo):** qué puede manejar el usuario. No viene en el token porque
+el ADMIN lo puede cambiar en cualquier momento:
+
+```kotlin
+// Qué hace: le pregunta al backend qué puede manejar el usuario.
+// Por qué lo creé: no todos los coordinadores ven los mismos botones.
+package com.ulsa.deportes.ui.auth.view
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalContext
+import com.ulsa.deportes.ui.teamsSection.teamsAdmin.network.TeamsApiClient
+import retrofit2.HttpException
+import java.io.IOException
+
+// El ADMIN recibe los dos en true; quien no es ADMIN ni COORDINADOR, los dos en false.
+data class MyPermissions(val sports: Boolean = false, val academics: Boolean = false)
+
+// Se vuelve a pedir cada vez que se abre la pantalla. Mientras llega, o si falla, los
+// botones no se ven. Quien de verdad da el permiso es el backend.
+@Composable
+fun rememberMyPermissions(): MyPermissions {
+    val context = LocalContext.current
+    val permissions by produceState(MyPermissions()) {
+        value = try {
+            TeamsApiClient.create(context).getMyPermissions()
+        } catch (_: HttpException) {
+            MyPermissions()
+        } catch (_: IOException) {
+            MyPermissions()
+        }
+    }
+    return permissions
+}
+```
+
+Y en `TeamsApi.kt`, dentro de la interfaz:
+
+```kotlin
+@GET("my-permissions")
+suspend fun getMyPermissions(): MyPermissions
+```
 
 **`AppNavigation.kt`:** dentro del `NavHost` de `TabsScaffold`, agregar la ruta:
 
@@ -330,8 +374,8 @@ composable("teams_admin") {
 }
 ```
 
-**`teamsHomeview.kt`:** si `canManageTeams()`, mostrar el botón "Manage teams" que navega a
-`teams_admin`. Los demás roles no lo ven.
+**`teamsHomeview.kt`:** si `rememberMyPermissions().sports`, mostrar el botón "Manage teams" que navega
+a `teams_admin`. Los demás no lo ven.
 
 ## 5. Que la pestaña Equipos muestre los equipos del backend
 
@@ -381,7 +425,8 @@ Detalles:
 
 ## 6. Cómo sé que quedó bien
 
-- [ ] Con ADMIN y COORDINADOR aparece "Manage teams"; con ESTUDIANTE y ENTRENADOR no.
+- [ ] Con ADMIN y con un COORDINADOR con permiso de deportes aparece "Manage teams".
+- [ ] Con ESTUDIANTE, ENTRENADOR y un COORDINADOR sin ese permiso no aparece.
 - [ ] Crear un equipo y verlo en la lista.
 - [ ] Entrar con un ESTUDIANTE y ver ese equipo en la pestaña Equipos, con su foto y entrenador.
 - [ ] Crear el mismo otra vez: sale el mensaje de repetido y no se duplica.
