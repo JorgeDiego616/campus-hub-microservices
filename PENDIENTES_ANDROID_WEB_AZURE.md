@@ -190,3 +190,33 @@ dan lo mismo que antes (46 de 51).
 No hace falta limpiar nada. Cuando se despliegue, al reiniciar `seguridad-service` se dan de
 alta solas las dos rutas nuevas en Neo4j (el `MERGE` agrega). Mientras no se despliegue,
 la VM sigue funcionando como antes.
+
+## 8. Tarjetas de noticias para la pestaña NEWS (rama `feature/noticias-tarjetas`)
+
+Tarjetas cortas que se apilan en la pestaña NEWS de Android. Son **aparte** de las noticias del
+web (`crearNoticia`, `noticiasPublicadas`...), que no se tocaron.
+
+| Commit | Cambio |
+|---|---|
+| `08f73ad` | Deportes: `tarjetasNoticias`, `crearTarjetaNoticia`, `actualizarTarjetaNoticia` y `borrarTarjetaNoticia`. Mongo las borra solo al expirar (índice TTL en `expiraEn`). |
+| `088cff3` | RBAC: las 3 mutations bajo el permiso ACADEMICO (`neo4j-routes.js` e `init-rbac.cql`). |
+| `61de4fb` | Gateway: `GET/POST /news-cards` y `PUT/DELETE /news-cards/{id}`. |
+
+Reglas: las ven todos los roles; las crean ADMIN y COORDINADOR con ACADEMICO; las edita o borra
+quien la creó o un ADMIN. Título 3-60, descripción 10-300, 6 colores, 24/48/72 h contadas desde que
+se creó, imagen opcional por URL y máximo 10 vigentes.
+
+### Android
+
+Todo está en `GUIA_ANDROID_NOTICIAS.md`.
+
+### Web (rama de mi compañero, no la toqué)
+
+Si algún día las quiere mostrar, puede usar `tarjetasNoticias { id titulo descripcion color duracionHoras imagenUrl creadaEn expiraEn puedoEditar }`.
+Revisé que nada de lo que ya usa cambió: las 78 operaciones siguen existiendo y sus pruebas dan lo
+mismo que antes (46 de 51).
+
+### VM de Azure
+
+No hace falta limpiar nada. Al desplegar, `seguridad-service` da de alta las 3 rutas en Neo4j y
+Mongoose crea solo el índice TTL de las tarjetas cuando arranca `deportes-service`.
