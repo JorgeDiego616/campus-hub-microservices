@@ -40,20 +40,36 @@ test('un ADMIN sí puede registrar usuarios con cualquier rol', () => {
   assert.equal(puedeRegistrarConRol('ADMIN', admin), true);
 });
 
-test('los estudiantes y los profesores solo los ven ADMIN y COORDINADOR con permiso académico', () => {
-  for (const revisar of [assertPuedeVerEstudiantes, assertPuedeVerProfesores]) {
-    assert.doesNotThrow(() => revisar(admin));
-    assert.doesNotThrow(() => revisar({ id: 'c-1', rol: 'COORDINADOR', permisos: ['ACADEMICO'] }));
+test('los profesores solo los ven ADMIN y COORDINADOR con permiso académico', () => {
+  assert.doesNotThrow(() => assertPuedeVerProfesores(admin));
+  assert.doesNotThrow(() => assertPuedeVerProfesores({ id: 'c-1', rol: 'COORDINADOR', permisos: ['ACADEMICO'] }));
 
-    for (const permisos of [undefined, [], ['DEPORTES']]) {
-      assert.throws(() => revisar({ id: 'c-1', rol: 'COORDINADOR', permisos }), /manage academics/);
-    }
-
-    for (const rol of ['ESTUDIANTE', 'PROFESOR', 'ENTRENADOR']) {
-      assert.throws(() => revisar({ id: 'x', rol }), (e) => e.extensions.code === 'FORBIDDEN');
-    }
-    assert.throws(() => revisar(null), (e) => e.extensions.code === 'UNAUTHENTICATED');
+  for (const permisos of [undefined, [], ['DEPORTES']]) {
+    assert.throws(() => assertPuedeVerProfesores({ id: 'c-1', rol: 'COORDINADOR', permisos }), /manage academics/);
   }
+
+  for (const rol of ['ESTUDIANTE', 'PROFESOR', 'ENTRENADOR']) {
+    assert.throws(() => assertPuedeVerProfesores({ id: 'x', rol }), (e) => e.extensions.code === 'FORBIDDEN');
+  }
+  assert.throws(() => assertPuedeVerProfesores(null), (e) => e.extensions.code === 'UNAUTHENTICATED');
+});
+
+// Separé esta prueba de la de profesores porque ahora los estudiantes también los ve
+// el coordinador de deportes (los necesita para inscribirlos a los equipos).
+test('los estudiantes los ven ADMIN y COORDINADOR con permiso académico o de deportes', () => {
+  assert.doesNotThrow(() => assertPuedeVerEstudiantes(admin));
+  for (const permisos of [['ACADEMICO'], ['DEPORTES'], ['DEPORTES', 'ACADEMICO']]) {
+    assert.doesNotThrow(() => assertPuedeVerEstudiantes({ id: 'c-1', rol: 'COORDINADOR', permisos }));
+  }
+
+  for (const permisos of [undefined, []]) {
+    assert.throws(() => assertPuedeVerEstudiantes({ id: 'c-1', rol: 'COORDINADOR', permisos }), /academics or sports/);
+  }
+
+  for (const rol of ['ESTUDIANTE', 'PROFESOR', 'ENTRENADOR']) {
+    assert.throws(() => assertPuedeVerEstudiantes({ id: 'x', rol }), (e) => e.extensions.code === 'FORBIDDEN');
+  }
+  assert.throws(() => assertPuedeVerEstudiantes(null), (e) => e.extensions.code === 'UNAUTHENTICATED');
 });
 
 test('la lista de entrenadores solo la ven ADMIN y COORDINADOR con permiso de deportes', () => {

@@ -98,9 +98,21 @@ export function assertPuedeVerEntrenadores(actor) {
   assertManeja(actor, Permisos.DEPORTES, 'Only an ADMIN or COORDINADOR can see the coach list.');
 }
 
-// Los estudiantes los ven los que les asignan carrera.
+// Los estudiantes los ven los que les asignan carrera (ACADEMICO) y ahora también los
+// que los inscriben a los equipos (DEPORTES). Antes solo era ACADEMICO, pero entonces
+// un coordinador de deportes no podía ni buscar al alumno que iba a inscribir.
+// No uso assertManeja porque ese solo revisa un permiso y aquí sirve cualquiera de los dos.
 export function assertPuedeVerEstudiantes(actor) {
-  assertManeja(actor, Permisos.ACADEMICO, 'Only an ADMIN or COORDINADOR can see the students.');
+  requireActor(actor);
+  if (esAdmin(actor)) return;
+  if (actor.rol !== ROL_CON_PERMISOS) {
+    throw prohibido('Only an ADMIN or COORDINADOR can see the students.');
+  }
+
+  const tieneAlguno = [Permisos.ACADEMICO, Permisos.DEPORTES].some((permiso) => actor.permisos?.includes(permiso));
+  if (!tieneAlguno) {
+    throw prohibido("You don't have permission to manage academics or sports.");
+  }
 }
 
 // Los profesores los ven los que arman los planes académicos.
