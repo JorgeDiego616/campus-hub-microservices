@@ -217,3 +217,39 @@ export function assertPuedeGestionarEvento(actor, evento) {
     });
   }
 }
+
+// ---------------- Tarjetas de noticias (pestaña NEWS) ----------------
+
+// Las tarjetas son del lado académico: las maneja el ADMIN o el COORDINADOR al que el ADMIN
+// le dio el permiso ACADEMICO. Igual que con DEPORTES, el actor tiene que venir de
+// conPermisos para traer sus permisos.
+const PERMISO_ACADEMICO = 'ACADEMICO';
+
+export function assertCanManageNewsCards(actor) {
+  assertAnyRole(actor, [Roles.ADMIN, Roles.COORDINADOR]);
+  if (actor.rol === Roles.COORDINADOR && !actor.permisos?.includes(PERMISO_ACADEMICO)) {
+    throw new GraphQLError("You don't have permission to manage academics.", {
+      extensions: { code: 'FORBIDDEN', http: { status: 403 } }
+    });
+  }
+}
+
+// ¿Puede editar o borrar esta tarjeta? El ADMIN, cualquiera; el coordinador, solo las que él
+// creó. No lanza error porque también la uso para decirle a la app si muestra los botones.
+export function puedeEditarTarjeta(actor, tarjeta) {
+  if (!actor?.id) return false;
+  if (effectiveRoles(actor).has(Roles.ADMIN)) return true;
+
+  return actor.rol === Roles.COORDINADOR
+    && Boolean(actor.permisos?.includes(PERMISO_ACADEMICO))
+    && tarjeta.autorId === actor.id;
+}
+
+export function assertCanEditNewsCard(actor, tarjeta) {
+  assertCanManageNewsCards(actor);
+  if (!puedeEditarTarjeta(actor, tarjeta)) {
+    throw new GraphQLError('Only the person who created this card or an ADMIN can change it.', {
+      extensions: { code: 'FORBIDDEN', http: { status: 403 } }
+    });
+  }
+}

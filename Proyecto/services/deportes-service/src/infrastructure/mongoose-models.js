@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { CUPO_POR_DEFECTO } from '../domain/cupo.js';
+import { COLORES_TARJETA, DURACIONES_HORAS } from '../domain/tarjeta-noticia.js';
 
 // 1. Definir el subesquema de Practica primero
 const PracticaSchema = new mongoose.Schema({
@@ -223,3 +224,20 @@ const ActividadSchema = new mongoose.Schema({
 }, { timestamps: true });
 ActividadSchema.index({ estado: 1, categoria: 1, fechaInicio: 1 });
 export const ActividadModel = mongoose.model('Actividad', ActividadSchema);
+
+// Tarjetas de noticias de la pestaña NEWS (domain/tarjeta-noticia.js). Son aparte de
+// NoticiaSchema, que es lo que usa el web.
+const TarjetaNoticiaSchema = new mongoose.Schema({
+  titulo: { type: String, required: true, maxlength: 60 },
+  descripcion: { type: String, required: true, maxlength: 300 },
+  color: { type: String, required: true, enum: COLORES_TARJETA },
+  duracionHoras: { type: Number, required: true, enum: DURACIONES_HORAS },
+  imagenUrl: { type: String, default: '', maxlength: 500 },
+  autorId: { type: String, required: true },
+  creadaEn: { type: Date, required: true },
+  expiraEn: { type: Date, required: true }
+}, { timestamps: true });
+// Índice TTL: Mongo borra solo la tarjeta cuando llega su expiraEn. Ojo: Mongo revisa esto
+// más o menos cada minuto, por eso en las consultas también filtro expiraEn > ahora.
+TarjetaNoticiaSchema.index({ expiraEn: 1 }, { expireAfterSeconds: 0 });
+export const TarjetaNoticiaModel = mongoose.model('TarjetaNoticia', TarjetaNoticiaSchema);

@@ -29,6 +29,8 @@ import { createTeamActivityRepository } from './infrastructure/team-activity-rep
 import { createCompetitionUseCases } from './application/competition-use-cases.js';
 import { createNewsRepository } from './infrastructure/news-repository.js';
 import { createNewsUseCases } from './application/news-use-cases.js';
+import { createTarjetasNoticiasRepository } from './infrastructure/tarjetas-noticias-repository.js';
+import { createTarjetasNoticiasUseCases } from './application/tarjetas-noticias-use-cases.js';
 import { createShopRepository } from './infrastructure/shop-repository.js';
 import { createShopUseCases } from './application/shop-use-cases.js';
 import { createActivitiesRepository } from './infrastructure/activities-repository.js';
@@ -97,6 +99,7 @@ async function main() {
   const teamActivity = createTeamActivityUseCases({ equipoRepository, inscripcionRepository, activityRepository: createTeamActivityRepository(), eventPublisher });
   const competition = createCompetitionUseCases({ repository: createCompetitionRepository(), equipoRepository, eventPublisher });
   const news = createNewsUseCases({ repository: createNewsRepository(), eventPublisher });
+  const tarjetasNoticias = createTarjetasNoticiasUseCases({ repository: createTarjetasNoticiasRepository(), eventPublisher });
   const shop = createShopUseCases({ repository: createShopRepository(), eventPublisher });
   const activities = createActivitiesUseCases({ repository: createActivitiesRepository() });
 
@@ -139,6 +142,8 @@ async function main() {
       noticiasPublicadas: (_, { categoria }) => news.publicNews(categoria),
       noticiaPublicada: (_, { id }) => news.publicDetail(id),
       noticias: (_, __, { actor }) => news.all(actor),
+      // conPermisos solo le pregunta a seguridad si es COORDINADOR; lo necesito para puedoEditar.
+      tarjetasNoticias: async (_, __, { actor, authorization }) => tarjetasNoticias.listar(await conPermisos(actor, authorization)),
       actividadesPublicadas: (_, { categoria }) => activities.publicActivities(categoria),
       actividades: (_, __, { actor }) => activities.all(actor),
       torneos: (_, __, { actor }) => competition.tournaments(actor),
@@ -207,6 +212,9 @@ async function main() {
       actualizarNoticia: (_, { input }, { actor }) => news.update(actor, input),
       cambiarEstadoNoticia: (_, { id, estado }, { actor }) => news.state(actor, id, estado),
       archivarNoticia: (_, { id }, { actor }) => news.archive(actor, id),
+      crearTarjetaNoticia: async (_, { input }, { actor, authorization }) => tarjetasNoticias.crear(await conPermisos(actor, authorization), input),
+      actualizarTarjetaNoticia: async (_, { id, input }, { actor, authorization }) => tarjetasNoticias.actualizar(await conPermisos(actor, authorization), id, input),
+      borrarTarjetaNoticia: async (_, { id }, { actor, authorization }) => tarjetasNoticias.borrar(await conPermisos(actor, authorization), id),
       crearActividad: (_, { input }, { actor }) => activities.create(actor, input),
       actualizarActividad: (_, { input }, { actor }) => activities.update(actor, input),
       cambiarEstadoActividad: (_, { id, estado }, { actor }) => activities.state(actor, id, estado),
@@ -364,6 +372,11 @@ async function main() {
       terminaEn: ({ terminaEn }) => new Date(terminaEn).toISOString()
     },
     Partido: { iniciaEn: ({ iniciaEn }) => new Date(iniciaEn).toISOString() },
+    // Las fechas de las tarjetas salen como texto ISO, igual que las demás.
+    TarjetaNoticia: {
+      creadaEn: ({ creadaEn }) => new Date(creadaEn).toISOString(),
+      expiraEn: ({ expiraEn }) => new Date(expiraEn).toISOString()
+    },
     Noticia: { fechaPublicacion: ({ fechaPublicacion }) => fechaPublicacion ? new Date(fechaPublicacion).toISOString() : null },
     Pedido: { creadoEn: ({ createdAt }) => new Date(createdAt).toISOString() },
     HistorialPedido: { cambiadoEn: ({ cambiadoEn }) => new Date(cambiadoEn).toISOString() }

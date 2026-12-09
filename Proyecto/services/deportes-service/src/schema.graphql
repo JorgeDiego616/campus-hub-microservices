@@ -7,6 +7,8 @@ extend type Query {
   noticiasPublicadas(categoria: String): [Noticia!]!
   noticiaPublicada(id: ID!): Noticia
   noticias: [Noticia!]!
+  # Tarjetas de la pestaña NEWS que siguen vigentes, las más nuevas primero. Las ve cualquier rol.
+  tarjetasNoticias: [TarjetaNoticia!]!
   actividadesPublicadas(categoria: String): [Actividad!]!
   actividades: [Actividad!]!
   torneos: [Torneo!]!
@@ -31,6 +33,10 @@ extend type Mutation {
   actualizarNoticia(input: ActualizarNoticiaInput!): Noticia!
   cambiarEstadoNoticia(id: ID!, estado: EstadoNoticia!): Noticia!
   archivarNoticia(id: ID!): Noticia!
+  # Solo ADMIN y COORDINADOR con permiso ACADEMICO. Editar y borrar: quien la creó o un ADMIN.
+  crearTarjetaNoticia(input: TarjetaNoticiaInput!): TarjetaNoticia!
+  actualizarTarjetaNoticia(id: ID!, input: TarjetaNoticiaInput!): TarjetaNoticia!
+  borrarTarjetaNoticia(id: ID!): TarjetaNoticia!
   crearActividad(input: ActividadInput!): Actividad!
   actualizarActividad(input: ActualizarActividadInput!): Actividad!
   cambiarEstadoActividad(id: ID!, estado: EstadoActividad!): Actividad!
@@ -105,6 +111,29 @@ input CrearPedidoInput { id: ID!, items: [PedidoItemInput!]! }
 enum EstadoNoticia { BORRADOR PUBLICADA ARCHIVADA }
 type Noticia { id: ID!, titulo: String!, resumen: String!, contenido: String!, categoria: String!, imagen: String!, estado: EstadoNoticia!, destacada: Boolean!, autorId: ID!, fechaNoticia: String!, fechaPublicacion: String }
 input NoticiaInput { id: ID!, titulo: String!, resumen: String!, contenido: String!, categoria: String!, imagen: String, fechaNoticia: String!, destacada: Boolean }
+# Tarjetas de noticias de la pestaña NEWS (aparte de Noticia, que es la del web).
+# duracionHoras solo puede ser 24, 48 o 72 y se cuenta desde creadaEn.
+enum ColorTarjetaNoticia { ROJO AZUL VERDE ROSA MORADO CAFE }
+type TarjetaNoticia {
+  id: ID!
+  titulo: String!
+  descripcion: String!
+  color: ColorTarjetaNoticia!
+  duracionHoras: Int!
+  imagenUrl: String!
+  autorId: ID!
+  creadaEn: String!
+  expiraEn: String!
+  # true si quien pregunta puede editarla y borrarla (para mostrar los botones).
+  puedoEditar: Boolean!
+}
+input TarjetaNoticiaInput {
+  titulo: String!
+  descripcion: String!
+  color: ColorTarjetaNoticia!
+  duracionHoras: Int!
+  imagenUrl: String
+}
 input ActualizarNoticiaInput { id: ID!, titulo: String!, resumen: String!, contenido: String!, categoria: String!, imagen: String, fechaNoticia: String!, destacada: Boolean }
 
 enum EstadoActividad { BORRADOR PUBLICADA ARCHIVADA }
