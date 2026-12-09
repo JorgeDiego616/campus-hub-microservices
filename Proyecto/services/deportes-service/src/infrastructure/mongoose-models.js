@@ -241,3 +241,21 @@ const TarjetaNoticiaSchema = new mongoose.Schema({
 // más o menos cada minuto, por eso en las consultas también filtro expiraEn > ahora.
 TarjetaNoticiaSchema.index({ expiraEn: 1 }, { expireAfterSeconds: 0 });
 export const TarjetaNoticiaModel = mongoose.model('TarjetaNoticia', TarjetaNoticiaSchema);
+
+// Partidos sencillos de la app (domain/encuentro.js). Son aparte de PartidoSchema, que es el
+// de los torneos del web. El estado no se guarda: se calcula con iniciaEn y finalizadoEn.
+const EncuentroSchema = new mongoose.Schema({
+  equipoLocalId: { type: String, required: true },
+  equipoVisitanteId: { type: String, required: true },
+  // Los guardo para no tener que buscar los equipos al validar y por si luego borran uno.
+  deporte: { type: String, required: true },
+  categoria: { type: String, required: true },
+  iniciaEn: { type: Date, required: true },
+  creadoPor: { type: String, required: true },
+  finalizadoEn: { type: Date, default: null },
+  finalizadoPor: { type: String, default: null },
+  marcadorLocal: { type: Number, default: null, min: 0, max: 999 },
+  marcadorVisitante: { type: Number, default: null, min: 0, max: 999 }
+}, { timestamps: true });
+EncuentroSchema.index({ iniciaEn: 1 });
+export const EncuentroModel = mongoose.model('Encuentro', EncuentroSchema);

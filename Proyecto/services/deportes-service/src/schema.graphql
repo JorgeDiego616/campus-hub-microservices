@@ -9,6 +9,8 @@ extend type Query {
   noticias: [Noticia!]!
   # Tarjetas de la pestaña NEWS que siguen vigentes, las más nuevas primero. Las ve cualquier rol.
   tarjetasNoticias: [TarjetaNoticia!]!
+  # Partidos sencillos de la app, el más próximo primero. Los ve cualquier rol.
+  encuentros: [Encuentro!]!
   actividadesPublicadas(categoria: String): [Actividad!]!
   actividades: [Actividad!]!
   torneos: [Torneo!]!
@@ -37,6 +39,12 @@ extend type Mutation {
   crearTarjetaNoticia(input: TarjetaNoticiaInput!): TarjetaNoticia!
   actualizarTarjetaNoticia(id: ID!, input: TarjetaNoticiaInput!): TarjetaNoticia!
   borrarTarjetaNoticia(id: ID!): TarjetaNoticia!
+  # Partidos sencillos: solo ADMIN y COORDINADOR con permiso DEPORTES.
+  crearEncuentro(input: EncuentroInput!): Encuentro!
+  actualizarEncuentro(id: ID!, input: EncuentroInput!): Encuentro!
+  finalizarEncuentro(id: ID!, marcadorLocal: Int!, marcadorVisitante: Int!): Encuentro!
+  corregirMarcadorEncuentro(id: ID!, marcadorLocal: Int!, marcadorVisitante: Int!): Encuentro!
+  borrarEncuentro(id: ID!): Encuentro!
   crearActividad(input: ActividadInput!): Actividad!
   actualizarActividad(input: ActualizarActividadInput!): Actividad!
   cambiarEstadoActividad(id: ID!, estado: EstadoActividad!): Actividad!
@@ -133,6 +141,31 @@ input TarjetaNoticiaInput {
   color: ColorTarjetaNoticia!
   duracionHoras: Int!
   imagenUrl: String
+}
+# Partidos sencillos de la app (aparte de Partido, que es el de los torneos del web).
+# PROGRAMADO: antes de iniciaEn. EN_VIVO: ya pasó iniciaEn y nadie lo ha finalizado.
+# FINALIZADO: un ADMIN o COORDINADOR lo finalizó con su score.
+enum EstadoEncuentro { PROGRAMADO EN_VIVO FINALIZADO }
+type Encuentro {
+  id: ID!
+  equipoLocalId: ID!
+  equipoVisitanteId: ID!
+  # null si borraron el equipo después de crear el partido.
+  equipoLocal: Equipo
+  equipoVisitante: Equipo
+  deporte: String!
+  categoria: String!
+  iniciaEn: String!
+  estado: EstadoEncuentro!
+  finalizadoEn: String
+  # null hasta que el partido está FINALIZADO.
+  marcadorLocal: Int
+  marcadorVisitante: Int
+}
+input EncuentroInput {
+  equipoLocalId: ID!
+  equipoVisitanteId: ID!
+  iniciaEn: String!
 }
 input ActualizarNoticiaInput { id: ID!, titulo: String!, resumen: String!, contenido: String!, categoria: String!, imagen: String, fechaNoticia: String!, destacada: Boolean }
 
