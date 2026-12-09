@@ -148,3 +148,44 @@ Algo que no está roto pero conviene saber: el backend deja que **COORDINADOR**
 maneje becas, pero el web solo le muestra esa pantalla a ADMIN. Si quiero que el
 coordinador también la vea, hay que agregar `gestion-becas` a sus secciones en
 `authDemo.js` y una condición para `ROLES.COORDINADOR` en `AuthenticatedArea.jsx`.
+
+## 7. Inscripción a equipos por el encargado (rama `feature/inscripcion-equipos-por-gestor`)
+
+Antes solo el propio estudiante se inscribía o se daba de baja. Ahora **ADMIN** y
+**COORDINADOR con permiso de deportes** pueden inscribir y dar de baja a cualquier alumno.
+
+| Commit | Cambio |
+|---|---|
+| `eb70fe9` | Seguridad: `estudiante` y `estudiantes` ahora también los ve el COORDINADOR con permiso DEPORTES (antes solo ACADEMICO). |
+| `e2d0b15` | Deportes: mutations `inscribirAlumnoEnEquipo(equipoId, alumnoId, input)` y `darDeBajaAlumnoDeEquipo(equipoId, alumnoId)`. Están en el catálogo RBAC bajo el permiso DEPORTES (`neo4j-routes.js` e `init-rbac.cql`). |
+| `caf7795` | Gateway: `GET /teams/{id}/candidates`, `POST /teams/{id}/enrollments/{user_id}` y `DELETE /teams/{id}/enrollments/{user_id}`. |
+
+Reglas: mismo formulario que el alumno, la matrícula tiene que ser la de ese alumno, el
+alumno tiene que ser un estudiante activo y se respeta el cupo.
+
+### Android
+
+Todo está en `GUIA_ANDROID_INSCRIPCIONES.md`, sección 7 (rutas, errores, código para
+`EnrollmentApi`, modelo `CandidateResponse`, botones y lista de pruebas).
+
+### Web (rama de mi compañero, no la toqué)
+
+El web usa GraphQL, así que puede usar directamente:
+
+```graphql
+# Candidatos: alumnos activos menos los que ya están en el equipo
+query { estudiantes { id matricula nombre } inscritosDeEquipo(equipoId: $equipoId) { usuarioId } }
+
+mutation { inscribirAlumnoEnEquipo(equipoId: $equipoId, alumnoId: $alumnoId, input: $input) { id usuarioId } }
+mutation { darDeBajaAlumnoDeEquipo(equipoId: $equipoId, alumnoId: $alumnoId) { id inscritos cupo } }
+```
+
+`inscritosDeEquipo` ya trae `usuarioId`, que es lo que se necesita para dar de baja. Revisé
+que nada de lo que ya usa el web cambió: las 78 operaciones siguen existiendo y sus pruebas
+dan lo mismo que antes (46 de 51).
+
+### VM de Azure
+
+No hace falta limpiar nada. Cuando se despliegue, al reiniciar `seguridad-service` se dan de
+alta solas las dos rutas nuevas en Neo4j (el `MERGE` agrega). Mientras no se despliegue,
+la VM sigue funcionando como antes.
