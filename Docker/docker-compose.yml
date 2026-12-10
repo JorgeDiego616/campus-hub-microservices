@@ -14,6 +14,14 @@ services:
   mongodb:
     image: mongo:8.0
     container_name: ulsa-mongodb          # antes: bda-mongodb
+    # Healthcheck: Docker revisa cada 15 s que el motor responda de verdad,
+    # no solo que el contenedor esté prendido. Con `docker ps` se ve (healthy).
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
     ports:
       - "27018:27017"                            # antes: 27017:27017
     environment:
@@ -33,6 +41,14 @@ services:
     # otra versión distinta y no leer bien mi dump.rdb.
     image: redis/redis-stack:7.4.0-v8
     container_name: ulsa-redis-stack       # antes: bda-redis-stack
+    # Healthcheck: Docker revisa cada 15 s que el motor responda de verdad,
+    # no solo que el contenedor esté prendido. Con `docker ps` se ve (healthy).
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD:-password123} --no-auth-warning ping | grep PONG"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 10s
     ports:
       - "6380:6379"                               # antes: 6379:6379
       - "8002:8001"                               # antes: 8001:8001
@@ -49,6 +65,14 @@ services:
   neo4j:
     image: neo4j:5.26
     container_name: ulsa-neo4j             # antes: bda-neo4j
+    # Healthcheck: Docker revisa cada 15 s que el motor responda de verdad,
+    # no solo que el contenedor esté prendido. Con `docker ps` se ve (healthy).
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p ${NEO4J_PASSWORD:-password123} 'RETURN 1' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
     ports:
       - "7475:7474"                               # antes: 7474:7474
       - "7688:7687"                               # antes: 7687:7687
@@ -68,6 +92,14 @@ services:
   scylladb:
     image: scylladb/scylla:5.4
     container_name: ulsa-scylladb          # antes: bda-scylladb
+    # Healthcheck: Docker revisa cada 15 s que el motor responda de verdad,
+    # no solo que el contenedor esté prendido. Con `docker ps` se ve (healthy).
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'DESCRIBE KEYSPACES' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
     ports:
       - "9043:9042"                               # antes: 9042:9042
       - "19043:19042"                              # antes: 19042:19042
@@ -83,6 +115,14 @@ services:
   rabbitmq:
     image: rabbitmq:3.13-management
     container_name: ulsa-rabbitmq          # antes: bda-rabbitmq
+    # Healthcheck: Docker revisa cada 15 s que el motor responda de verdad,
+    # no solo que el contenedor esté prendido. Con `docker ps` se ve (healthy).
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
     # OJO: RabbitMQ guarda todo (colas, usuarios, mensajes) en una carpeta
     # llamada rabbit@<hostname> dentro del volumen. Si no fijo el hostname,
     # Docker le pone el ID del contenedor (cambia cada vez que lo recreo) y
