@@ -31,6 +31,11 @@ const pipeline = [
       as: 'alumnos'
     }
   },
+  // Los equipos que se crearon antes de que existieran los cupos no tienen el
+  // campo cupo guardado, y al dividir entre él salía null. Por eso uso $ifNull
+  // con 20, que es el mismo CUPO_POR_DEFECTO que usa deportes-service
+  // (src/domain/cupo.js), así el reporte cuenta igual que la app.
+  { $addFields: { cupo: { $ifNull: ['$cupo', 20] } } },
   {
     $project: {
       _id: 0,
