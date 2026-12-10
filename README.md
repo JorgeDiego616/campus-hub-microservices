@@ -78,7 +78,7 @@ Apollo Sandbox: http://localhost:4000/graphql
 | Bloqueo RBAC | Con un usuario ESTUDIANTE, ejecutar `registrarEquipo`: Neo4j lo bloquea con 403 antes de llegar a MongoDB |
 | Cache-Aside | Ejecutar `espacios` dos veces: la consola de mapa muestra `MISS` (MongoDB) y luego `HIT` (Redis) con los milisegundos |
 | Resiliencia | `docker stop ulsa-rabbitmq` y hacer `login`: el login sigue funcionando |
-| Índices | `docker exec -i ulsa-mongodb mongosh -u admin -p password123 --authenticationDatabase admin --quiet < Proyecto/scripts/reporte-ocupacion-equipos.mongosh.js` |
+| Índices | Con los datos reales de `deportes`: `docker exec -i ulsa-mongodb mongosh -u admin -p password123 --authenticationDatabase admin --quiet < Proyecto/scripts/reporte-ocupacion-equipos.mongosh.js`. Prueba de carga: `docker exec -i ulsa-mongodb mongosh -u admin -p password123 --authenticationDatabase admin --quiet < Proyecto/scripts/prueba-carga-indices.mongosh.js`, que crea la base aparte `pruebas_indices` con 5,000 inscripciones de prueba (500 alumnos × 10) sin tocar los datos reales, no las duplica si se corre otra vez y compara COLLSCAN (revisa 5,000 documentos) contra IXSCAN con `{usuarioId: 1}` (revisa 10) |
 
 ## Pruebas automáticas
 
